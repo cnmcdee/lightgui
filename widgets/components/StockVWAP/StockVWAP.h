@@ -38,6 +38,11 @@ private:
     xframe::OHLCVSeries series_;
     std::string symbol_ = "SYM";
 
+    // Getter/setter pass (Group C): render state exposed as properties.
+    Srgb bg_color_ = Srgb{255, 255, 255};
+    Srgb line_color_ = Srgb{0, 100, 200};
+    Srgb vwap_color_ = Srgb{230, 126, 34};
+
 public:
     std::function<void(double, double)> on_view_change;
     StockVWAP(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -58,6 +63,18 @@ set_series(xframe::make_seeded_series(60, 42));
     void set_style_name(std::string s) { style_name_ = s; }
     void set_text(std::string t) { text_ = t; }
     std::string get_text() { return text_; }
+    // Render properties (getter/setter pass, Group C): defaults preserve pre-pass rendering.
+    void set_bg_color(Srgb c) { bg_color_ = c; }
+    Srgb get_bg_color() { return bg_color_; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_vwap_color(Srgb c) { vwap_color_ = c; }
+    Srgb get_vwap_color() { return vwap_color_; }
+    void set_view_first(double v) { view_first_ = v; }
+    double get_view_first() { return view_first_; }
+    void set_view_count(double v) { view_count_ = v; }
+    double get_view_count() { return view_count_; }
+    std::string get_symbol() { return symbol_; }
     SStyle style() { return styles_->resolve(style_name_); }
 
     void set_series(const xframe::OHLCVSeries& s) { series_ = s; view_first_ = 0.0; view_count_ = 0.0; }
@@ -123,7 +140,7 @@ set_series(xframe::make_seeded_series(60, 42));
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_Srgb(bg_color_);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         auto vw = vwap();
@@ -133,12 +150,12 @@ set_series(xframe::make_seeded_series(60, 42));
         if (series_.empty()) { lo = 0; hi = 1; } if (hi <= lo) hi = lo + 1;
         draw_grid(lo, hi);
         int i0 = (int)std::floor(view_first_), i1 = (int)std::ceil(view_first_ + effective_count());
-        unsigned long c = styles_->get_color_Srgb(Srgb{0, 100, 200});
+        unsigned long c = styles_->get_color_Srgb(line_color_);
         XSetForeground(display_, gc_, c);
         std::vector<XPoint> pts;
         for (int i = i0; i < i1 && i < (int)series_.size(); ++i) { if (i < 0) continue; XPoint p; p.x = (short)x_center(i); p.y = (short)y_at(series_[i].close, lo, hi); pts.push_back(p); }
         if (pts.size() > 1) XDrawLines(display_, window_, gc_, pts.data(), (int)pts.size(), CoordModeOrigin);
-        unsigned long vc = styles_->get_color_Srgb(Srgb{230, 126, 34});
+        unsigned long vc = styles_->get_color_Srgb(vwap_color_);
         XSetForeground(display_, gc_, vc);
         std::vector<XPoint> vp;
         for (int i = i0; i < i1 && i < (int)vw.size(); ++i) { if (i < 0) continue; XPoint p; p.x = (short)x_center(i); p.y = (short)y_at(vw[i], lo, hi); vp.push_back(p); }

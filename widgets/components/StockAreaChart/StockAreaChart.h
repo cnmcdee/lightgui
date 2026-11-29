@@ -40,6 +40,16 @@ private:
     int cross_x_ = 0;
     int cross_y_ = 0;
 
+    // Getter/setter pass (Group C): render state exposed as properties.
+    Srgb bg_color_ = Srgb{255, 255, 255};
+    Srgb grid_color_ = Srgb{225, 225, 225};
+    Srgb axis_color_ = Srgb{150, 150, 150};
+    Srgb up_color_ = Srgb{0, 150, 0};
+    Srgb down_color_ = Srgb{200, 30, 30};
+    int line_width_ = 2;
+    Srgb line_color_ = Srgb{0, 100, 200};
+    Srgb fill_color_ = Srgb{180, 210, 240};
+
 public:
     StockAreaChart(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
         int x, int y, int width, int height,
@@ -61,6 +71,32 @@ public:
     void set_style_name(std::string s) { style_name_ = s; }
     void set_text(std::string t) { text_ = t; }
     std::string get_text() { return text_; }
+    // Render properties (getter/setter pass, Group C): defaults preserve pre-pass rendering.
+    void set_bg_color(Srgb c) { bg_color_ = c; }
+    Srgb get_bg_color() { return bg_color_; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_axis_color(Srgb c) { axis_color_ = c; }
+    Srgb get_axis_color() { return axis_color_; }
+    void set_up_color(Srgb c) { up_color_ = c; }
+    Srgb get_up_color() { return up_color_; }
+    void set_down_color(Srgb c) { down_color_ = c; }
+    Srgb get_down_color() { return down_color_; }
+    void set_line_width(int w) { line_width_ = w; }
+    int get_line_width() { return line_width_; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_view_first(double v) { view_first_ = v; }
+    void set_view_count(double v) { view_count_ = v; }
+    void set_axis_w(int w) { axis_w_ = w; }
+    int get_axis_w() { return axis_w_; }
+    void set_axis_h(int h) { axis_h_ = h; }
+    int get_axis_h() { return axis_h_; }
+    bool get_auto_y() { return auto_y_; }
+    double get_y_min() { return y_min_; }
+    double get_y_max() { return y_max_; }
     SStyle style() { return styles_->resolve(style_name_); }
     void set_series(const xframe::OHLCVSeries& s) { series_ = s; view_first_ = 0.0; view_count_ = 0.0;  }
     const xframe::OHLCVSeries& series() const { return series_; }
@@ -124,11 +160,11 @@ public:
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long grid = styles_->get_color_rgb(225, 225, 225);
-        unsigned long axis_col = styles_->get_color_rgb(150, 150, 150);
-        unsigned long up = styles_->get_color_rgb(0, 150, 0);
-        unsigned long down = styles_->get_color_rgb(200, 30, 30);
+        unsigned long white = styles_->get_color_Srgb(bg_color_);
+        unsigned long grid = styles_->get_color_Srgb(grid_color_);
+        unsigned long axis_col = styles_->get_color_Srgb(axis_color_);
+        unsigned long up = styles_->get_color_Srgb(up_color_);
+        unsigned long down = styles_->get_color_Srgb(down_color_);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         double lo = 0.0, hi = 1.0;
@@ -148,8 +184,8 @@ public:
         int i1 = (int)std::ceil(view_first_ + effective_count());
         {
             (void)up; (void)down;
-            unsigned long fill = styles_->get_color_rgb(180, 210, 240);
-            unsigned long col = styles_->get_color_rgb(0, 100, 200);
+            unsigned long fill = styles_->get_color_Srgb(fill_color_);
+            unsigned long col = styles_->get_color_Srgb(line_color_);
             std::vector<XPoint> pts;
             for (int i = i0; i < i1 && i < (int)series_.size(); ++i) {
                 if (i < 0) continue;
@@ -163,7 +199,7 @@ public:
                 XSetForeground(display_, gc_, fill);
                 XFillPolygon(display_, window_, gc_, poly.data(), (int)poly.size(), Nonconvex, CoordModeOrigin);
                 XSetForeground(display_, gc_, col);
-                xf::set_line_width(display_, gc_, 2);
+                xf::set_line_width(display_, gc_, line_width_);
                 XDrawLines(display_, window_, gc_, pts.data(), (int)pts.size(), CoordModeOrigin);
                 xf::set_line_width(display_, gc_, 1);
             }
