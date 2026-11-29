@@ -60,6 +60,13 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb selection_fill_color_{70, 110, 180};
+    Srgb sky_color_{170, 205, 240};
+    Srgb hill_color_{110, 170, 90};
+    Srgb sun_color_{245, 200, 60};
+    Srgb text_color_{255, 255, 255};
+
 public:
 
     std::function<void()> on_selection_changed;
@@ -314,6 +321,32 @@ public:
 
     //endregion
 
+    //region GtkIconView colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_selection_fill_color(Srgb c) { selection_fill_color_ = c; }
+    Srgb get_selection_fill_color() { return selection_fill_color_; }
+    void set_selection_fill_color_rgb(int r, int g, int b) { selection_fill_color_ = Srgb{r, g, b}; }
+    void set_sky_color(Srgb c) { sky_color_ = c; }
+    Srgb get_sky_color() { return sky_color_; }
+    void set_sky_color_rgb(int r, int g, int b) { sky_color_ = Srgb{r, g, b}; }
+    void set_hill_color(Srgb c) { hill_color_ = c; }
+    Srgb get_hill_color() { return hill_color_; }
+    void set_hill_color_rgb(int r, int g, int b) { hill_color_ = Srgb{r, g, b}; }
+    void set_sun_color(Srgb c) { sun_color_ = c; }
+    Srgb get_sun_color() { return sun_color_; }
+    void set_sun_color_rgb(int r, int g, int b) { sun_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkIconView properties (getter/setter pass)
+    void set_selected(const std::vector<bool>& v) { selected_ = v; }
+    const std::vector<bool>& get_selected() { return selected_; }
+    void set_tile_h(int v) { tile_h_ = v; }
+    int get_tile_h() { return tile_h_; }
+    void set_tile_w(int v) { tile_w_ = v; }
+    int get_tile_w() { return tile_w_; }
+    //endregion
+
     void draw()
 
     {
@@ -330,7 +363,7 @@ public:
 
         xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
 
-        unsigned long sel_fill = styles_->get_color_rgb(70, 110, 180);
+        unsigned long sel_fill = styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b);
 
         int cols = columns();
 
@@ -378,11 +411,11 @@ public:
 
             int iy = ty + 6;
 
-            unsigned long sky = styles_->get_color_rgb(170, 205, 240);
+            unsigned long sky = styles_->get_color_rgb(sky_color_.r, sky_color_.g, sky_color_.b);
 
-            unsigned long hill = styles_->get_color_rgb(110, 170, 90);
+            unsigned long hill = styles_->get_color_rgb(hill_color_.r, hill_color_.g, hill_color_.b);
 
-            unsigned long sun = styles_->get_color_rgb(245, 200, 60);
+            unsigned long sun = styles_->get_color_rgb(sun_color_.r, sun_color_.g, sun_color_.b);
 
             XSetForeground(display_, gc_, sky);
 
@@ -408,7 +441,7 @@ public:
 
             {
 
-                label_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                label_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 

@@ -94,6 +94,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_color_{255, 255, 255};
+    Srgb border_color_{60, 60, 60};
+    Srgb text_color_{140, 140, 140};
+
 public:
 
     std::function<void()> on_click;
@@ -374,6 +379,22 @@ public:
 
     //endregion
 
+    //region TCheckListBox colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_white_color() { return white_color_; }
+    void set_white_color_rgb(int r, int g, int b) { white_color_ = Srgb{r, g, b}; }
+    void set_border_color(Srgb c) { border_color_ = c; }
+    Srgb get_border_color() { return border_color_; }
+    void set_border_color_rgb(int r, int g, int b) { border_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TCheckListBox properties (getter/setter pass)
+    void set_row_height(int v) { row_height_ = v; }
+    int get_row_height() { return row_height_; }
+    //endregion
+
     void draw()
 
     {
@@ -388,7 +409,7 @@ public:
 
         SStyle st = style();
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
 
         XSetForeground(display_, gc_, white);
 
@@ -450,7 +471,7 @@ public:
 
             XFillRectangle(display_, window_, gc_, bx, by, bs, bs);
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(60, 60, 60));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(border_color_.r, border_color_.g, border_color_.b));
 
             XDrawRectangle(display_, window_, gc_, bx, by, bs, bs);
 
@@ -476,7 +497,7 @@ public:
 
             {
 
-                lst.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                lst.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 

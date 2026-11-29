@@ -302,6 +302,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_color_{255, 255, 255};
+    Srgb grey_color_{200, 200, 200};
+    Srgb highlight_color_{51, 153, 255};
+
 public:
 
     std::function<void(int, int)> on_select_cell;
@@ -484,6 +489,26 @@ public:
 
     }
 
+    //region TStringGrid colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_white_color() { return white_color_; }
+    void set_white_color_rgb(int r, int g, int b) { white_color_ = Srgb{r, g, b}; }
+    void set_grey_color(Srgb c) { grey_color_ = c; }
+    Srgb get_grey_color() { return grey_color_; }
+    void set_grey_color_rgb(int r, int g, int b) { grey_color_ = Srgb{r, g, b}; }
+    void set_highlight_color(Srgb c) { highlight_color_ = c; }
+    Srgb get_highlight_color() { return highlight_color_; }
+    void set_highlight_color_rgb(int r, int g, int b) { highlight_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TStringGrid properties (getter/setter pass)
+    void set_default_row_height(int v) { default_row_height_ = v; }
+    int get_default_row_height() { return default_row_height_; }
+    void set_fixed_cols(int v) { fixed_cols_ = v; }
+    int get_fixed_cols() { return fixed_cols_; }
+    void set_fixed_rows(int v) { fixed_rows_ = v; }
+    int get_fixed_rows() { return fixed_rows_; }
+    //endregion
+
     void draw()
 
     {
@@ -492,11 +517,11 @@ public:
 
         SStyle st = style();
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
 
-        unsigned long grey = styles_->get_color_rgb(200, 200, 200);
+        unsigned long grey = styles_->get_color_rgb(grey_color_.r, grey_color_.g, grey_color_.b);
 
-        unsigned long highlight = styles_->get_color_rgb(51, 153, 255);
+        unsigned long highlight = styles_->get_color_rgb(highlight_color_.r, highlight_color_.g, highlight_color_.b);
 
         XSetForeground(display_, gc_, white);
 

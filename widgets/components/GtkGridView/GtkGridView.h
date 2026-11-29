@@ -60,6 +60,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb selection_fill_color_{70, 110, 180};
+    Srgb icon_fill_color_{120, 160, 210};
+    Srgb text_color_{255, 255, 255};
+
 public:
 
     std::function<void()> on_selection_changed;
@@ -286,6 +291,18 @@ public:
 
     //endregion
 
+    //region GtkGridView colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_selection_fill_color(Srgb c) { selection_fill_color_ = c; }
+    Srgb get_selection_fill_color() { return selection_fill_color_; }
+    void set_selection_fill_color_rgb(int r, int g, int b) { selection_fill_color_ = Srgb{r, g, b}; }
+    void set_icon_fill_color(Srgb c) { icon_fill_color_ = c; }
+    Srgb get_icon_fill_color() { return icon_fill_color_; }
+    void set_icon_fill_color_rgb(int r, int g, int b) { icon_fill_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -302,9 +319,9 @@ public:
 
         xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
 
-        unsigned long sel_fill = styles_->get_color_rgb(70, 110, 180);
+        unsigned long sel_fill = styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b);
 
-        unsigned long icon_fill = styles_->get_color_rgb(120, 160, 210);
+        unsigned long icon_fill = styles_->get_color_rgb(icon_fill_color_.r, icon_fill_color_.g, icon_fill_color_.b);
 
         int cols = columns();
 
@@ -364,7 +381,7 @@ public:
 
             SStyle glyph = st;
 
-            glyph.text_color_ = styles_->get_color_rgb(255, 255, 255);
+            glyph.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             xf::draw_text_centered(display_, window_, gc_, glyph, ix, iy, ix + 36, iy + 36, items_[i].substr(0, 1));
 
@@ -374,7 +391,7 @@ public:
 
             {
 
-                label_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                label_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 

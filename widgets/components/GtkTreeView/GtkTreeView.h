@@ -166,6 +166,12 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb header_fill_color_{225, 225, 225};
+    Srgb selection_fill_color_{70, 110, 180};
+    Srgb guide_color_{200, 200, 200};
+    Srgb text_color_{255, 255, 255};
+
 public:
 
     std::function<void()> on_selection_changed;
@@ -482,6 +488,31 @@ public:
 
     //endregion
 
+    //region GtkTreeView colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_header_fill_color(Srgb c) { header_fill_color_ = c; }
+    Srgb get_header_fill_color() { return header_fill_color_; }
+    void set_header_fill_color_rgb(int r, int g, int b) { header_fill_color_ = Srgb{r, g, b}; }
+    void set_selection_fill_color(Srgb c) { selection_fill_color_ = c; }
+    Srgb get_selection_fill_color() { return selection_fill_color_; }
+    void set_selection_fill_color_rgb(int r, int g, int b) { selection_fill_color_ = Srgb{r, g, b}; }
+    void set_guide_color(Srgb c) { guide_color_ = c; }
+    Srgb get_guide_color() { return guide_color_; }
+    void set_guide_color_rgb(int r, int g, int b) { guide_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkTreeView properties (getter/setter pass)
+    void set_columns(const std::vector<Column>& v) { columns_ = v; }
+    const std::vector<Column>& get_columns() { return columns_; }
+    void set_header_height(int v) { header_height_ = v; }
+    int get_header_height() { return header_height_; }
+    void set_roots(const std::vector<Node>& v) { roots_ = v; }
+    const std::vector<Node>& get_roots() { return roots_; }
+    void set_row_height(int v) { row_height_ = v; }
+    int get_row_height() { return row_height_; }
+    //endregion
+
     void draw()
 
     {
@@ -500,7 +531,7 @@ public:
 
         // Header band.
 
-        unsigned long header_fill = styles_->get_color_rgb(225, 225, 225);
+        unsigned long header_fill = styles_->get_color_rgb(header_fill_color_.r, header_fill_color_.g, header_fill_color_.b);
 
         XSetForeground(display_, gc_, header_fill);
 
@@ -536,9 +567,9 @@ public:
 
         std::vector<FlatRow> rows = flatten();
 
-        unsigned long sel_fill = styles_->get_color_rgb(70, 110, 180);
+        unsigned long sel_fill = styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b);
 
-        unsigned long guide = styles_->get_color_rgb(200, 200, 200);
+        unsigned long guide = styles_->get_color_rgb(guide_color_.r, guide_color_.g, guide_color_.b);
 
         int rows_top = y1_ + header_height_ + 3;
 
@@ -574,7 +605,7 @@ public:
 
             {
 
-                row_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                row_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 

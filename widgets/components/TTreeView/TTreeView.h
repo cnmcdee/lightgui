@@ -188,6 +188,12 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_color_{255, 255, 255};
+    Srgb highlight_color_{180, 205, 240};
+    Srgb guide_color_{190, 190, 190};
+    Srgb text_color_{140, 140, 140};
+
 public:
 
     std::function<void()> on_change;
@@ -492,6 +498,29 @@ public:
 
     }
 
+    //region TTreeView colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_white_color() { return white_color_; }
+    void set_white_color_rgb(int r, int g, int b) { white_color_ = Srgb{r, g, b}; }
+    void set_highlight_color(Srgb c) { highlight_color_ = c; }
+    Srgb get_highlight_color() { return highlight_color_; }
+    void set_highlight_color_rgb(int r, int g, int b) { highlight_color_ = Srgb{r, g, b}; }
+    void set_guide_color(Srgb c) { guide_color_ = c; }
+    Srgb get_guide_color() { return guide_color_; }
+    void set_guide_color_rgb(int r, int g, int b) { guide_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TTreeView properties (getter/setter pass)
+    void set_indent(int v) { indent_ = v; }
+    int get_indent() { return indent_; }
+    void set_roots(const std::vector<TTreeNode>& v) { roots_ = v; }
+    const std::vector<TTreeNode>& get_roots() { return roots_; }
+    void set_row_h(int v) { row_h_ = v; }
+    int get_row_h() { return row_h_; }
+    //endregion
+
     void draw()
 
     {
@@ -506,11 +535,11 @@ public:
 
         SStyle st = style();
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
 
-        unsigned long highlight = styles_->get_color_rgb(180, 205, 240);
+        unsigned long highlight = styles_->get_color_rgb(highlight_color_.r, highlight_color_.g, highlight_color_.b);
 
-        unsigned long guide = styles_->get_color_rgb(190, 190, 190);
+        unsigned long guide = styles_->get_color_rgb(guide_color_.r, guide_color_.g, guide_color_.b);
 
         XSetForeground(display_, gc_, white);
 
@@ -592,7 +621,7 @@ public:
 
             {
 
-                ts.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                ts.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 

@@ -164,6 +164,12 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_color_{255, 255, 255};
+    Srgb highlight_color_{180, 205, 240};
+    Srgb grid_color_{215, 215, 215};
+    Srgb text_color_{140, 140, 140};
+
 public:
 
     std::function<void()> on_select;
@@ -426,6 +432,29 @@ public:
 
     }
 
+    //region TListView colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_white_color() { return white_color_; }
+    void set_white_color_rgb(int r, int g, int b) { white_color_ = Srgb{r, g, b}; }
+    void set_highlight_color(Srgb c) { highlight_color_ = c; }
+    Srgb get_highlight_color() { return highlight_color_; }
+    void set_highlight_color_rgb(int r, int g, int b) { highlight_color_ = Srgb{r, g, b}; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_grid_color_rgb(int r, int g, int b) { grid_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TListView properties (getter/setter pass)
+    void set_columns(const std::vector<TListColumn>& v) { columns_ = v; }
+    const std::vector<TListColumn>& get_columns() { return columns_; }
+    void set_header_h(int v) { header_h_ = v; }
+    int get_header_h() { return header_h_; }
+    void set_row_h(int v) { row_h_ = v; }
+    int get_row_h() { return row_h_; }
+    //endregion
+
     void draw()
 
     {
@@ -440,11 +469,11 @@ public:
 
         SStyle st = style();
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
 
-        unsigned long highlight = styles_->get_color_rgb(180, 205, 240);
+        unsigned long highlight = styles_->get_color_rgb(highlight_color_.r, highlight_color_.g, highlight_color_.b);
 
-        unsigned long grid = styles_->get_color_rgb(215, 215, 215);
+        unsigned long grid = styles_->get_color_rgb(grid_color_.r, grid_color_.g, grid_color_.b);
 
         XSetForeground(display_, gc_, white);
 
@@ -462,7 +491,7 @@ public:
 
         {
 
-            ts.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            ts.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 

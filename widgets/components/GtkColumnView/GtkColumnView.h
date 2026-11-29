@@ -96,6 +96,12 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb header_fill_color_{225, 225, 225};
+    Srgb selection_fill_color_{70, 110, 180};
+    Srgb alt_fill_color_{242, 242, 242};
+    Srgb text_color_{255, 255, 255};
+
 public:
 
     std::function<void()> on_selection_changed;
@@ -364,6 +370,29 @@ public:
 
     //endregion
 
+    //region GtkColumnView colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_header_fill_color(Srgb c) { header_fill_color_ = c; }
+    Srgb get_header_fill_color() { return header_fill_color_; }
+    void set_header_fill_color_rgb(int r, int g, int b) { header_fill_color_ = Srgb{r, g, b}; }
+    void set_selection_fill_color(Srgb c) { selection_fill_color_ = c; }
+    Srgb get_selection_fill_color() { return selection_fill_color_; }
+    void set_selection_fill_color_rgb(int r, int g, int b) { selection_fill_color_ = Srgb{r, g, b}; }
+    void set_alt_fill_color(Srgb c) { alt_fill_color_ = c; }
+    Srgb get_alt_fill_color() { return alt_fill_color_; }
+    void set_alt_fill_color_rgb(int r, int g, int b) { alt_fill_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkColumnView properties (getter/setter pass)
+    void set_columns(const std::vector<Column>& v) { columns_ = v; }
+    const std::vector<Column>& get_columns() { return columns_; }
+    void set_header_height(int v) { header_height_ = v; }
+    int get_header_height() { return header_height_; }
+    void set_row_height(int v) { row_height_ = v; }
+    int get_row_height() { return row_height_; }
+    //endregion
+
     void draw()
 
     {
@@ -382,7 +411,7 @@ public:
 
         // Header band with sort arrow on the active column.
 
-        unsigned long header_fill = styles_->get_color_rgb(225, 225, 225);
+        unsigned long header_fill = styles_->get_color_rgb(header_fill_color_.r, header_fill_color_.g, header_fill_color_.b);
 
         XSetForeground(display_, gc_, header_fill);
 
@@ -444,9 +473,9 @@ public:
 
         // Rows.
 
-        unsigned long sel_fill = styles_->get_color_rgb(70, 110, 180);
+        unsigned long sel_fill = styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b);
 
-        unsigned long alt_fill = styles_->get_color_rgb(242, 242, 242);
+        unsigned long alt_fill = styles_->get_color_rgb(alt_fill_color_.r, alt_fill_color_.g, alt_fill_color_.b);
 
         int rows_top = y1_ + header_height_ + 3;
 
@@ -474,7 +503,7 @@ public:
 
                 XFillRectangle(display_, window_, gc_, x1_ + 2, ry, width() - 4, row_height_);
 
-                row_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                row_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 

@@ -88,6 +88,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb selection_fill_color_{70, 110, 180};
+    Srgb band_fill_color_{150, 180, 230};
+    Srgb text_color_{255, 255, 255};
+
 public:
 
     std::function<void()> on_selection_changed;
@@ -368,6 +373,24 @@ public:
 
     //endregion
 
+    //region GtkListView colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_selection_fill_color(Srgb c) { selection_fill_color_ = c; }
+    Srgb get_selection_fill_color() { return selection_fill_color_; }
+    void set_selection_fill_color_rgb(int r, int g, int b) { selection_fill_color_ = Srgb{r, g, b}; }
+    void set_band_fill_color(Srgb c) { band_fill_color_ = c; }
+    Srgb get_band_fill_color() { return band_fill_color_; }
+    void set_band_fill_color_rgb(int r, int g, int b) { band_fill_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkListView properties (getter/setter pass)
+    void set_row_height(int v) { row_height_ = v; }
+    int get_row_height() { return row_height_; }
+    void set_selected(const std::vector<bool>& v) { selected_ = v; }
+    const std::vector<bool>& get_selected() { return selected_; }
+    //endregion
+
     void draw()
 
     {
@@ -384,9 +407,9 @@ public:
 
         xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
 
-        unsigned long sel_fill = styles_->get_color_rgb(70, 110, 180);
+        unsigned long sel_fill = styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b);
 
-        unsigned long band_fill = styles_->get_color_rgb(150, 180, 230);
+        unsigned long band_fill = styles_->get_color_rgb(band_fill_color_.r, band_fill_color_.g, band_fill_color_.b);
 
         for (int i = scroll_row_; i < (int)items_.size(); ++i)
 
@@ -412,7 +435,7 @@ public:
 
                 XFillRectangle(display_, window_, gc_, x1_ + 2, ry, width() - 4, row_height_);
 
-                row_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                row_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 

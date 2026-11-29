@@ -92,6 +92,10 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb fill_color_{255, 255, 255};
+
 public:
 
     std::function<void(int)> on_item_change;
@@ -466,6 +470,19 @@ public:
 
     //endregion
 
+    //region TCheckGroup colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TCheckGroup properties (getter/setter pass)
+    void set_selected_index(int v) { selected_index_ = v; }
+    int get_selected_index() { return selected_index_; }
+    //endregion
+
     void draw()
 
     {
@@ -484,7 +501,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -553,7 +570,7 @@ public:
 
             int by = ry + (rh - box) / 2;
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
             XFillRectangle(display_, window_, gc_, bx, by, box, box);
 
@@ -567,7 +584,7 @@ public:
 
             {
 
-                unsigned long mark = enabled_ ? st.text_color_ : styles_->get_color_rgb(140, 140, 140);
+                unsigned long mark = enabled_ ? st.text_color_ : styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
                 xf::draw_checkmark(display_, window_, gc_, mark, bx + box / 2, by + box / 2 - 1, box - 2);
 
