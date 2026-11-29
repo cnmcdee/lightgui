@@ -116,6 +116,13 @@ private:
 
     std::string clipboard_;      // last copied range, TSV
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_color_{255, 255, 255};
+    Srgb grid_color_{205, 205, 205};
+    Srgb header_fill_color_{232, 232, 232};
+    Srgb active_fill_color_{198, 220, 245};
+    Srgb selection_fill_color_{220, 235, 250};
+
 public:
 
     std::function<void(int, int)> on_cell_change;   // (col, row)
@@ -1627,6 +1634,34 @@ public:
 
     //endregion
 
+    //region XSpreadsheet colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_white_color() { return white_color_; }
+    void set_white_color_rgb(int r, int g, int b) { white_color_ = Srgb{r, g, b}; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_grid_color_rgb(int r, int g, int b) { grid_color_ = Srgb{r, g, b}; }
+    void set_header_fill_color(Srgb c) { header_fill_color_ = c; }
+    Srgb get_header_fill_color() { return header_fill_color_; }
+    void set_header_fill_color_rgb(int r, int g, int b) { header_fill_color_ = Srgb{r, g, b}; }
+    void set_active_fill_color(Srgb c) { active_fill_color_ = c; }
+    Srgb get_active_fill_color() { return active_fill_color_; }
+    void set_active_fill_color_rgb(int r, int g, int b) { active_fill_color_ = Srgb{r, g, b}; }
+    void set_selection_fill_color(Srgb c) { selection_fill_color_ = c; }
+    Srgb get_selection_fill_color() { return selection_fill_color_; }
+    void set_selection_fill_color_rgb(int r, int g, int b) { selection_fill_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region XSpreadsheet properties (getter/setter pass)
+    void set_col_widths(const std::vector<int>& v) { col_widths_ = v; }
+    const std::vector<int>& get_col_widths() { return col_widths_; }
+    void set_header_h(int v) { header_h_ = v; }
+    int get_header_h() { return header_h_; }
+    void set_header_w(int v) { header_w_ = v; }
+    int get_header_w() { return header_w_; }
+    void set_row_height(int v) { row_height_ = v; }
+    int get_row_height() { return row_height_; }
+    //endregion
+
     void draw()
 
     {
@@ -1641,15 +1676,15 @@ public:
 
         SStyle st = style();
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
 
-        unsigned long grid = styles_->get_color_rgb(205, 205, 205);
+        unsigned long grid = styles_->get_color_rgb(grid_color_.r, grid_color_.g, grid_color_.b);
 
-        unsigned long header_fill = styles_->get_color_rgb(232, 232, 232);
+        unsigned long header_fill = styles_->get_color_rgb(header_fill_color_.r, header_fill_color_.g, header_fill_color_.b);
 
-        unsigned long active_fill = styles_->get_color_rgb(198, 220, 245);
+        unsigned long active_fill = styles_->get_color_rgb(active_fill_color_.r, active_fill_color_.g, active_fill_color_.b);
 
-        unsigned long sel_fill = styles_->get_color_rgb(220, 235, 250);
+        unsigned long sel_fill = styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b);
 
         // Body
 

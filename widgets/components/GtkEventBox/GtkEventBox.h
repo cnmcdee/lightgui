@@ -44,6 +44,12 @@ private:
 
     int event_count_ = 0;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb very_faint_color_{245, 245, 248};
+    Srgb border_color_{200, 200, 205};
+    Srgb text_color_{150, 150, 155};
+    Srgb no_window_color_{170, 170, 175};
+
 public:
 
     std::function<void()> on_click;
@@ -238,6 +244,21 @@ public:
 
     }
 
+    //region GtkEventBox colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_very_faint_color(Srgb c) { very_faint_color_ = c; }
+    Srgb get_very_faint_color() { return very_faint_color_; }
+    void set_very_faint_color_rgb(int r, int g, int b) { very_faint_color_ = Srgb{r, g, b}; }
+    void set_border_color(Srgb c) { border_color_ = c; }
+    Srgb get_border_color() { return border_color_; }
+    void set_border_color_rgb(int r, int g, int b) { border_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_no_window_color(Srgb c) { no_window_color_ = c; }
+    Srgb get_no_window_color() { return no_window_color_; }
+    void set_no_window_color_rgb(int r, int g, int b) { no_window_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -258,17 +279,17 @@ public:
 
             // Very faint fill so the catch area is just barely visible.
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(245, 245, 248));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(very_faint_color_.r, very_faint_color_.g, very_faint_color_.b));
 
             XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(200, 200, 205));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(border_color_.r, border_color_.g, border_color_.b));
 
             XDrawRectangle(display_, window_, gc_, x1_, y1_, width() - 1, height() - 1);
 
             SStyle label = st;
 
-            label.text_color_ = styles_->get_color_rgb(150, 150, 155);
+            label.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             xf::draw_text_centered(display_, window_, gc_, label, x1_, y1_, x2_, y2_, text_);
 
@@ -280,7 +301,7 @@ public:
 
             // No window of its own: just a dotted outline at design time.
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(170, 170, 175));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(no_window_color_.r, no_window_color_.g, no_window_color_.b));
 
             for (int x = x1_; x < x2_; x += 6)
 

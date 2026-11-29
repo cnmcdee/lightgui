@@ -111,6 +111,11 @@ private:
 
     int cross_y_ = 0;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_color_{255, 255, 255};
+    Srgb grid_color_{225, 225, 225};
+    Srgb axis_color_{150, 150, 150};
+
 public:
 
     std::function<void(double, double)> on_view_change;   // (first, count)
@@ -766,6 +771,32 @@ public:
 
     //endregion
 
+    //region XGraph colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_white_color() { return white_color_; }
+    void set_white_color_rgb(int r, int g, int b) { white_color_ = Srgb{r, g, b}; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_grid_color_rgb(int r, int g, int b) { grid_color_ = Srgb{r, g, b}; }
+    void set_axis_color(Srgb c) { axis_color_ = c; }
+    Srgb get_axis_color() { return axis_color_; }
+    void set_axis_color_rgb(int r, int g, int b) { axis_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region XGraph properties (getter/setter pass)
+    void set_axis_h(int v) { axis_h_ = v; }
+    int get_axis_h() { return axis_h_; }
+    void set_axis_w(int v) { axis_w_ = v; }
+    int get_axis_w() { return axis_w_; }
+    void set_cross_valid(bool v) { cross_valid_ = v; }
+    bool get_cross_valid() { return cross_valid_; }
+    void set_cross_x(int v) { cross_x_ = v; }
+    int get_cross_x() { return cross_x_; }
+    void set_cross_y(int v) { cross_y_ = v; }
+    int get_cross_y() { return cross_y_; }
+    void set_series(const std::vector<Series>& v) { series_ = v; }
+    const std::vector<Series>& get_series() { return series_; }
+    //endregion
+
     void draw()
 
     {
@@ -780,11 +811,11 @@ public:
 
         SStyle st = style();
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
 
-        unsigned long grid = styles_->get_color_rgb(225, 225, 225);
+        unsigned long grid = styles_->get_color_rgb(grid_color_.r, grid_color_.g, grid_color_.b);
 
-        unsigned long axis_col = styles_->get_color_rgb(150, 150, 150);
+        unsigned long axis_col = styles_->get_color_rgb(axis_color_.r, axis_color_.g, axis_color_.b);
 
         XSetForeground(display_, gc_, white);
 
