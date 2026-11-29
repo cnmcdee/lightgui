@@ -224,6 +224,26 @@ public:
 
     }
 
+    // Clone a style, overriding only the border fields that are set
+    // (lineWidth > 0, radius > 0, hasColor). The clone keeps the base
+    // style's fill/outline/text/font, so a widget drawn with it looks
+    // identical except for the border. Returns the new style's name.
+    std::string add_border_style(const std::string& baseName,
+                                 const std::string& newName,
+                                 Srgb lineColor, bool hasColor,
+                                 int radius, int lineWidth)
+    {
+        SStyle base = baseName.empty() ? get_active_style()
+                                       : get_active_style_byName(baseName);
+        SStyle nstyle = base;
+        nstyle.style_name_ = newName;
+        if (hasColor) nstyle.lineColor_ = get_color_Srgb(lineColor);
+        if (radius > 0) nstyle.radius_ = (unsigned long)radius;
+        if (lineWidth > 0) nstyle.lineWidth_ = (unsigned long)lineWidth;
+        styles_.push_back(nstyle);
+        return newName;
+    }
+
     // The delete function Part 3 left as a challenge: remove a style
     // by name, freeing its font, and keep active_style in range.
 

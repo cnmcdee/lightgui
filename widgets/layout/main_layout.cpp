@@ -63,6 +63,11 @@ struct Placed {
     int id;
     int type;  // index into lg::kWidgetNames
     int x, y, w, h;
+    // Border override from the place file (0/""/0 = use the style
+    // default, i.e. the current appearance is preserved).
+    int border_width = 0;
+    std::string border_color;  // "#rrggbb" or "" for none
+    int border_radius = 0;
     std::unique_ptr<lg::IWidget> wdg;
 };
 static std::vector<Placed> placed;
@@ -148,9 +153,12 @@ static void write_state() {
     FILE* f = fopen(lg::layout_state_path().c_str(), "w");
     if (!f) return;
     for (const auto& p : placed) {
-        fprintf(f, "%d %s %d %d %d %d selected=%d handles=%d\n", p.id,
+        fprintf(f, "%d %s %d %d %d %d selected=%d handles=%d border=%d %s %d\n", p.id,
                 lg::kWidgetNames[p.type], p.x, p.y, p.w, p.h,
-                p.id == selected_id ? 1 : 0, handles_on && p.id == selected_id ? 1 : 0);
+                p.id == selected_id ? 1 : 0, handles_on && p.id == selected_id ? 1 : 0,
+                p.border_width,
+                p.border_color.empty() ? "-" : p.border_color.c_str(),
+                p.border_radius);
     }
     fclose(f);
 }
@@ -201,7 +209,10 @@ static void redraw() {
     XFlush(dpy);
 }
 
-static int place_widget(int type, int x, int y, int w, int h) {
+static int place_widget(int type, int x, int y, int w, int h,
+                        int border_width = 0,
+                        const std::string& border_color = "",
+                        int border_radius = 0) {
     if (type < 0 || type >= lg::kWidgetCount) return -1;
     if (w <= 0) w = lg::kWidgetDefaultW[type];
     if (h <= 0) h = lg::kWidgetDefaultH[type];
@@ -209,9 +220,27 @@ static int place_widget(int type, int x, int y, int w, int h) {
     if (y < 0) y = (win_h - kStatusH - h) / 2;
     auto wdg = lg::create_widget(type, dpy, screen, win, gc, styles, x, y, w, h);
     if (!wdg) return -1;
+    // Per-widget border: clone the active style, override the border
+    // fields that are set, and point this widget at the clone, so its
+    // own draw_polished() draws the rounded border (fill + outline).
+    if (border_width > 0 || !border_color.empty() || border_radius > 0) {
+        Srgb lc{0, 0, 0};
+        bool has_color = false;
+        if (border_color.size() == 7 && border_color[0] == '#') {
+            lc.r = std::stoi(border_color.substr(1, 2), nullptr, 16);
+            lc.g = std::stoi(border_color.substr(3, 2), nullptr, 16);
+            lc.b = std::stoi(border_color.substr(5, 2), nullptr, 16);
+            has_color = true;
+        }
+        std::string sname = "border_" + std::to_string(next_id);
+        styles->add_border_style("", sname, lc, has_color,
+                                 border_radius, border_width);
+        wdg->set_style_name(sname);
+    }
     int id = next_id++;
     last_placed_id = id;
-    placed.push_back({id, type, x, y, w, h, std::move(wdg)});
+    placed.push_back({id, type, x, y, w, h, border_width, border_color,
+                      border_radius, std::move(wdg)});
     selected_id = id;
     handles_on = false;
     write_state();
@@ -326,10 +355,18 @@ static void activate_layout_window() {
 static void poll_place_request() {
     FILE* f = std::fopen(lg::place_path().c_str(), "r");
     if (!f) return;
-    int x = -1, y = -1;
-    if (std::fscanf(f, "%d %d", &x, &y) != 2) {
+    int x = -1, y = -1, bw = 0, br = 0;
+    char bcol[64] = "";
+    int n = std::fscanf(f, "%d %d %d %63s %d", &x, &y, &bw, bcol, &br);
+    if (n < 2) {
         std::fclose(f);
         return;
+    }
+    // Old format ("x y") or a partial read: default (no border override).
+    if (n < 5 || std::strcmp(bcol, "-") == 0) {
+        bw = 0;
+        bcol[0] = '\0';
+        br = 0;
     }
     std::fclose(f);
     std::remove(lg::place_path().c_str());
@@ -345,7 +382,8 @@ static void poll_place_request() {
     if (sel_type < 0 || x < 0 || y < 0) return;
     int w = lg::kWidgetDefaultW[sel_type];
     int hh = lg::kWidgetDefaultH[sel_type];
-    int id = place_widget(sel_type, x - w / 2, y - hh / 2, w, hh);
+    int id = place_widget(sel_type, x - w / 2, y - hh / 2, w, hh,
+                          bw, bcol, br);
     if (id >= 0) {
         activate_layout_window();
         redraw();

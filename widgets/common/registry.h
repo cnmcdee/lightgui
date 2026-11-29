@@ -1190,6 +1190,10 @@ inline int index_of(const std::string& name) {
 struct IWidget {
     virtual ~IWidget() {}
     virtual void draw() = 0;
+    // Name of the style this widget draws with ("" = manager's active
+    // style). Used for a per-widget border: the layout points a placed
+    // widget at a cloned style carrying its border.
+    virtual void set_style_name(const std::string& s) = 0;
     virtual void set_bounds(int x, int y, int w, int h) = 0;
     virtual bool contains(int x, int y) = 0;
     virtual bool on_button_press(int x, int y, unsigned int b) = 0;
@@ -1207,6 +1211,7 @@ struct Holder : IWidget {
            int x, int y, int ww, int hh)
         : w(d, s, win, gc, st, x, y, ww, hh) {}
     void draw() override { w.draw(); }
+    void set_style_name(const std::string& s) override { w.set_style_name(s); }
     void set_bounds(int x, int y, int ww, int hh) override { w.set_bounds(x, y, ww, hh); }
     bool contains(int x, int y) override { return w.contains(x, y); }
     bool on_button_press(int x, int y, unsigned int b) override { return w.on_button_press(x, y, b); }
