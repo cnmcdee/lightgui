@@ -66,6 +66,12 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb checkmark_color_ = {150, 150, 150};
+
 public:
 
     std::function<void()> on_change;
@@ -200,6 +206,54 @@ public:
 
     }
 
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_checkmark_color()
+
+    {
+
+        return checkmark_color_;
+
+    }
+
+    void set_checkmark_color(Srgb c)
+
+    {
+
+        checkmark_color_ = c;
+
+    }
+
+    void set_checkmark_color_rgb(int r, int g, int b)
+
+    {
+
+        checkmark_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -318,7 +372,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -354,7 +408,7 @@ public:
 
             int cy = (y1_ + y2_) / 2;
 
-            xf::draw_checkmark(display_, window_, gc_, styles_->get_color_rgb(150, 150, 150), x1_ + 14, cy, 14);
+            xf::draw_checkmark(display_, window_, gc_, styles_->get_color_Srgb(checkmark_color_), x1_ + 14, cy, 14);
 
         }
 

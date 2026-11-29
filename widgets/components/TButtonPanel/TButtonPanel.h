@@ -188,6 +188,10 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
 public:
 
     std::function<void()> on_click;
@@ -322,6 +326,62 @@ public:
 
     }
 
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_button_w()
+
+    {
+
+        return button_w_;
+
+    }
+
+    void set_button_w(int v)
+
+    {
+
+        button_w_ = v;
+
+    }
+
+    int get_gap()
+
+    {
+
+        return gap_;
+
+    }
+
+    void set_gap(int v)
+
+    {
+
+        gap_ = v;
+
+    }
+
     SStyle style()
 
     {
@@ -394,7 +454,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 

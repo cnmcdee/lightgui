@@ -150,6 +150,16 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb field_background_color_ = {255, 255, 255};
+
+    Srgb list_background_color_ = {255, 255, 255};
+
+    Srgb box_color_ = {255, 255, 255};
+
 public:
 
     std::function<void()> on_click;
@@ -277,6 +287,134 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_field_background_color()
+
+    {
+
+        return field_background_color_;
+
+    }
+
+    void set_field_background_color(Srgb c)
+
+    {
+
+        field_background_color_ = c;
+
+    }
+
+    void set_field_background_color_rgb(int r, int g, int b)
+
+    {
+
+        field_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_list_background_color()
+
+    {
+
+        return list_background_color_;
+
+    }
+
+    void set_list_background_color(Srgb c)
+
+    {
+
+        list_background_color_ = c;
+
+    }
+
+    void set_list_background_color_rgb(int r, int g, int b)
+
+    {
+
+        list_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_box_color()
+
+    {
+
+        return box_color_;
+
+    }
+
+    void set_box_color(Srgb c)
+
+    {
+
+        box_color_ = c;
+
+    }
+
+    void set_box_color_rgb(int r, int g, int b)
+
+    {
+
+        box_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_row_h()
+
+    {
+
+        return row_h_;
+
+    }
+
+    void set_row_h(int v)
+
+    {
+
+        row_h_ = v;
+
+    }
+
+    int get_button_w()
+
+    {
+
+        return button_w_;
+
+    }
+
+    void set_button_w(int v)
+
+    {
+
+        button_w_ = v;
 
     }
 
@@ -428,13 +566,13 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
         int bx = x2_ - button_w_;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(field_background_color_));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
@@ -456,7 +594,7 @@ public:
 
             int ly = list_y1();
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(list_background_color_));
 
             XFillRectangle(display_, window_, gc_, x1_, ly, width(), list_y2() - ly);
 
@@ -476,7 +614,7 @@ public:
 
                 int cy = ry + (row_h_ - 12) / 2;
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+                XSetForeground(display_, gc_, styles_->get_color_Srgb(box_color_));
 
                 XFillRectangle(display_, window_, gc_, cx, cy, 12, 12);
 

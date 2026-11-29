@@ -40,6 +40,14 @@ private:
 
     std::string icon_label_;    // one-letter glyph drawn in the icon box
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb icon_color_ = {120, 160, 210};
+
+    Srgb icon_text_color_ = {255, 255, 255};
+
 public:
 
     std::function<void()> on_click;
@@ -170,6 +178,78 @@ public:
 
     }
 
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_color()
+
+    {
+
+        return icon_color_;
+
+    }
+
+    void set_icon_color(Srgb c)
+
+    {
+
+        icon_color_ = c;
+
+    }
+
+    void set_icon_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_text_color()
+
+    {
+
+        return icon_text_color_;
+
+    }
+
+    void set_icon_text_color(Srgb c)
+
+    {
+
+        icon_text_color_ = c;
+
+    }
+
+    void set_icon_text_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_text_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -232,7 +312,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -288,7 +368,7 @@ public:
 
         SStyle icon_style = st;
 
-        icon_style.fillColor_ = styles_->get_color_rgb(120, 160, 210);
+        icon_style.fillColor_ = styles_->get_color_Srgb(icon_color_);
 
         icon_style.radius_ = 4;
 
@@ -298,7 +378,7 @@ public:
 
         SStyle glyph = st;
 
-        glyph.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        glyph.text_color_ = styles_->get_color_Srgb(icon_text_color_);
 
         xf::draw_text_centered(display_, window_, gc_, glyph, ix, iy, ix + iw, iy + ih, icon_label_);
 

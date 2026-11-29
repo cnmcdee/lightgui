@@ -42,6 +42,16 @@ private:
 
     int drag_x_ = 0;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb track_disabled_color_ = {190, 190, 190};
+
+    Srgb track_on_color_ = {53, 132, 228};
+
+    Srgb track_off_color_ = {160, 160, 160};
+
+    Srgb knob_color_ = {255, 255, 255};
+
 public:
 
     std::function<void()> on_click;
@@ -172,6 +182,102 @@ public:
 
     }
 
+    Srgb get_track_disabled_color()
+
+    {
+
+        return track_disabled_color_;
+
+    }
+
+    void set_track_disabled_color(Srgb c)
+
+    {
+
+        track_disabled_color_ = c;
+
+    }
+
+    void set_track_disabled_color_rgb(int r, int g, int b)
+
+    {
+
+        track_disabled_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_track_on_color()
+
+    {
+
+        return track_on_color_;
+
+    }
+
+    void set_track_on_color(Srgb c)
+
+    {
+
+        track_on_color_ = c;
+
+    }
+
+    void set_track_on_color_rgb(int r, int g, int b)
+
+    {
+
+        track_on_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_track_off_color()
+
+    {
+
+        return track_off_color_;
+
+    }
+
+    void set_track_off_color(Srgb c)
+
+    {
+
+        track_off_color_ = c;
+
+    }
+
+    void set_track_off_color_rgb(int r, int g, int b)
+
+    {
+
+        track_off_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_knob_color()
+
+    {
+
+        return knob_color_;
+
+    }
+
+    void set_knob_color(Srgb c)
+
+    {
+
+        knob_color_ = c;
+
+    }
+
+    void set_knob_color_rgb(int r, int g, int b)
+
+    {
+
+        knob_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -230,7 +336,7 @@ public:
 
         {
 
-            track.fillColor_ = styles_->get_color_rgb(190, 190, 190);
+            track.fillColor_ = styles_->get_color_Srgb(track_disabled_color_);
 
         }
 
@@ -238,7 +344,7 @@ public:
 
         {
 
-            track.fillColor_ = styles_->get_color_rgb(53, 132, 228);
+            track.fillColor_ = styles_->get_color_Srgb(track_on_color_);
 
         }
 
@@ -246,7 +352,7 @@ public:
 
         {
 
-            track.fillColor_ = styles_->get_color_rgb(160, 160, 160);
+            track.fillColor_ = styles_->get_color_Srgb(track_off_color_);
 
         }
 
@@ -254,7 +360,7 @@ public:
 
         xf::draw_rounded_outline(display_, window_, gc_, track, x1_, y1_, x2_, y2_);
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_Srgb(knob_color_);
 
         // The I / O glyphs at the ends of the track.
 

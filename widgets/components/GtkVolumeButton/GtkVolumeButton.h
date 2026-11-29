@@ -118,6 +118,12 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb muted_color_ = {200, 60, 60};
+
 public:
 
     std::function<void()> on_click;
@@ -248,6 +254,54 @@ public:
 
     }
 
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_muted_color()
+
+    {
+
+        return muted_color_;
+
+    }
+
+    void set_muted_color(Srgb c)
+
+    {
+
+        muted_color_ = c;
+
+    }
+
+    void set_muted_color_rgb(int r, int g, int b)
+
+    {
+
+        muted_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -350,7 +404,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -408,7 +462,7 @@ public:
 
             // A red cross where the sound waves would be.
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(200, 60, 60));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(muted_color_));
 
             xf::set_line_width(display_, gc_, 2);
 

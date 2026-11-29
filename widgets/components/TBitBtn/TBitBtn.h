@@ -208,11 +208,11 @@ private:
 
         int cy = (gy1 + gy2) / 2;
 
-        unsigned long ink = enabled_ ? st.text_color_ : styles_->get_color_rgb(140, 140, 140);
+        unsigned long ink = enabled_ ? st.text_color_ : styles_->get_color_Srgb(disabled_glyph_color_);
 
-        unsigned long green = styles_->get_color_rgb(30, 160, 60);
+        unsigned long green = styles_->get_color_Srgb(ok_glyph_color_);
 
-        unsigned long red = styles_->get_color_rgb(200, 40, 40);
+        unsigned long red = styles_->get_color_Srgb(cancel_glyph_color_);
 
         if (!enabled_)
 
@@ -305,6 +305,16 @@ private:
         }
 
     }
+
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_glyph_color_ = {140, 140, 140};
+
+    Srgb ok_glyph_color_ = {30, 160, 60};
+
+    Srgb cancel_glyph_color_ = {200, 40, 40};
+
+    Srgb disabled_text_color_ = {140, 140, 140};
 
 public:
 
@@ -448,6 +458,102 @@ public:
 
     }
 
+    Srgb get_disabled_glyph_color()
+
+    {
+
+        return disabled_glyph_color_;
+
+    }
+
+    void set_disabled_glyph_color(Srgb c)
+
+    {
+
+        disabled_glyph_color_ = c;
+
+    }
+
+    void set_disabled_glyph_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_glyph_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_ok_glyph_color()
+
+    {
+
+        return ok_glyph_color_;
+
+    }
+
+    void set_ok_glyph_color(Srgb c)
+
+    {
+
+        ok_glyph_color_ = c;
+
+    }
+
+    void set_ok_glyph_color_rgb(int r, int g, int b)
+
+    {
+
+        ok_glyph_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_cancel_glyph_color()
+
+    {
+
+        return cancel_glyph_color_;
+
+    }
+
+    void set_cancel_glyph_color(Srgb c)
+
+    {
+
+        cancel_glyph_color_ = c;
+
+    }
+
+    void set_cancel_glyph_color_rgb(int r, int g, int b)
+
+    {
+
+        cancel_glyph_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -532,7 +638,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 

@@ -70,6 +70,14 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disc_color_ = {255, 255, 255};
+
+    Srgb disabled_color_ = {150, 150, 150};
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
 public:
 
     std::function<void()> on_change;
@@ -199,6 +207,94 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_disc_color()
+
+    {
+
+        return disc_color_;
+
+    }
+
+    void set_disc_color(Srgb c)
+
+    {
+
+        disc_color_ = c;
+
+    }
+
+    void set_disc_color_rgb(int r, int g, int b)
+
+    {
+
+        disc_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_color()
+
+    {
+
+        return disabled_color_;
+
+    }
+
+    void set_disabled_color(Srgb c)
+
+    {
+
+        disabled_color_ = c;
+
+    }
+
+    void set_disabled_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_circle_size()
+
+    {
+
+        return circle_size_;
+
+    }
+
+    void set_circle_size(int v)
+
+    {
+
+        circle_size_ = v;
 
     }
 
@@ -341,11 +437,11 @@ public:
 
         // White disc with the style outline.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(disc_color_));
 
         XFillArc(display_, window_, gc_, circle_x, circle_y, circle_size_, circle_size_, 0, 360 * 64);
 
-        XSetForeground(display_, gc_, enabled_ ? st.lineColor_ : styles_->get_color_rgb(150, 150, 150));
+        XSetForeground(display_, gc_, enabled_ ? st.lineColor_ : styles_->get_color_Srgb(disabled_color_));
 
         xf::set_line_width(display_, gc_, 1);
 
@@ -361,7 +457,7 @@ public:
 
             int dot_y = circle_y + (circle_size_ - dot) / 2;
 
-            XSetForeground(display_, gc_, enabled_ ? st.text_color_ : styles_->get_color_rgb(150, 150, 150));
+            XSetForeground(display_, gc_, enabled_ ? st.text_color_ : styles_->get_color_Srgb(disabled_color_));
 
             XFillArc(display_, window_, gc_, dot_x, dot_y, dot, dot, 0, 360 * 64);
 
@@ -371,7 +467,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 

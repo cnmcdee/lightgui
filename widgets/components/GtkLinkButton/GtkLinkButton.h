@@ -42,6 +42,16 @@ private:
 
     std::string uri_ = "https://www.hotconfig.com";
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_color_ = {140, 140, 140};
+
+    Srgb visited_color_ = {110, 45, 150};
+
+    Srgb hover_color_ = {60, 120, 255};
+
+    Srgb link_color_ = {20, 80, 200};
+
 public:
 
     std::function<void()> on_click;
@@ -170,6 +180,102 @@ public:
 
     }
 
+    Srgb get_disabled_color()
+
+    {
+
+        return disabled_color_;
+
+    }
+
+    void set_disabled_color(Srgb c)
+
+    {
+
+        disabled_color_ = c;
+
+    }
+
+    void set_disabled_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_visited_color()
+
+    {
+
+        return visited_color_;
+
+    }
+
+    void set_visited_color(Srgb c)
+
+    {
+
+        visited_color_ = c;
+
+    }
+
+    void set_visited_color_rgb(int r, int g, int b)
+
+    {
+
+        visited_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_hover_color()
+
+    {
+
+        return hover_color_;
+
+    }
+
+    void set_hover_color(Srgb c)
+
+    {
+
+        hover_color_ = c;
+
+    }
+
+    void set_hover_color_rgb(int r, int g, int b)
+
+    {
+
+        hover_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_link_color()
+
+    {
+
+        return link_color_;
+
+    }
+
+    void set_link_color(Srgb c)
+
+    {
+
+        link_color_ = c;
+
+    }
+
+    void set_link_color_rgb(int r, int g, int b)
+
+    {
+
+        link_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -245,7 +351,7 @@ public:
 
         {
 
-            color = styles_->get_color_rgb(140, 140, 140);
+            color = styles_->get_color_Srgb(disabled_color_);
 
         }
 
@@ -253,7 +359,7 @@ public:
 
         {
 
-            color = styles_->get_color_rgb(110, 45, 150);
+            color = styles_->get_color_Srgb(visited_color_);
 
         }
 
@@ -261,7 +367,7 @@ public:
 
         {
 
-            color = styles_->get_color_rgb(60, 120, 255);
+            color = styles_->get_color_Srgb(hover_color_);
 
         }
 
@@ -269,7 +375,7 @@ public:
 
         {
 
-            color = styles_->get_color_rgb(20, 80, 200);
+            color = styles_->get_color_Srgb(link_color_);
 
         }
 

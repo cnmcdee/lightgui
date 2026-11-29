@@ -40,6 +40,12 @@ private:
 
     bool inconsistent_ = false;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb box_color_ = {255, 255, 255};
+
 public:
 
     std::function<void()> on_click;
@@ -170,6 +176,54 @@ public:
 
     }
 
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_box_color()
+
+    {
+
+        return box_color_;
+
+    }
+
+    void set_box_color(Srgb c)
+
+    {
+
+        box_color_ = c;
+
+    }
+
+    void set_box_color_rgb(int r, int g, int b)
+
+    {
+
+        box_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -250,7 +304,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -266,7 +320,7 @@ public:
 
         int by2 = by1 + box;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(box_color_));
 
         XFillRectangle(display_, window_, gc_, bx1, by1, box, box);
 

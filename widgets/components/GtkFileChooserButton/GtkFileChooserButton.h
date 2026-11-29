@@ -40,6 +40,12 @@ private:
 
     std::string title_ = "Select a File";
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb paper_color_ = {245, 205, 100};
+
 public:
 
     std::function<void()> on_click;
@@ -170,6 +176,54 @@ public:
 
     }
 
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_paper_color()
+
+    {
+
+        return paper_color_;
+
+    }
+
+    void set_paper_color(Srgb c)
+
+    {
+
+        paper_color_ = c;
+
+    }
+
+    void set_paper_color_rgb(int r, int g, int b)
+
+    {
+
+        paper_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -234,7 +288,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -271,7 +325,7 @@ public:
 
         int cy = y1_ + height() / 2;
 
-        unsigned long paper = styles_->get_color_rgb(245, 205, 100);
+        unsigned long paper = styles_->get_color_Srgb(paper_color_);
 
         XSetForeground(display_, gc_, paper);
 

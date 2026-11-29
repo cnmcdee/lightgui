@@ -54,6 +54,18 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb grayed_box_color_ = {200, 200, 200};
+
+    Srgb box_color_ = {255, 255, 255};
+
+    Srgb disabled_border_color_ = {150, 150, 150};
+
+    Srgb grayed_check_color_ = {130, 130, 130};
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
 public:
 
     std::function<void()> on_change;
@@ -183,6 +195,142 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_grayed_box_color()
+
+    {
+
+        return grayed_box_color_;
+
+    }
+
+    void set_grayed_box_color(Srgb c)
+
+    {
+
+        grayed_box_color_ = c;
+
+    }
+
+    void set_grayed_box_color_rgb(int r, int g, int b)
+
+    {
+
+        grayed_box_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_box_color()
+
+    {
+
+        return box_color_;
+
+    }
+
+    void set_box_color(Srgb c)
+
+    {
+
+        box_color_ = c;
+
+    }
+
+    void set_box_color_rgb(int r, int g, int b)
+
+    {
+
+        box_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_border_color()
+
+    {
+
+        return disabled_border_color_;
+
+    }
+
+    void set_disabled_border_color(Srgb c)
+
+    {
+
+        disabled_border_color_ = c;
+
+    }
+
+    void set_disabled_border_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_border_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_grayed_check_color()
+
+    {
+
+        return grayed_check_color_;
+
+    }
+
+    void set_grayed_check_color(Srgb c)
+
+    {
+
+        grayed_check_color_ = c;
+
+    }
+
+    void set_grayed_check_color_rgb(int r, int g, int b)
+
+    {
+
+        grayed_check_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_box_size()
+
+    {
+
+        return box_size_;
+
+    }
+
+    void set_box_size(int v)
+
+    {
+
+        box_size_ = v;
 
     }
 
@@ -334,7 +482,7 @@ public:
 
         {
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(200, 200, 200));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(grayed_box_color_));
 
         }
 
@@ -342,13 +490,13 @@ public:
 
         {
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(box_color_));
 
         }
 
         XFillRectangle(display_, window_, gc_, box_x, box_y, box_size_, box_size_);
 
-        XSetForeground(display_, gc_, enabled_ ? st.lineColor_ : styles_->get_color_rgb(150, 150, 150));
+        XSetForeground(display_, gc_, enabled_ ? st.lineColor_ : styles_->get_color_Srgb(disabled_border_color_));
 
         xf::set_line_width(display_, gc_, 1);
 
@@ -366,7 +514,7 @@ public:
 
         {
 
-            xf::draw_checkmark(display_, window_, gc_, styles_->get_color_rgb(130, 130, 130), box_x + box_size_ / 2, cy - 1, 12);
+            xf::draw_checkmark(display_, window_, gc_, styles_->get_color_Srgb(grayed_check_color_), box_x + box_size_ / 2, cy - 1, 12);
 
         }
 
@@ -374,7 +522,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 

@@ -38,6 +38,14 @@ private:
 
     Srgb color_ = {214, 96, 44};   // a warm orange, distinct from GtkColorButton's blue
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_face_color_ = {170, 170, 170};
+
+    Srgb triangle_dark_color_ = {40, 40, 40};
+
+    Srgb triangle_light_color_ = {255, 255, 255};
+
 public:
 
     std::function<void()> on_click;
@@ -168,6 +176,78 @@ public:
 
     }
 
+    Srgb get_disabled_face_color()
+
+    {
+
+        return disabled_face_color_;
+
+    }
+
+    void set_disabled_face_color(Srgb c)
+
+    {
+
+        disabled_face_color_ = c;
+
+    }
+
+    void set_disabled_face_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_face_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_triangle_dark_color()
+
+    {
+
+        return triangle_dark_color_;
+
+    }
+
+    void set_triangle_dark_color(Srgb c)
+
+    {
+
+        triangle_dark_color_ = c;
+
+    }
+
+    void set_triangle_dark_color_rgb(int r, int g, int b)
+
+    {
+
+        triangle_dark_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_triangle_light_color()
+
+    {
+
+        return triangle_light_color_;
+
+    }
+
+    void set_triangle_light_color(Srgb c)
+
+    {
+
+        triangle_light_color_ = c;
+
+    }
+
+    void set_triangle_light_color_rgb(int r, int g, int b)
+
+    {
+
+        triangle_light_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -230,7 +310,7 @@ public:
 
         {
 
-            face.fillColor_ = styles_->get_color_rgb(170, 170, 170);
+            face.fillColor_ = styles_->get_color_Srgb(disabled_face_color_);
 
         }
 
@@ -253,9 +333,9 @@ public:
 
         int lum = (color_.r * 299 + color_.g * 587 + color_.b * 114) / 1000;
 
-        unsigned long tri = lum > 140 ? styles_->get_color_rgb(40, 40, 40)
+        unsigned long tri = lum > 140 ? styles_->get_color_Srgb(triangle_dark_color_)
 
-                                      : styles_->get_color_rgb(255, 255, 255);
+                                      : styles_->get_color_Srgb(triangle_light_color_);
 
         int cy = y1_ + height() / 2;
 

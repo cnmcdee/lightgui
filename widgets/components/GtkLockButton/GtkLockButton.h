@@ -38,6 +38,14 @@ private:
 
     bool locked_ = true;   // preloaded locked, so the demo shows the closed shackle
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb body_color_ = {205, 170, 75};
+
+    Srgb keyhole_color_ = {40, 40, 40};
+
 public:
 
     std::function<void()> on_click;
@@ -166,6 +174,78 @@ public:
 
     }
 
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_body_color()
+
+    {
+
+        return body_color_;
+
+    }
+
+    void set_body_color(Srgb c)
+
+    {
+
+        body_color_ = c;
+
+    }
+
+    void set_body_color_rgb(int r, int g, int b)
+
+    {
+
+        body_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_keyhole_color()
+
+    {
+
+        return keyhole_color_;
+
+    }
+
+    void set_keyhole_color(Srgb c)
+
+    {
+
+        keyhole_color_ = c;
+
+    }
+
+    void set_keyhole_color_rgb(int r, int g, int b)
+
+    {
+
+        keyhole_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -216,7 +296,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -242,7 +322,7 @@ public:
 
         SStyle body = st;
 
-        body.fillColor_ = styles_->get_color_rgb(205, 170, 75);
+        body.fillColor_ = styles_->get_color_Srgb(body_color_);
 
         body.radius_ = 2;
 
@@ -294,7 +374,7 @@ public:
 
         int kx = (bx1 + bx2) / 2;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(40, 40, 40));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(keyhole_color_));
 
         XFillArc(display_, window_, gc_, kx - 2, cy + 2, 4, 4, 0, 360 * 64);
 

@@ -164,6 +164,10 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb arrow_color_ = {140, 140, 140};
+
 public:
 
     std::function<void()> on_change;
@@ -294,6 +298,30 @@ public:
 
     }
 
+    Srgb get_arrow_color()
+
+    {
+
+        return arrow_color_;
+
+    }
+
+    void set_arrow_color(Srgb c)
+
+    {
+
+        arrow_color_ = c;
+
+    }
+
+    void set_arrow_color_rgb(int r, int g, int b)
+
+    {
+
+        arrow_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -402,7 +430,7 @@ public:
 
         {
 
-            arrow = styles_->get_color_rgb(140, 140, 140);
+            arrow = styles_->get_color_Srgb(arrow_color_);
 
             st.text_color_ = arrow;
 
