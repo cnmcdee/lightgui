@@ -40,6 +40,11 @@ private:
 
     std::string group_;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb hot_fill_color_{70, 110, 180};
+    Srgb text_color_{255, 255, 255};
+    Srgb text_2_color_{150, 150, 150};
+
 public:
 
     std::function<void()> on_toggled;
@@ -241,6 +246,18 @@ public:
 
     //endregion
 
+    //region GtkRadioMenuItem colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_hot_fill_color(Srgb c) { hot_fill_color_ = c; }
+    Srgb get_hot_fill_color() { return hot_fill_color_; }
+    void set_hot_fill_color_rgb(int r, int g, int b) { hot_fill_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_text_2_color(Srgb c) { text_2_color_ = c; }
+    Srgb get_text_2_color() { return text_2_color_; }
+    void set_text_2_color_rgb(int r, int g, int b) { text_2_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -261,13 +278,13 @@ public:
 
         {
 
-            unsigned long hot_fill = styles_->get_color_rgb(70, 110, 180);
+            unsigned long hot_fill = styles_->get_color_rgb(hot_fill_color_.r, hot_fill_color_.g, hot_fill_color_.b);
 
             XSetForeground(display_, gc_, hot_fill);
 
             XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
-            row_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+            row_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -285,7 +302,7 @@ public:
 
         {
 
-            row_style.text_color_ = styles_->get_color_rgb(150, 150, 150);
+            row_style.text_color_ = styles_->get_color_rgb(text_2_color_.r, text_2_color_.g, text_2_color_.b);
 
         }
 

@@ -34,6 +34,10 @@ private:
 
     bool focused_ = false;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb dark_color_{170, 170, 170};
+    Srgb light_color_{250, 250, 250};
+
 public:
 
     GtkSeparatorMenuItem(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -168,6 +172,15 @@ public:
 
     }
 
+    //region GtkSeparatorMenuItem colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_dark_color(Srgb c) { dark_color_ = c; }
+    Srgb get_dark_color() { return dark_color_; }
+    void set_dark_color_rgb(int r, int g, int b) { dark_color_ = Srgb{r, g, b}; }
+    void set_light_color(Srgb c) { light_color_ = c; }
+    Srgb get_light_color() { return light_color_; }
+    void set_light_color_rgb(int r, int g, int b) { light_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -190,9 +203,9 @@ public:
 
         int cy = (y1_ + y2_) / 2;
 
-        unsigned long dark = styles_->get_color_rgb(170, 170, 170);
+        unsigned long dark = styles_->get_color_rgb(dark_color_.r, dark_color_.g, dark_color_.b);
 
-        unsigned long light = styles_->get_color_rgb(250, 250, 250);
+        unsigned long light = styles_->get_color_rgb(light_color_.r, light_color_.g, light_color_.b);
 
         XSetForeground(display_, gc_, dark);
 

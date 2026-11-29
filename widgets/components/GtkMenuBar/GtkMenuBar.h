@@ -158,6 +158,10 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb hot_fill_color_{70, 110, 180};
+    Srgb text_color_{255, 255, 255};
+
 public:
 
     std::function<void(int, int)> on_activate;
@@ -374,6 +378,23 @@ public:
 
     //endregion
 
+    //region GtkMenuBar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_hot_fill_color(Srgb c) { hot_fill_color_ = c; }
+    Srgb get_hot_fill_color() { return hot_fill_color_; }
+    void set_hot_fill_color_rgb(int r, int g, int b) { hot_fill_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkMenuBar properties (getter/setter pass)
+    void set_drop_row_height(int v) { drop_row_height_ = v; }
+    int get_drop_row_height() { return drop_row_height_; }
+    void set_dropdowns(const std::vector<std::vector<std::string>>& v) { dropdowns_ = v; }
+    const std::vector<std::vector<std::string>>& get_dropdowns() { return dropdowns_; }
+    void set_items(const std::vector<std::string>& v) { items_ = v; }
+    const std::vector<std::string>& get_items() { return items_; }
+    //endregion
+
     void draw()
 
     {
@@ -390,7 +411,7 @@ public:
 
         xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
 
-        unsigned long hot_fill = styles_->get_color_rgb(70, 110, 180);
+        unsigned long hot_fill = styles_->get_color_rgb(hot_fill_color_.r, hot_fill_color_.g, hot_fill_color_.b);
 
         for (int i = 0; i < (int)items_.size(); ++i)
 
@@ -410,7 +431,7 @@ public:
 
                 XFillRectangle(display_, window_, gc_, ix, y1_ + 2, iw, height() - 4);
 
-                item_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                item_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 
@@ -450,7 +471,7 @@ public:
 
                     XFillRectangle(display_, window_, gc_, dx + 2, ry, dw - 4, drop_row_height_);
 
-                    row_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                    row_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
                 }
 

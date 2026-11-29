@@ -58,6 +58,9 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+
 public:
 
     std::function<void(std::string)> on_item_clicked;
@@ -370,6 +373,24 @@ public:
 
     }
 
+    //region GtkActionBar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkActionBar properties (getter/setter pass)
+    void set_end_items(const std::vector<std::string>& v) { end_items_ = v; }
+    const std::vector<std::string>& get_end_items() { return end_items_; }
+    void set_item_height(int v) { item_height_ = v; }
+    int get_item_height() { return item_height_; }
+    void set_item_padding(int v) { item_padding_ = v; }
+    int get_item_padding() { return item_padding_; }
+    void set_spacing(int v) { spacing_ = v; }
+    int get_spacing() { return spacing_; }
+    void set_start_items(const std::vector<std::string>& v) { start_items_ = v; }
+    const std::vector<std::string>& get_start_items() { return start_items_; }
+    //endregion
+
     void draw()
 
     {
@@ -416,7 +437,7 @@ public:
 
             {
 
-                item.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                item.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 
@@ -458,7 +479,7 @@ public:
 
             {
 
-                item.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                item.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 

@@ -356,6 +356,11 @@ public:
 
     //endregion
 
+    //region GtkPopover properties (getter/setter pass)
+    void set_lines(const std::vector<std::string>& v) { lines_ = v; }
+    const std::vector<std::string>& get_lines() { return lines_; }
+    //endregion
+
     void draw()
 
     {

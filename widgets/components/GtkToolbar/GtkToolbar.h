@@ -126,6 +126,10 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb hot_fill_color_{205, 218, 238};
+    Srgb icon_fill_color_{120, 160, 210};
+
 public:
 
     std::function<void(int)> on_activate;
@@ -330,6 +334,19 @@ public:
 
     //endregion
 
+    //region GtkToolbar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_hot_fill_color(Srgb c) { hot_fill_color_ = c; }
+    Srgb get_hot_fill_color() { return hot_fill_color_; }
+    void set_hot_fill_color_rgb(int r, int g, int b) { hot_fill_color_ = Srgb{r, g, b}; }
+    void set_icon_fill_color(Srgb c) { icon_fill_color_ = c; }
+    Srgb get_icon_fill_color() { return icon_fill_color_; }
+    void set_icon_fill_color_rgb(int r, int g, int b) { icon_fill_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkToolbar properties (getter/setter pass)
+    void set_items(const std::vector<std::string>& v) { items_ = v; }
+    const std::vector<std::string>& get_items() { return items_; }
+    //endregion
+
     void draw()
 
     {
@@ -346,9 +363,9 @@ public:
 
         xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
 
-        unsigned long hot_fill = styles_->get_color_rgb(205, 218, 238);
+        unsigned long hot_fill = styles_->get_color_rgb(hot_fill_color_.r, hot_fill_color_.g, hot_fill_color_.b);
 
-        unsigned long icon_fill = styles_->get_color_rgb(120, 160, 210);
+        unsigned long icon_fill = styles_->get_color_rgb(icon_fill_color_.r, icon_fill_color_.g, icon_fill_color_.b);
 
         int count = fitting_count();
 

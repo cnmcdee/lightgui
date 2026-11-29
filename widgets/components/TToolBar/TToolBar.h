@@ -171,6 +171,10 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb line_color_{150, 150, 150};
+
 public:
 
     std::function<void(int)> on_button_click;
@@ -413,6 +417,15 @@ public:
 
     }
 
+    //region TToolBar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_line_color_rgb(int r, int g, int b) { line_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -433,7 +446,7 @@ public:
 
         {
 
-            ts.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            ts.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -461,7 +474,7 @@ public:
 
                 int cx = (r.rx1 + r.rx2) / 2;
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(150, 150, 150));
+                XSetForeground(display_, gc_, styles_->get_color_rgb(line_color_.r, line_color_.g, line_color_.b));
 
                 XDrawLine(display_, window_, gc_, cx, r.ry1 + 4, cx, r.ry2 - 4);
 

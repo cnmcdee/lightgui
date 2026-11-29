@@ -86,6 +86,12 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb hover_fill_color_{70, 110, 180};
+    Srgb grey_color_{150, 150, 150};
+    Srgb sep_color_{190, 190, 190};
+    Srgb text_color_{255, 255, 255};
+
 public:
 
     std::function<void(int)> on_activate;
@@ -348,6 +354,25 @@ public:
 
     //endregion
 
+    //region GtkMenu colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_hover_fill_color(Srgb c) { hover_fill_color_ = c; }
+    Srgb get_hover_fill_color() { return hover_fill_color_; }
+    void set_hover_fill_color_rgb(int r, int g, int b) { hover_fill_color_ = Srgb{r, g, b}; }
+    void set_grey_color(Srgb c) { grey_color_ = c; }
+    Srgb get_grey_color() { return grey_color_; }
+    void set_grey_color_rgb(int r, int g, int b) { grey_color_ = Srgb{r, g, b}; }
+    void set_sep_color(Srgb c) { sep_color_ = c; }
+    Srgb get_sep_color() { return sep_color_; }
+    void set_sep_color_rgb(int r, int g, int b) { sep_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkMenu properties (getter/setter pass)
+    void set_row_height(int v) { row_height_ = v; }
+    int get_row_height() { return row_height_; }
+    //endregion
+
     void draw()
 
     {
@@ -364,11 +389,11 @@ public:
 
         xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
 
-        unsigned long hover_fill = styles_->get_color_rgb(70, 110, 180);
+        unsigned long hover_fill = styles_->get_color_rgb(hover_fill_color_.r, hover_fill_color_.g, hover_fill_color_.b);
 
-        unsigned long grey = styles_->get_color_rgb(150, 150, 150);
+        unsigned long grey = styles_->get_color_rgb(grey_color_.r, grey_color_.g, grey_color_.b);
 
-        unsigned long sep = styles_->get_color_rgb(190, 190, 190);
+        unsigned long sep = styles_->get_color_rgb(sep_color_.r, sep_color_.g, sep_color_.b);
 
         for (int i = 0; i < (int)items_.size(); ++i)
 
@@ -408,7 +433,7 @@ public:
 
                 XFillRectangle(display_, window_, gc_, x1_ + 2, ry, width() - 4, row_height_);
 
-                row_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                row_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 

@@ -64,6 +64,12 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb tint_color_{255, 248, 210};
+    Srgb info_color_{60, 120, 210};
+    Srgb line_color_{255, 255, 255};
+
 public:
 
     std::function<void()> on_close;
@@ -248,6 +254,21 @@ public:
 
     }
 
+    //region TPopupNotifier colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_tint_color(Srgb c) { tint_color_ = c; }
+    Srgb get_tint_color() { return tint_color_; }
+    void set_tint_color_rgb(int r, int g, int b) { tint_color_ = Srgb{r, g, b}; }
+    void set_info_color(Srgb c) { info_color_ = c; }
+    Srgb get_info_color() { return info_color_; }
+    void set_info_color_rgb(int r, int g, int b) { info_color_ = Srgb{r, g, b}; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_line_color_rgb(int r, int g, int b) { line_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -268,13 +289,13 @@ public:
 
         {
 
-            ts.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            ts.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
         // A soft information tint behind the panel.
 
-        unsigned long tint = styles_->get_color_rgb(255, 248, 210);
+        unsigned long tint = styles_->get_color_rgb(tint_color_.r, tint_color_.g, tint_color_.b);
 
         XSetForeground(display_, gc_, tint);
 
@@ -284,7 +305,7 @@ public:
 
         // An information disc at the left.
 
-        unsigned long info = styles_->get_color_rgb(60, 120, 210);
+        unsigned long info = styles_->get_color_rgb(info_color_.r, info_color_.g, info_color_.b);
 
         int cx = x1_ + 18;
 
@@ -294,7 +315,7 @@ public:
 
         XFillArc(display_, window_, gc_, cx - 9, cy - 9, 18, 18, 0, 360 * 64);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(line_color_.r, line_color_.g, line_color_.b));
 
         xf::set_line_width(display_, gc_, 2);
 

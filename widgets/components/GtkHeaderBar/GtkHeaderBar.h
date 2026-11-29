@@ -62,6 +62,10 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{110, 110, 110};
+    Srgb disabled_glyph_color_{140, 140, 140};
+
 public:
 
     std::function<void(std::string)> on_decoration_clicked;
@@ -396,6 +400,21 @@ public:
 
     }
 
+    //region GtkHeaderBar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_disabled_glyph_color(Srgb c) { disabled_glyph_color_ = c; }
+    Srgb get_disabled_glyph_color() { return disabled_glyph_color_; }
+    void set_disabled_glyph_color_rgb(int r, int g, int b) { disabled_glyph_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkHeaderBar properties (getter/setter pass)
+    void set_box_gap(int v) { box_gap_ = v; }
+    int get_box_gap() { return box_gap_; }
+    void set_box_size(int v) { box_size_ = v; }
+    int get_box_size() { return box_size_; }
+    //endregion
+
     void draw()
 
     {
@@ -432,7 +451,7 @@ public:
 
             SStyle sub = st;
 
-            sub.text_color_ = styles_->get_color_rgb(110, 110, 110);
+            sub.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             xf::draw_text_centered(display_, window_, gc_, sub, x1_, mid - 2, x2_, y2_, subtitle_);
 
@@ -442,7 +461,7 @@ public:
 
         {
 
-            unsigned long glyph = enabled_ ? st.text_color_ : styles_->get_color_rgb(140, 140, 140);
+            unsigned long glyph = enabled_ ? st.text_color_ : styles_->get_color_rgb(disabled_glyph_color_.r, disabled_glyph_color_.g, disabled_glyph_color_.b);
 
             int rx1, ry1, rx2, ry2;
 
