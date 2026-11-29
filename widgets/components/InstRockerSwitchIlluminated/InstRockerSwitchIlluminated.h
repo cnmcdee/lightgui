@@ -27,6 +27,17 @@ private:
     bool pressed_ = false;
     bool on_ = false;
 
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb white_color_ = {255, 255, 255};
+    Srgb bezel_color_ = {38, 38, 42};
+    Srgb rocker_color_ = {190, 190, 195};
+    Srgb dark_color_ = {40, 40, 40};
+    Srgb amber_color_ = {255, 176, 0};
+    Srgb green_color_ = {0, 180, 0};
+    Srgb greenlit_color_ = {60, 255, 90};
+    Srgb red_color_ = {200, 30, 30};
+    Srgb dimred_color_ = {120, 30, 30};
 public:
     std::function<void()> on_click;
     InstRockerSwitchIlluminated(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
@@ -53,24 +64,37 @@ public:
     bool is_on() { return on_; }
     xframe::InstSwitchState get_state() { return on_ ? xframe::InstSwitchState::On : xframe::InstSwitchState::Off; }
 
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_white_color() const { return white_color_; }
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_bezel_color() const { return bezel_color_; }
+    void set_bezel_color(Srgb c) { bezel_color_ = c; }
+    Srgb get_rocker_color() const { return rocker_color_; }
+    void set_rocker_color(Srgb c) { rocker_color_ = c; }
+    Srgb get_dark_color() const { return dark_color_; }
+    void set_dark_color(Srgb c) { dark_color_ = c; }
+    Srgb get_amber_color() const { return amber_color_; }
+    void set_amber_color(Srgb c) { amber_color_ = c; }
+    Srgb get_green_color() const { return green_color_; }
+    void set_green_color(Srgb c) { green_color_ = c; }
+    Srgb get_greenlit_color() const { return greenlit_color_; }
+    void set_greenlit_color(Srgb c) { greenlit_color_ = c; }
+    Srgb get_red_color() const { return red_color_; }
+    void set_red_color(Srgb c) { red_color_ = c; }
+    Srgb get_dimred_color() const { return dimred_color_; }
+    void set_dimred_color(Srgb c) { dimred_color_ = c; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long panel = styles_->get_color_rgb(58, 58, 62);
-        unsigned long bezel = styles_->get_color_rgb(38, 38, 42);
-        unsigned long plate = styles_->get_color_rgb(210, 210, 210);
-        unsigned long rocker = styles_->get_color_rgb(190, 190, 195);
-        unsigned long dark = styles_->get_color_rgb(40, 40, 40);
-        unsigned long amber = styles_->get_color_rgb(255, 176, 0);
-        unsigned long green = styles_->get_color_rgb(0, 180, 0);
-        unsigned long greenlit = styles_->get_color_rgb(60, 255, 90);
-        unsigned long red = styles_->get_color_rgb(200, 30, 30);
-        unsigned long redlit = styles_->get_color_rgb(255, 70, 60);
-        unsigned long dimred = styles_->get_color_rgb(120, 30, 30);
-        unsigned long outline = styles_->get_color_rgb(120, 120, 120);
-        (void)white; (void)panel; (void)bezel; (void)plate; (void)rocker; (void)dark;
-        (void)amber; (void)green; (void)greenlit; (void)red; (void)redlit; (void)dimred; (void)outline;
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
+        unsigned long bezel = styles_->get_color_rgb(bezel_color_.r, bezel_color_.g, bezel_color_.b);
+        unsigned long rocker = styles_->get_color_rgb(rocker_color_.r, rocker_color_.g, rocker_color_.b);
+        unsigned long dark = styles_->get_color_rgb(dark_color_.r, dark_color_.g, dark_color_.b);
+        unsigned long amber = styles_->get_color_rgb(amber_color_.r, amber_color_.g, amber_color_.b);
+        unsigned long green = styles_->get_color_rgb(green_color_.r, green_color_.g, green_color_.b);
+        unsigned long greenlit = styles_->get_color_rgb(greenlit_color_.r, greenlit_color_.g, greenlit_color_.b);
+        unsigned long red = styles_->get_color_rgb(red_color_.r, red_color_.g, red_color_.b);
+        unsigned long dimred = styles_->get_color_rgb(dimred_color_.r, dimred_color_.g, dimred_color_.b);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         int cx = (x1_ + x2_) / 2;
