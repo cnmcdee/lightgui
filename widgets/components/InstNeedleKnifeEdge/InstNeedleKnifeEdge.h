@@ -31,6 +31,15 @@ private:
     double max_ = 100.0;
     static constexpr double kPi = 3.141592653589793;
 
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb panel_color_ = {222, 222, 222};
+    Srgb face_color_ = {252, 252, 252};
+    Srgb bezel_color_ = {60, 60, 60};
+    Srgb tick_color_ = {20, 20, 20};
+    Srgb mirror_color_ = {200, 200, 200};
+    Srgb red_color_ = {200, 30, 30};
+    Srgb needle_color_ = {15, 15, 15};
 public:
     std::function<void()> on_click;
 
@@ -103,16 +112,31 @@ public:
     int centre_y() const { return y1_ + height() / 2 + 6; }
     int dial_radius() const { return std::max(10, std::min(width(), height()) / 2 - 14); }
 
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_panel_color() const { return panel_color_; }
+    void set_panel_color(Srgb c) { panel_color_ = c; }
+    Srgb get_face_color() const { return face_color_; }
+    void set_face_color(Srgb c) { face_color_ = c; }
+    Srgb get_bezel_color() const { return bezel_color_; }
+    void set_bezel_color(Srgb c) { bezel_color_ = c; }
+    Srgb get_tick_color() const { return tick_color_; }
+    void set_tick_color(Srgb c) { tick_color_ = c; }
+    Srgb get_mirror_color() const { return mirror_color_; }
+    void set_mirror_color(Srgb c) { mirror_color_ = c; }
+    Srgb get_red_color() const { return red_color_; }
+    void set_red_color(Srgb c) { red_color_ = c; }
+    Srgb get_needle_color() const { return needle_color_; }
+    void set_needle_color(Srgb c) { needle_color_ = c; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long panel = styles_->get_color_rgb(222, 222, 222);
-        unsigned long face = styles_->get_color_rgb(252, 252, 252);
-        unsigned long bezel = styles_->get_color_rgb(60, 60, 60);
-        unsigned long tick_col = styles_->get_color_rgb(20, 20, 20);
-        unsigned long mirror_col = styles_->get_color_rgb(200, 200, 200);
-        unsigned long red = styles_->get_color_rgb(200, 30, 30);
-        unsigned long needle_col = styles_->get_color_rgb(15, 15, 15);
+        unsigned long panel = styles_->get_color_rgb(panel_color_.r, panel_color_.g, panel_color_.b);
+        unsigned long face = styles_->get_color_rgb(face_color_.r, face_color_.g, face_color_.b);
+        unsigned long bezel = styles_->get_color_rgb(bezel_color_.r, bezel_color_.g, bezel_color_.b);
+        unsigned long tick_col = styles_->get_color_rgb(tick_color_.r, tick_color_.g, tick_color_.b);
+        unsigned long mirror_col = styles_->get_color_rgb(mirror_color_.r, mirror_color_.g, mirror_color_.b);
+        unsigned long red = styles_->get_color_rgb(red_color_.r, red_color_.g, red_color_.b);
+        unsigned long needle_col = styles_->get_color_rgb(needle_color_.r, needle_color_.g, needle_color_.b);
         XSetForeground(display_, gc_, panel);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         int cx = centre_x(), cy = centre_y(), R = dial_radius();

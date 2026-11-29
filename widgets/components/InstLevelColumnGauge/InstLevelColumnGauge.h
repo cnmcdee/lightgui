@@ -31,6 +31,16 @@ private:
     xframe::InstAlarmBands bands_;
     std::function<void()> on_click_;
 
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb white_color_ = {255, 255, 255};
+    Srgb ink_color_ = {60, 60, 60};
+    Srgb pale_color_ = {235, 242, 248};
+    Srgb fill_color_ = {40, 120, 200};
+    Srgb grid_color_ = {210, 210, 210};
+    Srgb amber_color_ = {220, 150, 0};
+    Srgb red_color_ = {200, 30, 30};
+    Srgb hover_color_ = {255, 170, 0};
 public:
     InstLevelColumnGauge(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
         int x, int y, int width, int height, double level = xframe::inst_demo_level(46)) {
@@ -71,16 +81,33 @@ public:
         double f = 1.0 - (double)(y - ty) / (double)th;
         return xframe::inst_clamp_level(f * 100.0);
     }
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_white_color() const { return white_color_; }
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_ink_color() const { return ink_color_; }
+    void set_ink_color(Srgb c) { ink_color_ = c; }
+    Srgb get_pale_color() const { return pale_color_; }
+    void set_pale_color(Srgb c) { pale_color_ = c; }
+    Srgb get_fill_color() const { return fill_color_; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_grid_color() const { return grid_color_; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_amber_color() const { return amber_color_; }
+    void set_amber_color(Srgb c) { amber_color_ = c; }
+    Srgb get_red_color() const { return red_color_; }
+    void set_red_color(Srgb c) { red_color_ = c; }
+    Srgb get_hover_color() const { return hover_color_; }
+    void set_hover_color(Srgb c) { hover_color_ = c; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long ink = styles_->get_color_rgb(60, 60, 60);
-        unsigned long pale = styles_->get_color_rgb(235, 242, 248);
-        unsigned long fillc = styles_->get_color_rgb(40, 120, 200);
-        unsigned long grid = styles_->get_color_rgb(210, 210, 210);
-        unsigned long amber = styles_->get_color_rgb(220, 150, 0);
-        unsigned long red = styles_->get_color_rgb(200, 30, 30);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
+        unsigned long ink = styles_->get_color_rgb(ink_color_.r, ink_color_.g, ink_color_.b);
+        unsigned long pale = styles_->get_color_rgb(pale_color_.r, pale_color_.g, pale_color_.b);
+        unsigned long fillc = styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b);
+        unsigned long grid = styles_->get_color_rgb(grid_color_.r, grid_color_.g, grid_color_.b);
+        unsigned long amber = styles_->get_color_rgb(amber_color_.r, amber_color_.g, amber_color_.b);
+        unsigned long red = styles_->get_color_rgb(red_color_.r, red_color_.g, red_color_.b);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         int tx = x1_ + 90;
@@ -123,7 +150,7 @@ public:
         int pw2 = xf::text_width(st, pct);
         xf::draw_text_at(display_, window_, gc_, st, tx + (tw - pw2) / 2, ty + th + 18, pct);
         xf::draw_text_at(display_, window_, gc_, st, x1_ + 8, y1_ + 16, text_);
-        XSetForeground(display_, gc_, hovered_ ? styles_->get_color_rgb(255, 170, 0) : st.lineColor_);
+        XSetForeground(display_, gc_, hovered_ ? styles_->get_color_rgb(hover_color_.r, hover_color_.g, hover_color_.b) : st.lineColor_);
         XDrawRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         XFlush(display_);
     }
