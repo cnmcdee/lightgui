@@ -200,6 +200,13 @@ private:
     int cross_x_ = 0;
     int cross_y_ = 0;
 
+    // Getter/setter pass (Group C): render state exposed as properties.
+    Srgb bg_color_ = Srgb{255, 255, 255};
+    Srgb grid_color_ = Srgb{225, 225, 225};
+    Srgb axis_color_ = Srgb{150, 150, 150};
+    int line_width_ = 2;
+    int grid_divisions_ = 4;
+
 public:
     IndCyberCycle(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
             int x, int y, int width, int height, const xframe::OHLCVSeries& series = xframe::make_seeded_series(250), int dummy = 0)
@@ -237,6 +244,21 @@ public:
     void set_style_name(std::string s) { style_name_ = s; }
     void set_text(std::string t) { text_ = t; }
     std::string get_text() { return text_; }
+    // Render properties (getter/setter pass, Group C): defaults preserve pre-pass rendering.
+    void set_bg_color(Srgb c) { bg_color_ = c; }
+    Srgb get_bg_color() { return bg_color_; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_axis_color(Srgb c) { axis_color_ = c; }
+    Srgb get_axis_color() { return axis_color_; }
+    void set_line_width(int w) { line_width_ = w; }
+    int get_line_width() { return line_width_; }
+    void set_grid_divisions(int n) { if (n > 0) grid_divisions_ = n; }
+    int get_grid_divisions() { return grid_divisions_; }
+    void set_line_color(int i, Srgb c) { if (i >= 0 && i < (int)line_colors_.size()) line_colors_[(size_t)i] = c; }
+    Srgb get_line_color(int i) { if (i >= 0 && i < (int)line_colors_.size()) return line_colors_[(size_t)i]; return Srgb{0, 0, 0}; }
+    void set_view_first(double v) { view_first_ = v; }
+    void set_view_count(double v) { view_count_ = v; }
     SStyle style() { return styles_->resolve(style_name_); }
     int item_count() { return (int)series_.size(); }
     int line_count() { return (int)lines_.size(); }
@@ -251,9 +273,9 @@ public:
     {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long grid = styles_->get_color_rgb(225, 225, 225);
-        unsigned long axis_col = styles_->get_color_rgb(150, 150, 150);
+        unsigned long white = styles_->get_color_Srgb(bg_color_);
+        unsigned long grid = styles_->get_color_Srgb(grid_color_);
+        unsigned long axis_col = styles_->get_color_Srgb(axis_color_);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         int px = x1_ + 56, py = y1_ + 6;
@@ -281,8 +303,8 @@ public:
         hi += pad;
         auto yat = [&](double v) { return py + (int)((hi - v) / (hi - lo) * ph); };
         auto xat = [&](int i) { return px + (int)(((double)i - view_first_) / get_view_count() * pw); };
-        for (int g = 0; g <= 4; ++g) {
-            double v = lo + (hi - lo) * g / 4.0;
+        for (int g = 0; g <= grid_divisions_; ++g) {
+            double v = lo + (hi - lo) * g / (double)grid_divisions_;
             int gy = yat(v);
             XSetForeground(display_, gc_, grid);
             XDrawLine(display_, window_, gc_, px, gy, px + pw, gy);
@@ -295,7 +317,7 @@ public:
         }
         for (std::size_t li = 0; li < lines_.size(); ++li) {
             XSetForeground(display_, gc_, styles_->get_color_Srgb(line_colors_[li]));
-            xf::set_line_width(display_, gc_, 2);
+            xf::set_line_width(display_, gc_, line_width_);
             for (int i = i0 + 1; i < i1; ++i) {
                 if (i < 1 || i >= (int)lines_[li].size()) continue;
                 double a = lines_[li][(std::size_t)(i - 1)], b = lines_[li][(std::size_t)i];
