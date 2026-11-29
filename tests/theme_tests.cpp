@@ -82,18 +82,24 @@ int main(int argc, char** argv) {
 
     // 1. Built-in themes.
     std::vector<std::string> names = CodeTheme::builtin_names();
-    check(names.size() == 4, "builtins-count-4");
+    check(names.size() == 5, "builtins-count-5");
     check(names[0] == "Light" && names[1] == "Dark" &&
-              names[2] == "Monokai" && names[3] == "Solarized Dark",
+              names[2] == "Monokai" && names[3] == "Solarized Dark" &&
+              names[4] == "Dracula",
           "builtins-names");
     CodeTheme light = CodeTheme::builtin("Light");
     CodeTheme dark = CodeTheme::builtin("Dark");
     CodeTheme mono = CodeTheme::builtin("Monokai");
     CodeTheme solar = CodeTheme::builtin("Solarized Dark");
+    CodeTheme drac = CodeTheme::builtin("Dracula");
     check(light.keyword != dark.keyword &&
               dark.keyword != mono.keyword &&
-              mono.keyword != solar.keyword,
+              mono.keyword != solar.keyword &&
+              solar.keyword != drac.keyword,
           "builtins-distinct-keywords");
+    check(drac.background == "#282a36" && drac.keyword == "#ff79c6" &&
+              drac.foreground == "#f8f8f2",
+          "dracula-colours");
     check(light.background != dark.background &&
               dark.background != mono.background,
           "builtins-distinct-backgrounds");

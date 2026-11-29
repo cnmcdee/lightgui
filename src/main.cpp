@@ -908,13 +908,23 @@ static void set_project_size(int w, int h) {
     gtk_widget_set_size_request(g_canvas, w, h);
 }
 
+// Effective canvas background: the project's own window background
+// wins; with no project background the UI theme background shows, so
+// View -> UI Theme recolours the canvas too (not just the code view).
+static void apply_canvas_background() {
+    std::string bg = g_project.background.empty()
+                         ? theme_current().background
+                         : g_project.background;
+    std::string css = "* { background: " + bg + "; }";
+    if (g_canvas_css && g_viewport)
+        gtk_css_provider_load_from_data(g_canvas_css, css.c_str(), -1, nullptr);
+}
+
 static void set_project_background(const std::string& raw) {
     GdkRGBA rgba;
     if (!raw.empty() && !gdk_rgba_parse(&rgba, raw.c_str())) return;
     g_project.background = raw;
-    std::string css = raw.empty() ? "" : "* { background: " + raw + "; }";
-    if (g_canvas_css && g_viewport)
-        gtk_css_provider_load_from_data(g_canvas_css, css.c_str(), -1, nullptr);
+    apply_canvas_background();
 }
 
 // ------------------------------------------------------- chart plotting
@@ -4146,17 +4156,21 @@ static gboolean selftest_step(gpointer) {
 
     // Phase 10: color themes + code-view gutter / folding.
     {
-        // Four distinct built-ins; unknown name falls back to Light.
+        // Five distinct built-ins; unknown name falls back to Light.
         std::vector<std::string> tnames = CodeTheme::builtin_names();
-        check(tnames.size() == 4);
+        check(tnames.size() == 5);
         CodeTheme light = CodeTheme::builtin("Light");
         CodeTheme dark = CodeTheme::builtin("Dark");
         CodeTheme mono = CodeTheme::builtin("Monokai");
         CodeTheme solar = CodeTheme::builtin("Solarized Dark");
+        CodeTheme drac = CodeTheme::builtin("Dracula");
         check(light.keyword != dark.keyword &&
               dark.keyword != mono.keyword &&
-              mono.keyword != solar.keyword);
+              mono.keyword != solar.keyword &&
+              solar.keyword != drac.keyword);
         check(light.background != dark.background);
+        check(drac.background == "#282a36" && drac.keyword == "#ff79c6" &&
+              drac.foreground == "#f8f8f2");
         check(CodeTheme::builtin("Nope").name == "Light");
         check(CodeTheme::valid_color("#1a2b3c") &&
               !CodeTheme::valid_color("red") &&
@@ -4517,6 +4531,7 @@ int main(int argc, char** argv) {
         gtk_style_context_add_provider(
             gtk_widget_get_style_context(g_viewport),
             GTK_STYLE_PROVIDER(g_canvas_css), GTK_STYLE_PROVIDER_PRIORITY_USER);
+        apply_canvas_background();
     }
 
     GObject* quit = gtk_builder_get_object(builder, "mi_quit");
@@ -4576,6 +4591,7 @@ int main(int argc, char** argv) {
                                                    if (g_codeview)
                                                        codeview_set_theme(
                                                            g_codeview, t);
+                                                   apply_canvas_background();
                                                });
                          }),
                          nullptr);

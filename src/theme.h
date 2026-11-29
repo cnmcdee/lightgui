@@ -1,6 +1,6 @@
 // LightGUI code-view color themes — syntax-highlighting themes for the
-// code view (src/codeview.h). Four built-ins: Light, Dark, Monokai,
-// Solarized Dark. Each theme colours keywords, types, strings, comments,
+// code view (src/codeview.h). Five built-ins: Light, Dark, Monokai,
+// Solarized Dark, Dracula. Each theme colours keywords, types, strings, comments,
 // numbers, preprocessor lines, plus the view background/foreground and
 // the current-execution-line background.
 //

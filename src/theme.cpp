@@ -96,7 +96,7 @@ bool CodeTheme::valid_color(const std::string& s) {
 }
 
 std::vector<std::string> CodeTheme::builtin_names() {
-    return {"Light", "Dark", "Monokai", "Solarized Dark"};
+    return {"Light", "Dark", "Monokai", "Solarized Dark", "Dracula"};
 }
 
 CodeTheme CodeTheme::builtin(const std::string& name) {
@@ -119,6 +119,12 @@ CodeTheme CodeTheme::builtin(const std::string& name) {
         t.keyword = "#859900"; t.type = "#2aa198"; t.string = "#b58900";
         t.comment = "#586e75"; t.number = "#d33682";
         t.preprocessor = "#cb4b16"; t.current_line = "#073642";
+    } else if (name == "Dracula") {
+        t.name = "Dracula";
+        t.background = "#282a36"; t.foreground = "#f8f8f2";
+        t.keyword = "#ff79c6"; t.type = "#8be9fd"; t.string = "#f1fa8c";
+        t.comment = "#6272a4"; t.number = "#bd93f9";
+        t.preprocessor = "#ffb86c"; t.current_line = "#44475a";
     } else {
         t.name = "Light";  // default, incl. unknown names
     }
