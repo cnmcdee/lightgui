@@ -165,22 +165,42 @@ normal desktop install `git clone` just works.
 
 ```sh
 make
-./ide        # the full IDE: designer + palette + inspector + code view
-./lightgui   # the designer alone
 ```
+
+There are **two launch points**, and they are not the same thing:
+
+| Command | What it is | What you get |
+| ------- | ---------- | ------------ |
+| `./ide` | A launcher script (a small shell script, not a binary) | The **full IDE** — six windows: the designer (canvas, 36-widget palette, Object Inspector, Code view) **plus** the XFrame palette (547 widgets) and the XFrame layout window. This is the one to run for normal use. |
+| `./lightgui` | The compiled designer binary | The **designer alone** — four windows, no XFrame palette and no XFrame layout window. |
+
+`./ide` starts three processes — the XFrame palette, the XFrame layout
+window, and the designer — and cleans the first two up when the designer
+exits. `./ide --build` rebuilds both halves first; `./ide --no-xframe`
+skips the XFrame windows (the same as running `./lightgui`).
+
+**XFrame widgets need `./ide`.** The XFrame layout window is a separate
+process: if it is not running, there is nothing for an XFrame widget to
+place into. So run `./ide`, not `./lightgui`, when you want to place
+XFrame widgets.
 
 `make` builds the `lightgui` designer and all 547 XFrame widget demos
 (`make lightgui` builds just the designer, `make widgets` just the
-demos). The designer itself is one `g++` invocation driven by a plain
-Makefile, using `pkg-config --cflags --libs gtk+-3.0`. No configure step,
-no external build system for LightGUI itself. `make clean` removes the
-binary and the demos.
+demos). The designer is built from per-file `.o` compiles plus a link
+step, driven by a plain Makefile that parallelises by default (it uses
+all available cores), using `pkg-config --cflags --libs gtk+-3.0`. No
+configure step, no external build system for LightGUI itself.
+`make clean` removes the binary and the demos.
 
 To open an existing design, pass its `.fdj` file:
 
 ```sh
 ./lightgui mywindow.fdj
 ```
+
+(`./ide` does not take a `.fdj` argument — open a design from
+File → Open once it is running, or launch the designer directly with
+`./lightgui mywindow.fdj`.)
 
 ## Using the designer
 
@@ -248,8 +268,11 @@ the 547 widgets directly and verifies the rest pass through unmapped.
 │   └── theme.cpp       # color themes
 ├── ui/
 │   └── designer.ui     # main window layout (Glade)
-├── ide                 # launcher: starts the full IDE (designer +
-│                       # palette, inspector, code view, layout)
+├── ide                 # launcher script (not a binary): starts the
+│                       # full IDE — designer + XFrame palette + XFrame
+│                       # layout window. See "Build and run" above.
+├── lightgui            # the compiled designer binary (built by `make`);
+│                       # the designer alone, without the XFrame windows
 ├── widgets/            # the 547 XFrame widgets: components, core,
 │                       # common, palette, layout, tests, tools, icons
 ├── docs/               # IDE guide, widget reference, stock-market and
