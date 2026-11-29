@@ -4,8 +4,11 @@
 Icons are purpose-drawn glyphs (PIL ImageDraw), NOT downscaled screenshots:
 at 16x16 a screenshot is mush, a 2-3 element glyph stays readable.
 Each glyph is drawn with the widget's section accent colour + dark ink on
-white, saved as a BMP-format ICO (32bpp, no compression) so the palette's
+white, saved as a BMP-format ICO (24bpp, no compression) so the palette's
 tiny ICO decoder can read it without libpng.
+# Pillow writes the 1-bit AND mask unpadded (2 bytes/row at 16px), which
+# glycin (Ubuntu 26.04's gdk-pixbuf backend) rejects; fix_icons.py pads
+# each mask row to 4 bytes after every save (see below).
 
 Usage: python3 tools/gen_icons.py   (run from the repo root)
 """
@@ -573,9 +576,12 @@ def main():
             used.setdefault(glyph, []).append(name)
             GLYPHS[glyph](d, accent)
         path = os.path.join(outdir, name + ".ico")
-        # BMP-format ICO (32bpp, uncompressed): readable by the palette's
-        # decoder with no image library.
+        # BMP-format ICO (24bpp, uncompressed): readable by the palette's
+        # decoder with no image library. Pad the AND mask rows right
+        # after saving (fix_icons.py) so glycin accepts the file too.
         img.save(path, format="ICO", sizes=[(16, 16)], bitmap_format="bmp")
+        from fix_icons import fix_ico_file
+        fix_ico_file(path)
     print(f"icons written: {len(comps)} in {outdir}")
     print(f"glyph kinds used: {len(used)}")
     for g in sorted(used):
