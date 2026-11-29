@@ -30,6 +30,15 @@ private:
     bool pressed_ = false;
     xframe::InstRgb rgb_;
     int brightness_ = 100;
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb red_channel_color_ = {220, 30, 30};
+    Srgb green_channel_color_ = {30, 200, 60};
+    Srgb blue_channel_color_ = {40, 120, 230};
+    Srgb white_color_ = {255, 255, 255};
+    Srgb dark_color_ = {40, 40, 40};
+    Srgb swatch_outline_color_ = {60, 60, 60};
+    Srgb hover_color_ = {0, 120, 200};
 public:
     std::function<void()> on_click;
 
@@ -75,11 +84,26 @@ public:
         b = rgb_.blue ? (int)(255 * f) : 0;
     }
 
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_red_channel_color() const { return red_channel_color_; }
+    void set_red_channel_color(Srgb c) { red_channel_color_ = c; }
+    Srgb get_green_channel_color() const { return green_channel_color_; }
+    void set_green_channel_color(Srgb c) { green_channel_color_ = c; }
+    Srgb get_blue_channel_color() const { return blue_channel_color_; }
+    void set_blue_channel_color(Srgb c) { blue_channel_color_ = c; }
+    Srgb get_white_color() const { return white_color_; }
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_dark_color() const { return dark_color_; }
+    void set_dark_color(Srgb c) { dark_color_ = c; }
+    Srgb get_swatch_outline_color() const { return swatch_outline_color_; }
+    void set_swatch_outline_color(Srgb c) { swatch_outline_color_ = c; }
+    Srgb get_hover_color() const { return hover_color_; }
+    void set_hover_color(Srgb c) { hover_color_ = c; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long dark = styles_->get_color_rgb(40, 40, 40);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
+        unsigned long dark = styles_->get_color_rgb(dark_color_.r, dark_color_.g, dark_color_.b);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         int cx = (x1_ + x2_) / 2;
@@ -98,16 +122,16 @@ public:
         }
         const char* labs[3] = {"R", "G", "B"};
         bool ch[3] = {rgb_.red, rgb_.green, rgb_.blue};
-        unsigned long cols[3] = {styles_->get_color_rgb(220, 30, 30),
-                                 styles_->get_color_rgb(30, 200, 60),
-                                 styles_->get_color_rgb(40, 120, 230)};
+        unsigned long cols[3] = {styles_->get_color_rgb(red_channel_color_.r, red_channel_color_.g, red_channel_color_.b),
+                                 styles_->get_color_rgb(green_channel_color_.r, green_channel_color_.g, green_channel_color_.b),
+                                 styles_->get_color_rgb(blue_channel_color_.r, blue_channel_color_.g, blue_channel_color_.b)};
         int sq = 20;
         int sy = y2_ - 40;
         for (int i = 0; i < 3; ++i) {
             int sx = cx - 33 + i * 24;
             XSetForeground(display_, gc_, ch[i] ? cols[i] : dark);
             XFillRectangle(display_, window_, gc_, sx, sy, sq, sq);
-            XSetForeground(display_, gc_, styles_->get_color_rgb(60, 60, 60));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(swatch_outline_color_.r, swatch_outline_color_.g, swatch_outline_color_.b));
             XDrawRectangle(display_, window_, gc_, sx, sy, sq, sq);
             int twl = xf::text_width(st, labs[i]);
             xf::draw_text_at(display_, window_, gc_, st, sx + (sq - twl) / 2, sy + 15, labs[i]);
@@ -115,7 +139,7 @@ public:
         int tw = xf::text_width(st, text_);
         xf::draw_text_at(display_, window_, gc_, st, cx - tw / 2, y2_ - 6, text_);
         if (hovered_ || focused_) {
-            XSetForeground(display_, gc_, styles_->get_color_rgb(0, 120, 200));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(hover_color_.r, hover_color_.g, hover_color_.b));
             XDrawRectangle(display_, window_, gc_, x1_ + 1, y1_ + 1, width() - 2, height() - 2);
         }
         XSetForeground(display_, gc_, st.lineColor_);
