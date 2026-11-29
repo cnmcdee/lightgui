@@ -29,6 +29,13 @@ private:
     bool hovered_ = false;
     bool pressed_ = false;
     xframe::InstLamp lamp_;
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb white_color_ = {255, 255, 255};
+    Srgb dark_color_ = {40, 40, 40};
+    Srgb lead_color_ = {120, 120, 120};
+    Srgb hover_color_ = {0, 120, 200};
+    Srgb lens_color_ = {220, 30, 30};
 public:
     std::function<void()> on_click;
 
@@ -67,12 +74,23 @@ public:
         return styles_->get_color_rgb((unsigned char)(r * f), (unsigned char)(g * f), (unsigned char)(b * f));
     }
 
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_white_color() const { return white_color_; }
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_dark_color() const { return dark_color_; }
+    void set_dark_color(Srgb c) { dark_color_ = c; }
+    Srgb get_lead_color() const { return lead_color_; }
+    void set_lead_color(Srgb c) { lead_color_ = c; }
+    Srgb get_hover_color() const { return hover_color_; }
+    void set_hover_color(Srgb c) { hover_color_ = c; }
+    Srgb get_lens_color() const { return lens_color_; }
+    void set_lens_color(Srgb c) { lens_color_ = c; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long dark = styles_->get_color_rgb(40, 40, 40);
-        unsigned long lead = styles_->get_color_rgb(120, 120, 120);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
+        unsigned long dark = styles_->get_color_rgb(dark_color_.r, dark_color_.g, dark_color_.b);
+        unsigned long lead = styles_->get_color_rgb(lead_color_.r, lead_color_.g, lead_color_.b);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         int cx = (x1_ + x2_) / 2;
@@ -85,7 +103,7 @@ public:
         XSetForeground(display_, gc_, lead);
         XFillRectangle(display_, window_, gc_, cx - 10, lead_top, 4, lead_h);
         XFillRectangle(display_, window_, gc_, cx + 6, lead_top, 4, lead_h);
-        XSetForeground(display_, gc_, lamp_colour(220, 30, 30));
+        XSetForeground(display_, gc_, lamp_colour(lens_color_.r, lens_color_.g, lens_color_.b));
         XFillArc(display_, window_, gc_, cx - r, cy - r, 2 * r, 2 * r, 0, 360 * 64);
         if (lamp_.on && lamp_.brightness >= 50) {
             XSetForeground(display_, gc_, white);
@@ -93,13 +111,13 @@ public:
             XFillArc(display_, window_, gc_, cx - r / 2 - hr, cy - r / 2 - hr, 2 * hr, 2 * hr, 0, 360 * 64);
         }
         if (lamp_.on && lamp_.brightness >= 80) {
-            XSetForeground(display_, gc_, lamp_colour(220, 30, 30));
+            XSetForeground(display_, gc_, lamp_colour(lens_color_.r, lens_color_.g, lens_color_.b));
             XDrawArc(display_, window_, gc_, cx - r - 4, cy - r - 4, 2 * (r + 4), 2 * (r + 4), 0, 360 * 64);
         }
         int tw = xf::text_width(st, text_);
         xf::draw_text_at(display_, window_, gc_, st, cx - tw / 2, y2_ - 6, text_);
         if (hovered_ || focused_) {
-            XSetForeground(display_, gc_, styles_->get_color_rgb(0, 120, 200));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(hover_color_.r, hover_color_.g, hover_color_.b));
             XDrawRectangle(display_, window_, gc_, x1_ + 1, y1_ + 1, width() - 2, height() - 2);
         }
         XSetForeground(display_, gc_, st.lineColor_);

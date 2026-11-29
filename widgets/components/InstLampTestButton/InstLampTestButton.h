@@ -31,6 +31,13 @@ private:
     std::vector<std::pair<std::function<void(bool)>, std::function<bool()>>> lamps_;
     std::vector<bool> saved_;
     std::function<void(bool)> on_test;
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb white_color_ = {255, 255, 255};
+    Srgb bezel_color_ = {70, 70, 70};
+    Srgb face_color_ = {200, 200, 200};
+    Srgb face_down_color_ = {120, 120, 120};
+    Srgb hover_color_ = {0, 120, 200};
 public:
     std::function<void()> on_click;
 
@@ -77,13 +84,24 @@ public:
         if (on_test) on_test(false);
     }
 
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_white_color() const { return white_color_; }
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_bezel_color() const { return bezel_color_; }
+    void set_bezel_color(Srgb c) { bezel_color_ = c; }
+    Srgb get_face_color() const { return face_color_; }
+    void set_face_color(Srgb c) { face_color_ = c; }
+    Srgb get_face_down_color() const { return face_down_color_; }
+    void set_face_down_color(Srgb c) { face_down_color_ = c; }
+    Srgb get_hover_color() const { return hover_color_; }
+    void set_hover_color(Srgb c) { hover_color_ = c; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long bezel = styles_->get_color_rgb(70, 70, 70);
-        unsigned long face = styles_->get_color_rgb(200, 200, 200);
-        unsigned long face_down = styles_->get_color_rgb(120, 120, 120);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
+        unsigned long bezel = styles_->get_color_rgb(bezel_color_.r, bezel_color_.g, bezel_color_.b);
+        unsigned long face = styles_->get_color_rgb(face_color_.r, face_color_.g, face_color_.b);
+        unsigned long face_down = styles_->get_color_rgb(face_down_color_.r, face_down_color_.g, face_down_color_.b);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         int cx = (x1_ + x2_) / 2;
@@ -101,7 +119,7 @@ public:
         int tw = xf::text_width(st, text_);
         xf::draw_text_at(display_, window_, gc_, st, cx - tw / 2, y2_ - 6, text_);
         if (hovered_ || focused_) {
-            XSetForeground(display_, gc_, styles_->get_color_rgb(0, 120, 200));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(hover_color_.r, hover_color_.g, hover_color_.b));
             XDrawRectangle(display_, window_, gc_, x1_ + 1, y1_ + 1, width() - 2, height() - 2);
         }
         XSetForeground(display_, gc_, st.lineColor_);
