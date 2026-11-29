@@ -7,6 +7,14 @@ NPROC    := $(shell nproc 2>/dev/null || echo 4)
 # (LIGHTGUI_GIT_HASH); "unknown" when built outside a git checkout.
 GIT_HASH := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 
+# Parallel build, ON BY DEFAULT (standing requirement): the designer is
+# compiled one .o per .cpp and linked, so a plain `make` / `make
+# lightgui` / `make all` uses all NPROC cores with no -j flag to
+# remember. SRCS is a wildcard, so a .cpp added to src/ later is
+# compiled as its own .o automatically — no Makefile edit needed, and
+# no future build silently falls back to a single core.
+MAKEFLAGS += -j$(NPROC)
+
 # LightGUI -- C++/GTK designer (src/) + XFrame widgets (widgets/).
 #   make            build the lightgui binary and all widget demos
 #   make lightgui   build ./lightgui only
@@ -16,10 +24,23 @@ GIT_HASH := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 #   ./ide           start the combined IDE (designer + palette + layout)
 .PHONY: all lightgui widgets test clean
 
+SRCS := $(wildcard src/*.cpp)
+OBJS := $(SRCS:.cpp=.o)
+# Headers the .o files depend on (any header change rebuilds them all;
+# cheap, and it keeps the rule simple). The generated embedded headers
+# are built by their own rules below when missing.
+HDRS := $(wildcard src/*.h) ui/designer.ui
+GENHDRS := src/indicators_embedded.h src/drawings_embedded.h
+
 all: lightgui widgets
 
-lightgui: src/main.cpp src/generator.cpp src/cmake_build.cpp src/project_io.cpp src/debugger.cpp src/debugger_ui.cpp src/preferences.cpp src/theme.cpp src/codeview.cpp src/model.h src/props.h src/events.h src/generator.h src/cmake_build.h src/project_io.h src/debugger.h src/debugger_ui.h src/preferences.h src/theme.h src/codeview.h src/xframe_palette.h src/indicators.h src/indicators_embedded.h src/drawings.h src/drawings_embedded.h ui/designer.ui
-	$(CXX) $(CXXFLAGS) -DLIGHTGUI_GIT_HASH='"$(GIT_HASH)"' -o $@ src/main.cpp src/generator.cpp src/cmake_build.cpp src/project_io.cpp src/debugger.cpp src/debugger_ui.cpp src/preferences.cpp src/theme.cpp src/codeview.cpp $(GTKFLAGS) $(GTKLIBS)
+lightgui: $(OBJS) $(GENHDRS)
+	$(CXX) $(CXXFLAGS) -DLIGHTGUI_GIT_HASH='"$(GIT_HASH)"' -o $@ $(OBJS) $(GTKFLAGS) $(GTKLIBS)
+
+# One .o per .cpp (pattern rule — parallelises under -j).
+src/%.o: src/%.cpp $(HDRS) $(GENHDRS)
+	$(CXX) $(CXXFLAGS) -DLIGHTGUI_GIT_HASH='"$(GIT_HASH)"' -c $< -o $@ $(GTKFLAGS)
+
 src/indicators_embedded.h: src/indicators.h tools/embed_indicators.sh
 	sh tools/embed_indicators.sh src/indicators.h $@
 
@@ -28,11 +49,15 @@ src/drawings_embedded.h: src/drawings.h tools/embed_drawings.sh
 
 widgets:
 	cmake -S widgets -B widgets/build
-	cmake --build widgets/build -j$(NPROC)
+	# Clear MAKEFLAGS for the submake: the top-level -j in MAKEFLAGS
+	# would otherwise make it warn "-j forced in submake: resetting
+	# jobserver mode". cmake still gets -j explicitly, so the widgets
+	# still build on all cores.
+	MAKEFLAGS= cmake --build widgets/build -j$(NPROC)
 
 test:
 	python3 widgets/tests/test_layout_to_lightgui.py
 
 clean:
-	rm -f lightgui
+	rm -f lightgui $(OBJS)
 	rm -rf widgets/build
