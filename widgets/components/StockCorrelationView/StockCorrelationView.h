@@ -38,6 +38,14 @@ private:
     struct NamedSeries { std::string name; xframe::OHLCVSeries data; Srgb color{0, 100, 200}; };
     std::vector<NamedSeries> series_;
 
+    // Getter/setter pass (Group C): render state exposed as properties.
+    Srgb bg_color_ = Srgb{255, 255, 255};
+    Srgb grid_color_ = Srgb{225, 225, 225};
+    Srgb axis_color_ = Srgb{150, 150, 150};
+    Srgb corr_color_ = Srgb{0, 100, 200};
+    Srgb scatter_color_ = Srgb{200, 30, 30};
+    Srgb zero_line_color_ = Srgb{120, 120, 120};
+
 public:
     std::function<void(double, double)> on_view_change;
     StockCorrelationView(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -58,6 +66,23 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
     void set_style_name(std::string s) { style_name_ = s; }
     void set_text(std::string t) { text_ = t; }
     std::string get_text() { return text_; }
+    // Render properties (getter/setter pass, Group C): defaults preserve pre-pass rendering.
+    void set_bg_color(Srgb c) { bg_color_ = c; }
+    Srgb get_bg_color() { return bg_color_; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_axis_color(Srgb c) { axis_color_ = c; }
+    Srgb get_axis_color() { return axis_color_; }
+    void set_corr_color(Srgb c) { corr_color_ = c; }
+    Srgb get_corr_color() { return corr_color_; }
+    void set_scatter_color(Srgb c) { scatter_color_ = c; }
+    Srgb get_scatter_color() { return scatter_color_; }
+    void set_zero_line_color(Srgb c) { zero_line_color_ = c; }
+    Srgb get_zero_line_color() { return zero_line_color_; }
+    void set_view_first(double v) { view_first_ = v; }
+    double get_view_first() { return view_first_; }
+    void set_view_count(double v) { view_count_ = v; }
+    double get_view_count() { return view_count_; }
     SStyle style() { return styles_->resolve(style_name_); }
 
     void add_series(const std::string& name, const xframe::OHLCVSeries& s) { NamedSeries ns; ns.name = name; ns.data = s; ns.color = kPalette[series_.size() % 8]; series_.push_back(ns); }
@@ -148,18 +173,18 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_Srgb(bg_color_);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         auto rc = rolling_correlation();
         int top_h = plot_h() * 55 / 100;
         double lo = -1.0, hi = 1.0;
-        { unsigned long grid = styles_->get_color_rgb(225, 225, 225);
+        { unsigned long grid = styles_->get_color_Srgb(grid_color_);
           for (double v = -1.0; v <= 1.0; v += 0.5) { int gy = plot_y() + (int)((hi - v) / (hi - lo) * top_h); XSetForeground(display_, gc_, grid); XDrawLine(display_, window_, gc_, plot_x(), gy, plot_x() + plot_w(), gy); xf::draw_text_at(display_, window_, gc_, style(), plot_x() - 34, gy + 4, fmt(v)); } }
-        unsigned long z = styles_->get_color_rgb(120, 120, 120);
+        unsigned long z = styles_->get_color_Srgb(zero_line_color_);
         XSetForeground(display_, gc_, z);
         XDrawLine(display_, window_, gc_, plot_x(), plot_y() + top_h / 2, plot_x() + plot_w(), plot_y() + top_h / 2);
-        unsigned long c = styles_->get_color_Srgb(Srgb{0, 100, 200});
+        unsigned long c = styles_->get_color_Srgb(corr_color_);
         XSetForeground(display_, gc_, c);
         int i0 = (int)std::floor(view_first_), i1 = (int)std::ceil(view_first_ + effective_count());
         std::vector<XPoint> pts;
@@ -171,12 +196,12 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
         int sy = plot_y() + top_h + 14, sh = plot_y() + plot_h() - sy;
         double mx = 0.0; for (auto& p : sc) mx = std::max(mx, std::max(std::fabs(p.first), std::fabs(p.second)));
         if (mx <= 0) mx = 0.01;
-        unsigned long axis = styles_->get_color_rgb(150, 150, 150);
+        unsigned long axis = styles_->get_color_Srgb(axis_color_);
         XSetForeground(display_, gc_, axis);
         XDrawRectangle(display_, window_, gc_, plot_x(), sy, plot_w(), sh);
         XDrawLine(display_, window_, gc_, plot_x() + plot_w() / 2, sy, plot_x() + plot_w() / 2, sy + sh);
         XDrawLine(display_, window_, gc_, plot_x(), sy + sh / 2, plot_x() + plot_w(), sy + sh / 2);
-        unsigned long dc = styles_->get_color_Srgb(Srgb{200, 30, 30});
+        unsigned long dc = styles_->get_color_Srgb(scatter_color_);
         XSetForeground(display_, gc_, dc);
         for (auto& p : sc) { int px = plot_x() + plot_w() / 2 + (int)(p.first / mx * (plot_w() / 2 - 4)); int py = sy + sh / 2 - (int)(p.second / mx * (sh / 2 - 4)); XFillRectangle(display_, window_, gc_, px - 2, py - 2, 4, 4); }
         xf::draw_text_at(display_, window_, gc_, style(), plot_x() + 4, sy + 12, "Returns scatter");
