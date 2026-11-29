@@ -16,8 +16,10 @@ No Qt anywhere.
 
 - **Visual canvas** — place widgets at absolute positions and sizes, the
   GTK equivalent of Tk's `.place()`. Drag, resize, align, and multi-select.
-- **Property editor** — edit every widget property, with bulk parameter
-  operations across a selection.
+- **Object Inspector** — its own top-level window: edit every widget
+  property, with bulk parameter operations across a selection. It is a
+  separate window from the layout window, so each can be moved, resized,
+  and closed independently.
 - **Code generation** — for each designed window, emits:
   - `<name>.ui` — a Glade/GtkBuilder layout file (GtkWindow + GtkFixed,
     widgets at their designed x/y with width/height requests).
@@ -40,6 +42,13 @@ No Qt anywhere.
 - **Widget palette** — the full Tk palette mapped to GTK 3 (Window, Frame,
   Button, Label, Entry, CheckButton, RadioButton, ComboBox, ListBox, Menu,
   Notebook, TreeView, and more), each with its own 16×16 icon.
+- **547 XFrame widgets** — a second widget library of hand-drawn X11
+  widgets in 11 sections (Gtk*, T*, Ind*, Stock*, Inst*, plus XGraph and
+  XSpreadsheet), each with its own demo, all merged into the same IDE.
+- **Combined palette** — 583 entries (36 designer widgets + 547 XFrame
+  widgets) with 16×16 icons, a layout window that places any of them,
+  and a seam converter (`layout_to_lightgui.py`) that turns an XFrame
+  layout into a LightGUI project.
 - **Project files** — JSON (`.fdj`), replacing the original's Python
   pickle format.
 
@@ -156,13 +165,16 @@ normal desktop install `git clone` just works.
 
 ```sh
 make
-./lightgui
+./ide        # the full IDE: designer + palette + inspector + code view
+./lightgui   # the designer alone
 ```
 
-That is the whole build: one `g++` invocation driven by a plain Makefile,
-using `pkg-config --cflags --libs gtk+-3.0`. No configure step, no
-external build system for LightGUI itself. `make clean` removes the
-binary.
+`make` builds the `lightgui` designer and all 547 XFrame widget demos
+(`make lightgui` builds just the designer, `make widgets` just the
+demos). The designer itself is one `g++` invocation driven by a plain
+Makefile, using `pkg-config --cflags --libs gtk+-3.0`. No configure step,
+no external build system for LightGUI itself. `make clean` removes the
+binary and the demos.
 
 To open an existing design, pass its `.fdj` file:
 
@@ -173,8 +185,8 @@ To open an existing design, pass its `.fdj` file:
 ## Using the designer
 
 1. Pick a widget from the palette and place it on the canvas.
-2. Edit its properties in the property editor (position, size, label,
-   signal handlers, and so on).
+2. Edit its properties in the Object Inspector window (position, size,
+   label, signal handlers, and so on).
 3. **File → Generate C++/GTK…** writes the `.ui`, `.h`, `.cpp`,
    `Makefile`, and `CMakeLists.txt` for the window into a folder.
 4. Build the generated project with either tool:
@@ -200,12 +212,22 @@ through it. Breakpoints and debugger settings live under
 # Full test suite (needs xvfb for the GUI tests; xdotool optional)
 ./tests/run_matrix.sh
 
+# Seam test: XFrame layout -> LightGUI project -> builds (make test)
+make test
+
 # Individual suites
 ./tests/widget_tests.sh
 ./tests/debugger_tests.sh
 ./tests/cmake_tests.sh
 ./tests/theme_tests.sh
+./tests/palette_window_tests.sh
+./tests/palette_icons_tests.sh
+./tests/code_window_tests.sh
 ```
+
+The combined palette self-test covers all 583 entries (36 designer +
+547 XFrame); the debugger suite is 46 checks; the seam test maps 136 of
+the 547 widgets directly and verifies the rest pass through unmapped.
 
 ## Layout of the repo
 
@@ -226,11 +248,19 @@ through it. Breakpoints and debugger settings live under
 │   └── theme.cpp       # color themes
 ├── ui/
 │   └── designer.ui     # main window layout (Glade)
+├── ide                 # launcher: starts the full IDE (designer +
+│                       # palette, inspector, code view, layout)
+├── widgets/            # the 547 XFrame widgets: components, core,
+│                       # common, palette, layout, tests, tools, icons
+├── docs/               # IDE guide, widget reference, stock-market and
+│                       # instrumentation notes
 ├── tools/              # embed scripts, palette-icon generator
 ├── tests/              # unit + GUI test suites
-├── icons/              # 16×16 palette icons, one per widget
+├── icons/              # 16×16 palette icons, one per designer widget
 └── screenshots/        # designer screenshots
 ```
+
+See also the project site: [lightgui.com](https://www.lightgui.com).
 
 ## License
 

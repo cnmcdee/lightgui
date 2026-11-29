@@ -1,7 +1,8 @@
 # The Combined IDE — Designer + XFrame Widgets + GDB Debugger
 
-> **Status: landed.** Written against the LightGUI round-3 tree
-> (`lightgui` HEAD `310ff34`, round 3 + palette icons) and the LightGUI tree (HEAD `ab3a2a3`).
+> **Status: landed.** Written against the LightGUI tree as of Nov 29, 2026
+> (rename from FDesigner/cfree + 547-widget merge + Object Inspector split;
+> see `git log`).
 > The combined top-level build (`make`) and the single `./ide`
 > launcher are in the tree — see [Build](#build) and [Launch](#launch) —
 > as is the layout → designer seam
@@ -9,13 +10,13 @@
 
 One repository, one IDE, two halves that fit together:
 
-- **`designer/` — LightGUI**, a C++/GTK 3 visual designer. Place
+- **LightGUI (repo root)** — a C++/GTK 3 visual designer. Place
   widgets on a canvas, edit properties, generate compilable C++/GTK
   code, and step through it with a built-in GDB debugger. The
   designer itself is GTK, built with GtkBuilder from a Glade `.ui`
   file. No Qt anywhere.
 - **`widgets/` — XFrame**, a pure X11/Xlib hand-drawn C++17 widget
-  library: **481 widgets** (102 `Gtk*`, 90 `T*`, 250 `Ind*`, 37 `Stock*`, plus `XGraph` and
+  library: **547 widgets** (102 `Gtk*`, 90 `T*`, 250 `Ind*`, 37 `Stock*`, 66 `Inst*`, plus `XGraph` and
   `XSpreadsheet`), drawn with raw Xlib calls. No GTK, no Qt, no
   toolkit at all — despite the `Gtk*` names. The `Gtk*` components
   recreate the look of GTK widgets as standalone X11 classes; the
@@ -26,37 +27,39 @@ design a form, place widgets from a palette, generate code, build it,
 debug it. The full widget API reference lives in
 [docs/index.md](index.md) (the shared contract) and the ten section
 pages; the designer's own design notes live in
-[designer/DESIGN.md](../designer/DESIGN.md).
+[DESIGN.md](../DESIGN.md).
 
 ## The windows
 
-Starting the designer opens three top-level windows at once (the
-code window opens together with the designer, parked beside the
-palette instead of over the canvas). `./ide` adds the XFrame palette
-and layout windows, for five in total. Each is a plain top-level window — never
+Starting the designer opens four top-level windows at once (the
+palette, the Object Inspector, and the code window open together with
+the designer, parked in a cascade instead of over the canvas).
+`./ide` adds the XFrame palette and layout windows, for six in total.
+Each is a plain top-level window — never
 transient or modal — so they coexist; closing one only hides it, and
 its View-menu entry brings it back.
 
 | Window | Title | Size | What it is |
 |---|---|---|---|
-| Designer | `LightGUI — C++/GTK — <name>` | 1150x720 | Canvas, property editor, Events pane, menus |
-| Widget palette | `LightGUI — Widgets` | 250x780 | **Combined palette, 517 entries**: the 36 LightGUI buttons in grouped sections (the original Tk set plus 20 Lazarus-style widgets), 2px grid spacing, 20px buttons — Lazarus palette density — then all 481 XFrame widgets in their 10 section groups, each with its 16x16 icon; the window scrolls |
+| Designer | `LightGUI — C++/GTK — <name>` | 1150x720 | Canvas, Events pane, menus (properties live in the Object Inspector window) |
+| Object Inspector | `LightGUI — Object Inspector` | 300x700 | Property editor in its own top-level window, separate from the layout window |
+| Widget palette | `LightGUI — Widgets` | 250x780 | **Combined palette, 583 entries**: the 36 LightGUI buttons in grouped sections (the original Tk set plus 20 Lazarus-style widgets), 2px grid spacing, 20px buttons — Lazarus palette density — then all 547 XFrame widgets in their 11 section groups, each with its 16x16 icon; the window scrolls |
 | Code | `LightGUI — Code` | 1000x700 | Generated C++ with gutter, folding, themes, breakpoints, automatic variable inspection |
 | Debugger | `LightGUI Debugger` | — | GDB/MI stepping debugger (Debug → Open Debugger…) |
-| XFrame palette | `LightGUI Palette - 481 widgets` | 380x880 | All 481 XFrame widgets in 10 collapsible sections, each with its 16x16 icon (`lightgui_palette`) |
+| XFrame palette | `LightGUI Palette - 547 widgets` | 380x880 | All 547 XFrame widgets in 11 collapsible sections, each with its 16x16 icon (`lightgui_palette`) |
 | XFrame layout | `LightGUI Layout` | 1024x720 | Live XFrame design surface: place, move, resize real widget instances (`lightgui_layout`) |
 
 The **combined palette** (`LightGUI — Widgets`) holds both sets:
 the 36 LightGUI entries place widgets onto the GTK canvas (those
-become generated C++/GTK code); the 481 XFrame entries select an
+become generated C++/GTK code); the 547 XFrame entries select an
 XFrame widget and hand the choice to the **layout window** via the
 shared selection file (`/tmp/lightgui-selection.txt`), exactly as the
 standalone palette does. The layout window instantiates the *real*
 XFrame widget class and lets you place, move, and resize it live.
 
 There is also a **standalone XFrame palette**
-(`lightgui_palette`, `LightGUI Palette - 481 widgets`): the same 481
-widgets in 10 collapsible sections, writing the same selection file.
+(`lightgui_palette`, `LightGUI Palette - 547 widgets`): the same 547
+widgets in 11 collapsible sections, writing the same selection file.
 Either palette can drive the layout window. The layout window is
 the XFrame design surface; it saves a layout text file, it does not
 emit LightGUI projects — the seam in section 2 below is how a saved
@@ -73,8 +76,8 @@ display — a real X server or Xvfb (see
 **Combined build:** a top-level `Makefile` builds both halves:
 
 ```sh
-make            # designer + widgets (481 demos + palette + layout)
-make designer   # designer/lightgui only
+make            # designer + widgets (547 demos + palette + layout)
+make lightgui   # designer/lightgui only
 make widgets    # widgets/build only
 make test       # seam test: layout -> .fdj -> codegen -> CMake build
 make clean      # remove built artefacts
@@ -84,17 +87,16 @@ make clean      # remove built artefacts
 
 ```sh
 # Designer: plain Makefile, g++ -O2 -Wall -Wextra -std=c++17, GTK 3 via pkg-config
-cd designer
-make            # builds ./lightgui, zero warnings
-make clean && make   # from scratch
+make lightgui   # builds ./lightgui, zero warnings
+make clean && make lightgui   # from scratch
 
 # XFrame library: CMake, one target per component demo + palette + layout
 cd widgets
 cmake -S . -B build
-cmake --build build -j"$(nproc)"   # all 481 demos, 0 errors, 0 warnings (-Wall -Wextra)
+cmake --build build -j"$(nproc)"   # all 547 demos, 0 errors, 0 warnings (-Wall -Wextra)
 ```
 
-Binaries: `designer/lightgui`, `widgets/build/palette/lightgui_palette`,
+Binaries: `lightgui`, `widgets/build/palette/lightgui_palette`,
 `widgets/build/layout/lightgui_layout`,
 `widgets/build/components/<Name>/<Name>`.
 
@@ -116,7 +118,7 @@ must share one display — run under Xvfb if there is no real X server.
 **Launching each half today:**
 
 ```sh
-./designer/lightgui          # designer + palette + code windows together
+./lightgui                  # designer + palette + inspector + code windows together
 ./widgets/build/palette/lightgui_palette   # XFrame palette (same X display)
 ./widgets/build/layout/lightgui_layout     # XFrame layout window
 ```
@@ -126,7 +128,7 @@ Under Xvfb:
 
 ```sh
 Xvfb :99 -screen 0 1920x1080x24 &
-DISPLAY=:99 ./designer/lightgui
+DISPLAY=:99 ./lightgui
 DISPLAY=:99 ./widgets/build/palette/lightgui_palette &
 DISPLAY=:99 ./widgets/build/layout/lightgui_layout &
 ```
@@ -137,8 +139,8 @@ DISPLAY=:99 ./widgets/build/layout/lightgui_layout &
 
 Click a widget in the `LightGUI — Widgets` palette to add it to the
 canvas; click to select, drag to move, Delete to remove it. The
-property editor edits the selected widget's properties (per-type
-tables in `designer/src/props.h`); bulk operations set or clear a
+the Object Inspector window edits the selected widget's properties (per-type
+tables in `src/props.h`); bulk operations set or clear a
 parameter on all, selected, or filtered widgets. The Events pane
 lists the widget type's natural GTK signals — ticking one connects
 it: the generator emits a stub handler plus `g_signal_connect` for
@@ -155,7 +157,7 @@ charts from CSV (`data-file`, `up-color`, `down-color`,
 `max-candles`), with 250 named technical indicators
 (`indicators` property, e.g. `"SMA(20), RSI, MACD(12,26,9)"`),
 drawings, comparison files, and a percent scale — see
-[designer/DESIGN.md](../designer/DESIGN.md).
+[DESIGN.md](../DESIGN.md).
 
 Save the design as a JSON project file (`.fdj`).
 
@@ -188,11 +190,11 @@ python3 widgets/tools/layout_to_lightgui.py /tmp/lightgui-layout.txt /tmp/layout
 
 Open `/tmp/layout.fdj` in the designer (**File → Open project**) and
 continue with section 3 (generate) and section 5 (debug) below.
-136 of the 481 XFrame widgets map to a real GTK counterpart (35 are
-nearest-match approximations, listed by the converter); 345 — the 58
+136 of the 547 XFrame widgets map to a real GTK counterpart (35 are
+nearest-match approximations, listed by the converter); 411 — the 58
 original XFrame-only widgets (dialogs, choosers, menus) plus all 287 Stock
-Market widgets — have no designer equivalent and are reported, never
-forced into a wrong type.
+Market widgets plus all 66 Instrumentation widgets — have no designer
+equivalent and are reported, never forced into a wrong type.
 The generated app re-creates the widgets as GTK widgets: it does not
 link XFrame classes, and layout edits do not flow back into the
 designer — re-run the converter. Proved end to end by
@@ -278,7 +280,7 @@ The view is a `GtkTextView` with a gutter beside it in one
 
 **Debug → Open Debugger…** opens the `LightGUI Debugger` window. It
 drives a real `gdb` over the MI protocol (`gdb -q -i=mi2`, backend in
-`designer/src/debugger.h` / `debugger.cpp`) — no mock, no simulation.
+`src/debugger.h` / `debugger.cpp`) — no mock, no simulation.
 
 - **Toolbar:** Run, Continue (**F5**), Step Over (**F10**), Step Into
   (**F11**), Step Out, Stop (interrupts a running target; press again
@@ -369,7 +371,8 @@ header, it does not exist.
 | Menus & Toolbars | 16 | [menus-toolbars.md](menus-toolbars.md) |
 | Misc / X | 4 | [misc-x.md](misc-x.md) |
 | Stock Market | 287 | [stock-market.md](stock-market.md) |
-| **Total** | **481** | |
+| Instrumentation | 66 | [instrumentation.md](instrumentation.md) |
+| **Total** | **547** | |
 
 Section assignment is defined in `widgets/tools/sections.py` — every
 widget belongs to exactly one section. Every example in the docs was
@@ -377,22 +380,24 @@ built with `g++ -std=c++17 -I widgets/components/<Name> -lX11` and
 is byte-identical to the code in the pages. Where a header leaves
 something unclear, the docs say so instead of inventing an answer.
 
-Test status (VPS, Debian 12, g++ 12.2, Xvfb): all 481 demos build
+Test status (VPS, Debian 12, g++ 12.2, Xvfb; re-verified Nov 29, 2026 in
+LightGUI on Ubuntu 26.04, g++ 15.2): all 547 demos build
 with 0 warnings; the original 194: 193 draw (`GtkInvisible` is non-visual
 by design); 125 show a visible click response (the rest are display-only
 by design); all 194 survive keypresses and exit cleanly; zero crashes,
 zero hangs. Stock Market section: OHLC 8/8, comparative/volume 15/15,
 drawing 14/14, trend 85/85, momentum 85/85, volatility/other 80/80.
-Palette self-test 481/481; layout placement 481/481 and
-draw 481/481, all 481 alive at once. Full tables:
+Palette self-test 547/547; layout placement 547/547 and
+draw 547/547, all 547 alive at once. Full tables:
 `widgets/test-results/results.md` and
 `widgets/test-results/palette_layout_results.csv`.
 
-Designer test status (round-3 tree): `make clean && make`, zero
-warnings; self-test 29/29 (`LIGHTGUI_SELFTEST=1 ./lightgui`);
-debugger console 37/37, GTK 7/7; widget tests 5/5; font tests 20/20;
-theme tests 59/59; event handlers 6/6 + runtime 41/41; CMake probe
-31/31; code-window suite all pass; palette-window tests 16/16.
+Designer test status (Nov 29, 2026 tree): `make clean && make`, zero
+warnings; combined palette self-test 583/583 (36 designer + 547 XFrame);
+debugger suite 46/46; widget tests pass; code-window suite all pass;
+palette-window tests 16/16; palette-icons tests 13/13; seam test
+(`make test`) ALL PASS — 136 mapped, 411 unmapped; placement test
+547/547 place, 547/547 draw.
 
 ## Repo layout
 
@@ -402,20 +407,19 @@ theme tests 59/59; event handlers 6/6 + runtime 41/41; CMake probe
 ├── Makefile               # top-level build: designer + widgets
 ├── README.md              # this repo: IDE headline, library, designer
 ├── LICENSE                # MIT, 2026 cnmcdee
-├── designer/              # LightGUI (lightgui round-3 tree)
-│   ├── DESIGN.md          # designer design notes (all phases)
-│   ├── Makefile           # builds ./lightgui
-│   ├── src/               # designer, code view, debugger, CMake, generator
-│   ├── ui/designer.ui     # main window + palette window (Glade)
-│   ├── tests/             # self-test, matrix, debugger, theme, font, CMake
-│   └── screenshots/       # 01–14: designer, code view, debugger, 3-window shots
-├── widgets/               # XFrame library (481 widgets)
+├── DESIGN.md              # designer design notes (all phases)
+├── Makefile               # top-level build: designer + widgets
+├── src/                   # designer, code view, debugger, CMake, generator
+├── ui/designer.ui         # main window + palette + inspector windows (Glade)
+├── tests/                 # self-test, matrix, debugger, theme, font, CMake
+├── screenshots/           # 01–14: designer, code view, debugger, 3-window shots
+├── widgets/               # XFrame library (547 widgets)
 │   ├── components/<Name>/ # <Name>.h + main_<Name>.cpp + CMakeLists.txt
 │   ├── core/xframe_core.h # canonical shared core
 │   ├── palette/           # lightgui_palette
 │   ├── layout/            # lightgui_layout
 │   ├── common/            # registry.h, ipc.h, ico.h
-│   ├── icons/             # 481 real 16x16 .ico icons
+│   ├── icons/             # 547 real 16x16 .ico icons
 │   ├── tools/             # docgen, gen_icons.py, gen_registry.py, sections.py
 │   │   └── layout_to_lightgui.py  # seam: layout file -> .fdj project
 │   ├── tests/             # test_palette_layout.py, test_layout_to_lightgui.py
@@ -432,7 +436,9 @@ theme tests 59/59; event handlers 6/6 + runtime 41/41; CMake probe
     ├── choosers.md
     ├── views-lists.md
     ├── menus-toolbars.md
-    └── misc-x.md
+    ├── misc-x.md
+    ├── stock-market.md    # 287 widgets
+    └── instrumentation.md # 66 widgets
 └── screenshots/           # combined-IDE screenshots (ide_*.png)
 ```
 
@@ -441,33 +447,33 @@ theme tests 59/59; event handlers 6/6 + runtime 41/41; CMake probe
 | Symptom | Cause / fix |
 |---|---|
 | `cannot open display` | No X server. Run under Xvfb (`Xvfb :99 -screen 0 1920x1080x24 &`, `DISPLAY=:99 …`) or a real X session. Give each project its own display number — never take over another project's display. |
-| Designer opens but the palette/code window is missing | They open together at startup; closing one only hides it. Reopen with **View → Widget Palette** / **View → Code View**. Under bare Xvfb the palette has no title bar (expected); use the View menu, not the window decoration, to close it. |
+| Designer opens but a window is missing | The palette, inspector, and code windows open together at startup; closing one only hides it. Reopen with **View → Widget Palette** / **View → Object Inspector** / **View → Code View**. Under bare Xvfb the palette has no title bar (expected); use the View menu, not the window decoration, to close it. |
 | Code view is empty / shows "Generate a design first" | The code view shows the generated code for the current canvas. Design something, then **File → Generate C++/GTK…** (or reopen the view — it refreshes on open). |
 | Breakpoint red dot does not appear | Dots come from the persisted breakpoint file (`~/.config/lightgui/debugger_bps.conf`). Gutter clicks toggle through the real session; a dot on a line whose file is not the one shown belongs to that file. Check the file exists and the code view is showing the same file. |
 | Paused line is not red / variables are stale | The red line and the inspection pane follow the shared `GdbSession` (200 ms poll). If the target is running, the pane deliberately shows "running" and clears the line — that is the design, not a bug. If it never updates, the debugger window's session is not the one running the target. |
 | `gdb` fails to start / target never runs | Check **Debug → Debugger Settings…**: `gdb_path` (default `/usr/bin/gdb`), and that the target was compiled with `-g`. The debugger reports a bad gdb path or a missing executable as a start failure. |
 | CMake build reports failure | Read the log dialog: a missing or broken `CMakeLists.txt` or a compile error is reported as failure, never as success. **File → CMake Settings…** edits command, generator, build type, and build directory (`~/.config/lightgui/cmake.conf`). |
 | Layout window does not pick up the palette selection | The palette writes `/tmp/lightgui-selection.txt`; the layout window polls it every 100 ms. If the file is stale, click a widget in the palette again. Both programs must run on the same machine/display. |
-| Palette exits with "FATAL: not all icons loaded" | It needs all 481 icons from `icons/`. Set `LIGHTGUI_ICONS` to the icons directory, or run from the repo root so the `icons` / `../icons` candidates resolve. A missing icon is also drawn as a red box, never silently skipped. |
-| A generated project does not compile | Generated projects are covered by the matrix (`designer/tests/run_matrix.sh`): every type, property, enum, menu, and hostile string compiles with `-Wall -Wextra`, zero warnings. Re-generate from the current canvas; if it still fails, the compiler output names the file — the per-widget classes are one `.h`/`.cpp` pair each, so the fault is local to one widget class. |
+| Palette exits with "FATAL: not all icons loaded" | It needs all 547 icons from `icons/`. Set `LIGHTGUI_ICONS` to the icons directory, or run from the repo root so the `icons` / `../icons` candidates resolve. A missing icon is also drawn as a red box, never silently skipped. |
+| A generated project does not compile | Generated projects are covered by the matrix (`tests/run_matrix.sh`): every type, property, enum, menu, and hostile string compiles with `-Wall -Wextra`, zero warnings. Re-generate from the current canvas; if it still fails, the compiler output names the file — the per-widget classes are one `.h`/`.cpp` pair each, so the fault is local to one widget class. |
 | `GtkInvisible` draws nothing | By design — it is a non-visual widget. The test suite expects it blank. |
 
 ## Sources
 
-Every claim above was checked against one of these (round-3 designer
-tree, LightGUI tree at `ab3a2a3`, combined IDE in this repo):
+Every claim above was checked against one of these (LightGUI tree as
+of Nov 29, 2026, combined IDE in this repo):
 
-- `designer/DESIGN.md` — designer phases, debugger, CMake, Lazarus
+- `DESIGN.md` — designer phases, debugger, CMake, Lazarus
   widgets, fonts, themes/code view.
-- `designer/src/main.cpp` — window titles/sizes/parking, View/File/
+- `src/main.cpp` — window titles/sizes/parking, View/File/
   Debug/Edit menus, 200 ms code-window poll, startup behaviour.
-- `designer/src/codeview.h` — gutter, folding, `#c00000` paused line,
+- `src/codeview.h` — gutter, folding, `#c00000` paused line,
   inspection states.
-- `designer/src/debugger.h` / `debugger_ui.cpp` — GDB/MI backend,
+- `src/debugger.h` / `debugger_ui.cpp` — GDB/MI backend,
   breakpoint kinds, F5/F10/F11, settings and persistence paths.
-- `designer/src/preferences.h`, `theme.h`, `generator.h`, `Makefile`,
+- `src/preferences.h`, `theme.h`, `generator.h`, `Makefile`,
   `ui/designer.ui` — fonts, themes, all-code generation, build.
-- `widgets/docs/index.md` — XFrame contract, palette/layout tools,
+- `docs/index.md` — XFrame contract, palette/layout tools,
   test status.
 - `widgets/palette/main_palette.cpp`, `widgets/layout/main_layout.cpp`,
   `widgets/common/ipc.h` — palette/layout behaviour, selection file,
@@ -475,13 +481,13 @@ tree, LightGUI tree at `ab3a2a3`, combined IDE in this repo):
 - `widgets/README.md` (pre-combination) — build, test status,
   screenshots.
 
-Verified in the integration pass (VPS, Nov 26, 2026): the top-level
-build, the `./ide` launcher, the `designer/` + `widgets/` split paths
-used above, the combined 517-entry palette
-(`designer/src/xframe_palette.h`, generated by
+Verified in the integration pass (VPS, Nov 29, 2026): the top-level
+build, the `./ide` launcher, the repo-root + `widgets/` split paths
+used above, the combined 583-entry palette
+(`src/xframe_palette.h`, generated by
 `widgets/tools/gen_xframe_palette_data.py`, covered by
-`widgets/tests/test_combined_palette.py`: presence 36+481 exact,
-self-test 517/517, real-mouse place of GtkAboutDialog), and the
+`widgets/tests/test_combined_palette.py`: presence 36+547 exact,
+self-test 583/583, real-mouse place of GtkAboutDialog), and the
 layout → designer seam (`widgets/tools/layout_to_lightgui.py`,
 covered by `widgets/tests/test_layout_to_lightgui.py`).
 Combined-IDE test results are in the repo README and in the
