@@ -24,6 +24,15 @@ private:
     bool dragging_ = false; int drag_anchor_ = -1;
     int axis_w_ = 56; int axis_h_ = 20;
 
+    // Getter/setter pass (Group C): render state exposed as properties.
+    Srgb bg_color_ = Srgb{255, 255, 255};
+    Srgb grid_color_ = Srgb{228, 228, 228};
+    Srgb axis_color_ = Srgb{150, 150, 150};
+    Srgb candle_up_color_ = Srgb{120, 190, 120};
+    Srgb candle_down_color_ = Srgb{200, 120, 120};
+    int line_width_ = 2;
+    Srgb fill_color_ = Srgb{200, 220, 255};
+
 public:
     StockRectangle(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
         : display_(display), screen_(screen), window_(window), gc_(gc), styles_(styles),
@@ -37,6 +46,25 @@ public:
     void set_style_name(std::string s) { style_name_=s; }
     void set_text(std::string t) { text_=t; text__=t; }
     std::string get_text() { return text_; }
+    // Render properties (getter/setter pass, Group C): defaults preserve pre-pass rendering.
+    void set_bg_color(Srgb c) { bg_color_ = c; }
+    Srgb get_bg_color() { return bg_color_; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_axis_color(Srgb c) { axis_color_ = c; }
+    Srgb get_axis_color() { return axis_color_; }
+    void set_candle_up_color(Srgb c) { candle_up_color_ = c; }
+    Srgb get_candle_up_color() { return candle_up_color_; }
+    void set_candle_down_color(Srgb c) { candle_down_color_ = c; }
+    Srgb get_candle_down_color() { return candle_down_color_; }
+    void set_line_width(int w) { line_width_ = w; }
+    int get_line_width() { return line_width_; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_axis_w(int w) { axis_w_ = w; }
+    int get_axis_w() { return axis_w_; }
+    void set_axis_h(int h) { axis_h_ = h; }
+    int get_axis_h() { return axis_h_; }
     SStyle style() { return styles_->resolve(style_name_); }
     void set_series(const xframe::OHLCVSeries& s) { series_=s; reset_anchors(); }
     const xframe::OHLCVSeries& series() const { return series_; }
@@ -88,7 +116,7 @@ public:
     void draw_candles(double lo, double hi) {
         int bw=std::max(1,(int)(item_w()*0.6));
         for (size_t i=0;i<series_.size();++i) { const auto& b=series_[i]; int cx=x_center((int)i);
-            unsigned long c=styles_->get_color_rgb(b.close>=b.open?120:200, b.close>=b.open?190:120, b.close>=b.open?120:120);
+            unsigned long c=styles_->get_color_Srgb(b.close>=b.open ? candle_up_color_ : candle_down_color_);
             XSetForeground(display_,gc_,c);
             XDrawLine(display_,window_,gc_,cx,y_at(b.high,lo,hi),cx,y_at(b.low,lo,hi));
             int top=y_at(std::max(b.open,b.close),lo,hi), bot=y_at(std::min(b.open,b.close),lo,hi);
@@ -96,9 +124,9 @@ public:
     void draw() {
         if (!visible_) return;
         SStyle st=style();
-        unsigned long white=styles_->get_color_rgb(255,255,255);
-        unsigned long grid=styles_->get_color_rgb(228,228,228);
-        unsigned long axis_col=styles_->get_color_rgb(150,150,150);
+        unsigned long white=styles_->get_color_Srgb(bg_color_);
+        unsigned long grid=styles_->get_color_Srgb(grid_color_);
+        unsigned long axis_col=styles_->get_color_Srgb(axis_color_);
         XSetForeground(display_,gc_,white); XFillRectangle(display_,window_,gc_,x1_,y1_,width(),height());
         double lo=0.0, hi=1.0; y_range(lo,hi);
         int px=plot_x(), py=plot_y(), pw=plot_w(), ph=plot_h();
@@ -114,8 +142,8 @@ public:
         (void)px; (void)py; (void)pw; (void)ph;
         int xa=std::min(X(anchors_[0].bar),X(anchors_[1].bar)), xb=std::max(X(anchors_[0].bar),X(anchors_[1].bar));
         int ya=std::min(Y(anchors_[0].price),Y(anchors_[1].price)), yb=std::max(Y(anchors_[0].price),Y(anchors_[1].price));
-        XSetForeground(display_,gc_,styles_->get_color_rgb(200,220,255)); XFillRectangle(display_,window_,gc_,xa,ya,std::max(1,xb-xa),std::max(1,yb-ya));
-        XSetForeground(display_,gc_,acol); xf::set_line_width(display_,gc_,2); XDrawRectangle(display_,window_,gc_,xa,ya,std::max(1,xb-xa),std::max(1,yb-ya)); xf::set_line_width(display_,gc_,1);
+        XSetForeground(display_,gc_,styles_->get_color_Srgb(fill_color_)); XFillRectangle(display_,window_,gc_,xa,ya,std::max(1,xb-xa),std::max(1,yb-ya));
+        XSetForeground(display_,gc_,acol); xf::set_line_width(display_, gc_, line_width_); XDrawRectangle(display_,window_,gc_,xa,ya,std::max(1,xb-xa),std::max(1,yb-ya)); xf::set_line_width(display_,gc_,1);
         for (int i=0;i<2;++i){ int cx=X(anchors_[i].bar), cy=Y(anchors_[i].price); XFillArc(display_,window_,gc_,cx-4,cy-4,8,8,0,360*64); }
         XSetForeground(display_,gc_,axis_col); XDrawRectangle(display_,window_,gc_,px,py,pw,ph);
         XSetForeground(display_,gc_,st.lineColor_); XDrawRectangle(display_,window_,gc_,x1_,y1_,width(),height());

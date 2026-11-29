@@ -38,6 +38,11 @@ private:
     struct NamedSeries { std::string name; xframe::OHLCVSeries data; Srgb color{0, 100, 200}; };
     std::vector<NamedSeries> series_;
 
+    // Getter/setter pass (Group C): render state exposed as properties.
+    Srgb bg_color_ = Srgb{255, 255, 255};
+    Srgb grid_color_ = Srgb{225, 225, 225};
+    Srgb axis_color_ = Srgb{150, 150, 150};
+
 public:
     std::function<void(double, double)> on_view_change;
     StockMultiSymbolChart(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -59,6 +64,17 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
     void set_style_name(std::string s) { style_name_ = s; }
     void set_text(std::string t) { text_ = t; }
     std::string get_text() { return text_; }
+    // Render properties (getter/setter pass, Group C): defaults preserve pre-pass rendering.
+    void set_bg_color(Srgb c) { bg_color_ = c; }
+    Srgb get_bg_color() { return bg_color_; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_axis_color(Srgb c) { axis_color_ = c; }
+    Srgb get_axis_color() { return axis_color_; }
+    void set_view_first(double v) { view_first_ = v; }
+    double get_view_first() { return view_first_; }
+    void set_view_count(double v) { view_count_ = v; }
+    double get_view_count() { return view_count_; }
     SStyle style() { return styles_->resolve(style_name_); }
 
     void add_series(const std::string& name, const xframe::OHLCVSeries& s) { NamedSeries ns; ns.name = name; ns.data = s; ns.color = kPalette[series_.size() % 8]; series_.push_back(ns); }
@@ -124,7 +140,7 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_Srgb(bg_color_);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         if (series_.empty()) { draw_grid(0, 1); return; }
@@ -137,7 +153,7 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
             for (auto& b : s.data) { lo = std::min(lo, b.close); hi = std::max(hi, b.close); }
             if (hi <= lo) hi = lo + 1;
             int py = plot_y() + k * ph, phh = (k == n - 1) ? (plot_y() + plot_h() - py) : ph;
-            unsigned long grid = styles_->get_color_rgb(225, 225, 225);
+            unsigned long grid = styles_->get_color_Srgb(grid_color_);
             double step = nice_step(hi - lo, 3); if (step <= 0) step = 1.0;
             for (double v = std::ceil(lo / step) * step; v <= hi; v += step) { int gy = py + (int)((hi - v) / (hi - lo) * phh); XSetForeground(display_, gc_, grid); XDrawLine(display_, window_, gc_, plot_x(), gy, plot_x() + plot_w(), gy); }
             unsigned long c = styles_->get_color_Srgb(s.color);
@@ -146,7 +162,7 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
             for (int i = i0; i < i1 && i < (int)s.data.size(); ++i) { if (i < 0) continue; XPoint p; p.x = (short)x_center(i); p.y = (short)(py + (int)((hi - s.data[i].close) / (hi - lo) * phh)); pts.push_back(p); }
             if (pts.size() > 1) XDrawLines(display_, window_, gc_, pts.data(), (int)pts.size(), CoordModeOrigin);
             xf::draw_text_at(display_, window_, gc_, style(), plot_x() + 4, py + 12, s.name);
-            unsigned long axis = styles_->get_color_rgb(150, 150, 150);
+            unsigned long axis = styles_->get_color_Srgb(axis_color_);
             XSetForeground(display_, gc_, axis);
             XDrawLine(display_, window_, gc_, plot_x(), py + phh, plot_x() + plot_w(), py + phh);
         }
