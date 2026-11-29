@@ -1,0 +1,5 @@
+#!/bin/sh
+# LightGUI Flatpak launcher — start the combined IDE (designer + palette + layout).
+# The ide script expects to live next to the binaries, ui/ and widgets/,
+# which are installed under /app/share/lightgui/.
+exec /app/share/lightgui/ide "$@"

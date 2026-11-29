@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.hotconfig.LightGUI</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>LightGUI</name>
+  <summary>Visual GUI designer for GTK 3 in C++</summary>
+  <description>
+    <p>LightGUI is a visual designer for building GTK 3 applications in C++. Place widgets on a canvas at absolute positions, edit their properties in the Object Inspector, and generate runnable C++/GTK source code — a Glade layout file plus a C++ class with stub signal handlers, a Makefile and a CMakeLists.txt.</p>
+    <p>It ships 547 hand-drawn XFrame widgets in a 583-entry combined palette, a GDB stepping debugger (Run, Step Over/Into/Out, breakpoints, watches, locals), an editable code view with Ctrl+S save, and a UI theme editor with five coding presets.</p>
+  </description>
+  <launchable type="desktop-id">com.hotconfig.LightGUI.desktop</launchable>
+  <url type="homepage">https://github.com/cnmcdee/lightgui</url>
+  <url type="vcs-browser">https://github.com/cnmcdee/lightgui</url>
+  <provides>
+    <id>com.hotconfig.LightGUI.desktop</id>
+  </provides>
+</component>

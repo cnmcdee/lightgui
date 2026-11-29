@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LightGUI
+GenericName=GUI Designer
+Comment=Visual GUI designer for GTK 3 in C++
+Exec=lightgui
+Icon=com.hotconfig.LightGUI
+Terminal=false
+Categories=Development;IDE;GUIDesigner;
+Keywords=GTK;GUI;designer;widgets;IDE;
