@@ -38,6 +38,13 @@ private:
     xframe::OHLCVSeries series_;
     std::string symbol_ = "SYM";
 
+    // Getter/setter pass (Group C): render state exposed as properties.
+    Srgb bg_color_ = Srgb{255, 255, 255};
+    Srgb grid_color_ = Srgb{225, 225, 225};
+    Srgb up_color_ = Srgb{0, 150, 0};
+    Srgb down_color_ = Srgb{200, 30, 30};
+    Srgb line_color_ = Srgb{0, 100, 200};
+
 public:
     std::function<void(double, double)> on_view_change;
     StockVolumeBars(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -58,6 +65,22 @@ set_series(xframe::make_seeded_series(60, 42));
     void set_style_name(std::string s) { style_name_ = s; }
     void set_text(std::string t) { text_ = t; }
     std::string get_text() { return text_; }
+    // Render properties (getter/setter pass, Group C): defaults preserve pre-pass rendering.
+    void set_bg_color(Srgb c) { bg_color_ = c; }
+    Srgb get_bg_color() { return bg_color_; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_up_color(Srgb c) { up_color_ = c; }
+    Srgb get_up_color() { return up_color_; }
+    void set_down_color(Srgb c) { down_color_ = c; }
+    Srgb get_down_color() { return down_color_; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_view_first(double v) { view_first_ = v; }
+    double get_view_first() { return view_first_; }
+    void set_view_count(double v) { view_count_ = v; }
+    double get_view_count() { return view_count_; }
+    std::string get_symbol() { return symbol_; }
     SStyle style() { return styles_->resolve(style_name_); }
 
     void set_series(const xframe::OHLCVSeries& s) { series_ = s; view_first_ = 0.0; view_count_ = 0.0; }
@@ -123,7 +146,7 @@ set_series(xframe::make_seeded_series(60, 42));
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_Srgb(bg_color_);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         double plo = 1e300, phi = -1e300, vhi = 0;
@@ -131,12 +154,12 @@ set_series(xframe::make_seeded_series(60, 42));
         if (series_.empty()) { plo = 0; phi = 1; } if (phi <= plo) phi = plo + 1; if (vhi <= 0) vhi = 1;
         int price_h = plot_h() * 62 / 100, vol_top = plot_y() + price_h + 8, vol_h = plot_y() + plot_h() - vol_top;
         double step = nice_step(phi - plo, 4); if (step <= 0) step = 1.0;
-        for (double v = std::ceil(plo / step) * step; v <= phi; v += step) { int gy = plot_y() + (int)((phi - v) / (phi - plo) * price_h); unsigned long grid = styles_->get_color_rgb(225, 225, 225); XSetForeground(display_, gc_, grid); XDrawLine(display_, window_, gc_, plot_x(), gy, plot_x() + plot_w(), gy); xf::draw_text_at(display_, window_, gc_, style(), plot_x() - 34, gy + 4, fmt(v)); }
+        for (double v = std::ceil(plo / step) * step; v <= phi; v += step) { int gy = plot_y() + (int)((phi - v) / (phi - plo) * price_h); unsigned long grid = styles_->get_color_Srgb(grid_color_); XSetForeground(display_, gc_, grid); XDrawLine(display_, window_, gc_, plot_x(), gy, plot_x() + plot_w(), gy); xf::draw_text_at(display_, window_, gc_, style(), plot_x() - 34, gy + 4, fmt(v)); }
         int i0 = (int)std::floor(view_first_), i1 = (int)std::ceil(view_first_ + effective_count());
-        unsigned long up = styles_->get_color_Srgb(Srgb{0, 150, 0}), dn = styles_->get_color_Srgb(Srgb{200, 30, 30});
+        unsigned long up = styles_->get_color_Srgb(up_color_), dn = styles_->get_color_Srgb(down_color_);
         double bw = std::max(1.0, item_w() * 0.7);
         for (int i = i0; i < i1 && i < (int)series_.size(); ++i) { if (i < 0) continue; auto& b = series_[i]; int bh = (int)(b.volume / vhi * vol_h); XSetForeground(display_, gc_, b.close >= b.open ? up : dn); XFillRectangle(display_, window_, gc_, (int)(x_center(i) - bw / 2), vol_top + vol_h - bh, (int)bw, std::max(1, bh)); }
-        unsigned long c = styles_->get_color_Srgb(Srgb{0, 100, 200});
+        unsigned long c = styles_->get_color_Srgb(line_color_);
         XSetForeground(display_, gc_, c);
         std::vector<XPoint> pts;
         for (int i = i0; i < i1 && i < (int)series_.size(); ++i) { if (i < 0) continue; XPoint p; p.x = (short)x_center(i); p.y = (short)(plot_y() + (int)((phi - series_[i].close) / (phi - plo) * price_h)); pts.push_back(p); }

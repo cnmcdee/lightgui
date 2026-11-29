@@ -38,6 +38,9 @@ private:
     struct NamedSeries { std::string name; xframe::OHLCVSeries data; Srgb color{0, 100, 200}; };
     std::vector<NamedSeries> series_;
 
+    // Getter/setter pass (Group C): render state exposed as properties.
+    Srgb bg_color_ = Srgb{255, 255, 255};
+
 public:
     std::function<void(double, double)> on_view_change;
     StockSectorComparison(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -60,6 +63,13 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
     void set_style_name(std::string s) { style_name_ = s; }
     void set_text(std::string t) { text_ = t; }
     std::string get_text() { return text_; }
+    // Render properties (getter/setter pass, Group C): defaults preserve pre-pass rendering.
+    void set_bg_color(Srgb c) { bg_color_ = c; }
+    Srgb get_bg_color() { return bg_color_; }
+    void set_view_first(double v) { view_first_ = v; }
+    double get_view_first() { return view_first_; }
+    void set_view_count(double v) { view_count_ = v; }
+    double get_view_count() { return view_count_; }
     SStyle style() { return styles_->resolve(style_name_); }
 
     void add_series(const std::string& name, const xframe::OHLCVSeries& s) { NamedSeries ns; ns.name = name; ns.data = s; ns.color = kPalette[series_.size() % 8]; series_.push_back(ns); }
@@ -139,7 +149,7 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_Srgb(bg_color_);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         auto sectors = sector_names();
