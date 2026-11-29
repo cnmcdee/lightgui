@@ -1,4 +1,4 @@
-// FDesigner model — the designed window as data.
+// LightGUI model — the designed window as data.
 // Mirrors the Python original's widget dict: every placed widget has a name,
 // a type, absolute geometry (Tk .place() style), and a property map.
 

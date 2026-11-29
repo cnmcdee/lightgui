@@ -1,11 +1,11 @@
-# FDesigner — a visual GUI designer in C++/GTK
+# LightGUI — a visual GUI designer in C++/GTK
 
-FDesigner is a visual designer for building GTK 3 applications in C++. Place
+LightGUI is a visual designer for building GTK 3 applications in C++. Place
 widgets on a canvas at absolute positions, edit their properties, then
 generate runnable C++/GTK source code — a `.ui` layout file plus a C++ class
 with stub signal handlers, ready to fill in and build.
 
-It is a C++ rebuild of the author's `fdesigner` (Tkinter Rapid Designer), a
+It is a C++ rebuild of the author's `lightgui` (Tkinter Rapid Designer), a
 ~7,000-line Python/Tkinter app. The C++ version generates C++/GTK code, not
 Tkinter Python, and its own UI is GTK as well, defined in Glade `.ui` files.
 No Qt anywhere.
@@ -48,7 +48,7 @@ No Qt anywhere.
 
 ## Requirements
 
-FDesigner builds and runs on Linux with GTK 3. This section assumes a
+LightGUI builds and runs on Linux with GTK 3. This section assumes a
 **bare system** — a fresh ParrotOS (or Debian/Ubuntu) install with nothing
 yet installed. One command installs the compiler and everything else; you
 do not need anything beforehand, not even `make` or a C++ compiler.
@@ -61,7 +61,7 @@ sudo apt update && sudo apt install build-essential pkg-config libgtk-3-dev glad
 
 That single command is the complete toolchain from scratch: the compiler,
 the build tools, GTK 3, and every feature dependency. Nothing else is
-required to build and run FDesigner.
+required to build and run LightGUI.
 
 What each package is for:
 
@@ -132,7 +132,7 @@ Each distro below was verified end to end in its own LXC container
 (images from images.linuxcontainers.org, 4 CPU cores, 15 GB RAM, 30 GB
 disk, SSH verified from the host): update/upgrade, install the toolchain
 with the distro's own package manager, `git clone` this repo, `make` —
-and the `fdesigner` binary was produced. Run the script for your distro
+and the `lightgui` binary was produced. Run the script for your distro
 as root, or with `sudo` (`sudo bash install-ubuntu.sh`).
 
 | Distro | Version tested | Script | gtk+-3.0 | Notes |
@@ -156,18 +156,18 @@ normal desktop install `git clone` just works.
 
 ```sh
 make
-./fdesigner
+./lightgui
 ```
 
 That is the whole build: one `g++` invocation driven by a plain Makefile,
 using `pkg-config --cflags --libs gtk+-3.0`. No configure step, no
-external build system for FDesigner itself. `make clean` removes the
+external build system for LightGUI itself. `make clean` removes the
 binary.
 
 To open an existing design, pass its `.fdj` file:
 
 ```sh
-./fdesigner mywindow.fdj
+./lightgui mywindow.fdj
 ```
 
 ## Using the designer
@@ -192,7 +192,7 @@ cmake -S . -B build && cmake --build build
 **Debugger:** Debug → Open Debugger… runs any program compiled with `-g`.
 Add a breakpoint as `file.cpp:123` or a function name, press Run, and step
 through it. Breakpoints and debugger settings live under
-`~/.config/fdesigner/`.
+`~/.config/lightgui/`.
 
 ## Tests
 

@@ -1,11 +1,11 @@
-// FDesigner code-view color themes — syntax-highlighting themes for the
+// LightGUI code-view color themes — syntax-highlighting themes for the
 // code view (src/codeview.h). Four built-ins: Light, Dark, Monokai,
 // Solarized Dark. Each theme colours keywords, types, strings, comments,
 // numbers, preprocessor lines, plus the view background/foreground and
 // the current-execution-line background.
 //
-// Persistence: ~/.config/fdesigner/theme.conf (key=value, same pattern
-// as the debugger settings); FDESIGNER_THEME_CONF overrides the path
+// Persistence: ~/.config/lightgui/theme.conf (key=value, same pattern
+// as the debugger settings); LIGHTGUI_THEME_CONF overrides the path
 // (used by tests). The file stores the theme name plus every colour, so
 // a hand-edited or picker-customised colour survives a restart: on load
 // the named built-in is taken as the base and any colour keys present
@@ -13,7 +13,7 @@
 // a custom variant of that base; name "Custom" starts from Dark.
 //
 // NOTE (merge): the font-settings branch owns Edit -> Preferences and
-// ~/.config/fdesigner/settings.conf. The theme picker lives under
+// ~/.config/lightgui/settings.conf. The theme picker lives under
 // View -> Color Theme... and its own theme.conf, deliberately, so the
 // two branches merge without touching each other; a later pass can move
 // the picker into Preferences.
@@ -43,7 +43,7 @@ struct CodeTheme {
     // Strict "#rrggbb" (case-insensitive hex). Exposed for tests.
     static bool valid_color(const std::string& s);
 
-    static std::string default_path();  // ~/.config/fdesigner/theme.conf
+    static std::string default_path();  // ~/.config/lightgui/theme.conf
     bool save(const std::string& path = "") const;
     bool load(const std::string& path = "");
     // CSS for the view (sets both "textview" and "textview text":

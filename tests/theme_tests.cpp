@@ -4,7 +4,7 @@
 //   xvfb-run -a ./theme_tests
 // Prints one PASS/FAIL line per check; exit 0 only if all pass.
 // HOME is redirected to a scratch dir so the debugger toggle test
-// never touches the real ~/.config/fdesigner/debugger_bps.conf.
+// never touches the real ~/.config/lightgui/debugger_bps.conf.
 #include <gtk/gtk.h>
 
 #include <cstdio>
@@ -76,8 +76,8 @@ static std::string join_lines(const std::vector<std::string>& lines) {
 
 int main(int argc, char** argv) {
     // Isolate all HOME-based config (debugger bps file, theme file).
-    ::setenv("HOME", "/tmp/fdesigner_theme_home", 1);
-    ::setenv("FDESIGNER_THEME_CONF", "", 1);
+    ::setenv("HOME", "/tmp/lightgui_theme_home", 1);
+    ::setenv("LIGHTGUI_THEME_CONF", "", 1);
     gtk_init(&argc, &argv);
 
     // 1. Built-in themes.
@@ -113,7 +113,7 @@ int main(int argc, char** argv) {
     // 3. Save / load round-trip at an explicit path, incl. custom colour.
     CodeTheme custom = dark;
     custom.keyword = "#ff0000";
-    const char* tpath = "/tmp/fdesigner_theme_harness.conf";
+    const char* tpath = "/tmp/lightgui_theme_harness.conf";
     check(custom.save(tpath), "save-roundtrip");
     CodeTheme reloaded;
     check(reloaded.load(tpath), "load-roundtrip");
@@ -122,18 +122,18 @@ int main(int argc, char** argv) {
           "roundtrip-values");
     // Missing file: load fails, defaults kept.
     CodeTheme miss;
-    check(!miss.load("/tmp/fdesigner_theme_no_such.conf"),
+    check(!miss.load("/tmp/lightgui_theme_no_such.conf"),
           "load-missing-fails");
     check(miss.name == "Light", "load-missing-keeps-defaults");
     // Garbage in the file does not break loading; bad colours ignored.
     {
-        FILE* f = std::fopen("/tmp/fdesigner_theme_garbage.conf", "w");
+        FILE* f = std::fopen("/tmp/lightgui_theme_garbage.conf", "w");
         std::fprintf(f, "# comment\nnot-a-kv-line\ntheme=Dark\nkeyword=red\n"
                         "background=#1e1e1e\n");
         std::fclose(f);
     }
     CodeTheme garb;
-    check(garb.load("/tmp/fdesigner_theme_garbage.conf"),
+    check(garb.load("/tmp/lightgui_theme_garbage.conf"),
           "load-garbage-file");
     check(garb.name == "Dark" && garb.keyword == dark.keyword &&
               garb.background == "#1e1e1e",
@@ -143,7 +143,7 @@ int main(int argc, char** argv) {
     CodeTheme dp = CodeTheme::builtin("Monokai");
     theme_set_current(dp);
     check(file_contains(
-              "/tmp/fdesigner_theme_home/.config/fdesigner/theme.conf",
+              "/tmp/lightgui_theme_home/.config/lightgui/theme.conf",
               "theme=Monokai"),
           "default-path-persists");
     CodeTheme cur = theme_current();
@@ -267,7 +267,7 @@ int main(int argc, char** argv) {
     gtk_widget_show_all(win);
     while (gtk_events_pending()) gtk_main_iteration();
     codeview_set_text(cv, join_lines(flines),
-                      "/tmp/fdesigner_codeview_test.cpp");
+                      "/tmp/lightgui_codeview_test.cpp");
     while (gtk_events_pending()) gtk_main_iteration();
     check(codeview_line_count(cv) == 17, "widget-line-count");
     check(codeview_regions(cv).size() == 6, "widget-regions");
@@ -318,22 +318,22 @@ int main(int argc, char** argv) {
     // 9. Gutter -> debugger backend toggle (HOME redirected: the bps
     // file lands in the scratch dir, never the real config).
     const std::string bpfile =
-        "/tmp/fdesigner_theme_home/.config/fdesigner/debugger_bps.conf";
+        "/tmp/lightgui_theme_home/.config/lightgui/debugger_bps.conf";
     ::remove(bpfile.c_str());
-    check(debugger_toggle_breakpoint("/tmp/fdesigner_codeview_test.cpp",
+    check(debugger_toggle_breakpoint("/tmp/lightgui_codeview_test.cpp",
                                      42),
           "dbg-toggle-sets");
-    check(debugger_has_breakpoint("/tmp/fdesigner_codeview_test.cpp", 42),
+    check(debugger_has_breakpoint("/tmp/lightgui_codeview_test.cpp", 42),
           "dbg-has-after-set");
-    check(file_contains(bpfile, "/tmp/fdesigner_codeview_test.cpp:42"),
+    check(file_contains(bpfile, "/tmp/lightgui_codeview_test.cpp:42"),
           "dbg-toggle-persists");
-    check(!debugger_toggle_breakpoint("/tmp/fdesigner_codeview_test.cpp",
+    check(!debugger_toggle_breakpoint("/tmp/lightgui_codeview_test.cpp",
                                       42),
           "dbg-toggle-clears");
-    check(!debugger_has_breakpoint("/tmp/fdesigner_codeview_test.cpp",
+    check(!debugger_has_breakpoint("/tmp/lightgui_codeview_test.cpp",
                                    42),
           "dbg-has-after-clear");
-    check(!file_contains(bpfile, "/tmp/fdesigner_codeview_test.cpp:42"),
+    check(!file_contains(bpfile, "/tmp/lightgui_codeview_test.cpp:42"),
           "dbg-clear-persists");
 
     std::printf("THEME TESTS: %d pass, %d fail\n", g_pass, g_fail);

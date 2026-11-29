@@ -1,6 +1,6 @@
-// FDesigner code-window test target: known locals in two scopes.
+// LightGUI code-window test target: known locals in two scopes.
 // Compile with: gcc -g -O0 -o prog prog.c   (from the work dir, so the
-// DWARF paths match the FDESIGNER_DEBUG_BREAK locations used by
+// DWARF paths match the LIGHTGUI_DEBUG_BREAK locations used by
 // tests/code_window_tests.sh). Line numbers are load-bearing:
 //   main:   a=42 at line 14, msg="hello" at line 15
 //   helper: x=42, y=3.5, z=44 at line 11 (return)

@@ -1,9 +1,9 @@
-// FDesigner CMake handling — no GTK dependency.
+// LightGUI CMake handling — no GTK dependency.
 // Emits CMakeLists.txt text for generated projects, builds any directory
 // containing one (configure + build), and persists the CMake settings
 // (generator / build type / build directory) in
-// ~/.config/fdesigner/cmake.conf, following the debugger.conf pattern
-// (key=value; FDESIGNER_CMAKE_CONF overrides the path, used by tests).
+// ~/.config/lightgui/cmake.conf, following the debugger.conf pattern
+// (key=value; LIGHTGUI_CMAKE_CONF overrides the path, used by tests).
 #pragma once
 
 #include <string>
@@ -15,7 +15,7 @@ struct CMakeSettings {
     std::string build_type = "Release";
     std::string build_dir = "build";   // relative to the project directory
 
-    static std::string default_path();  // ~/.config/fdesigner/cmake.conf
+    static std::string default_path();  // ~/.config/lightgui/cmake.conf
     bool save(const std::string& path = "") const;
     bool load(const std::string& path = "");
 };

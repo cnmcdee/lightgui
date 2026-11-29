@@ -1,5 +1,5 @@
-// FDesigner property tables — the GTK counterpart of the original's
-// per-widget parameter mapping (the Entry_001..019 tables in fdesigner7.py).
+// LightGUI property tables — the GTK counterpart of the original's
+// per-widget parameter mapping (the Entry_001..019 tables in lightgui7.py).
 // Each palette type lists the properties the designer can edit; values are
 // stored in Widget.props as canonical strings and applied live with
 // g_object_set (or, for the two pseudo-properties background/foreground,

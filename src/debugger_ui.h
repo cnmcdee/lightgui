@@ -1,4 +1,4 @@
-// FDesigner stepping debugger — GTK window (separate from the main window).
+// LightGUI stepping debugger — GTK window (separate from the main window).
 // Open with debugger_window_open(parent). The window owns a GdbSession and
 // polls it on a GTK timeout; all gdb traffic stays in the backend.
 #pragma once

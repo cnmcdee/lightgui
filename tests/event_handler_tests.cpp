@@ -69,7 +69,7 @@ static std::string first_item_id(const Widget& w, const EventDef& d) {
 }
 
 int main(int argc, char** argv) {
-    std::string out = argc > 1 ? argv[1] : "/tmp/fdesigner_events_gen";
+    std::string out = argc > 1 ? argv[1] : "/tmp/lightgui_events_gen";
     Project p;
     p.title = "Event Test";
     p.class_name = "MyWindow";

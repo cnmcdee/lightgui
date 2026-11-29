@@ -1,10 +1,10 @@
 #!/bin/sh
-# FDesigner color themes + code-view gutter/folding tests.
+# LightGUI color themes + code-view gutter/folding tests.
 #   tests/theme_tests.sh
 # Builds + runs the theme harness (tests/theme_tests.cpp, needs Xvfb),
-# runs the fdesigner self-test (which has its own theme/folding block),
+# runs the lightgui self-test (which has its own theme/folding block),
 # and smoke tests the real Code View window and Color Theme dialog
-# (FDESIGNER_OPEN_CODEVIEW / FDESIGNER_OPEN_THEME) with xdotool if
+# (LIGHTGUI_OPEN_CODEVIEW / LIGHTGUI_OPEN_THEME) with xdotool if
 # available. Prints a PASS/FAIL summary; exits non-zero on any failure.
 # Run from the repo root.
 set -u
@@ -25,21 +25,21 @@ if grep -q "warning" /tmp/theme_tests_build.log; then
     FAIL=1
 fi
 say "== theme harness (under Xvfb) =="
-rm -rf /tmp/fdesigner_theme_home
+rm -rf /tmp/lightgui_theme_home
 xvfb-run -a /tmp/theme_tests || FAIL=1
 
-say "== building fdesigner =="
+say "== building lightgui =="
 make >/tmp/theme_make.log 2>&1 || {
-    say "FAIL fdesigner build"; cat /tmp/theme_make.log; FAIL=1
+    say "FAIL lightgui build"; cat /tmp/theme_make.log; FAIL=1
 }
 if grep -q "warning" /tmp/theme_make.log; then
-    say "FAIL fdesigner build has warnings"
+    say "FAIL lightgui build has warnings"
     grep "warning" /tmp/theme_make.log
     FAIL=1
 fi
 if [ "$FAIL" = "0" ]; then
-    say "== fdesigner self-test (includes theme/folding block) =="
-    FDESIGNER_SELFTEST=1 xvfb-run -a ./fdesigner || FAIL=1
+    say "== lightgui self-test (includes theme/folding block) =="
+    LIGHTGUI_SELFTEST=1 xvfb-run -a ./lightgui || FAIL=1
 fi
 
 say "== View menu wiring =="
@@ -55,12 +55,12 @@ if ! command -v xdotool >/dev/null 2>&1; then
 else
     say "== Code View window smoke test =="
     xvfb-run -a sh -c '
-        FDESIGNER_OPEN_CODEVIEW=1 ./fdesigner >/tmp/theme_codeview.log 2>&1 &
+        LIGHTGUI_OPEN_CODEVIEW=1 ./lightgui >/tmp/theme_codeview.log 2>&1 &
         APP=$!
         FOUND=""
         i=0
         while [ $i -lt 50 ]; do
-            FOUND=$(xdotool search --name "FDesigner — Code" 2>/dev/null | head -1)
+            FOUND=$(xdotool search --name "LightGUI — Code" 2>/dev/null | head -1)
             [ -n "$FOUND" ] && break
             sleep 0.2; i=$((i+1))
         done
@@ -71,7 +71,7 @@ else
     ' || FAIL=1
     say "== Color Theme dialog smoke test =="
     xvfb-run -a sh -c '
-        FDESIGNER_OPEN_THEME=1 ./fdesigner >/tmp/theme_dlg.log 2>&1 &
+        LIGHTGUI_OPEN_THEME=1 ./lightgui >/tmp/theme_dlg.log 2>&1 &
         APP=$!
         FOUND=""
         i=0

@@ -1,8 +1,8 @@
-// FDesigner project files (.fdj) — JSON save/load, replacing the Python
+// LightGUI project files (.fdj) — JSON save/load, replacing the Python
 // original's pickle files. Hand-rolled JSON (the model is small; no new
 // dependencies). Format version 1:
 //
-//   { "format": "fdesigner", "version": 1,
+//   { "format": "lightgui", "version": 1,
 //     "window": { "title", "class_name", "width", "height", "background" },
 //     "widgets": [ { "name", "type", "x", "y", "width", "height",
 //                    "props": { name: value, ... } } ] }

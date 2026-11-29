@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Generate one 16x16 PNG icon per FDesigner palette widget (icons/<Key>.png).
+"""Generate one 16x16 PNG icon per LightGUI palette widget (icons/<Key>.png).
 
 Purpose-drawn glyphs (PIL ImageDraw), NOT downscaled screenshots: at 16x16
 a screenshot is mush, a 2-3 element glyph stays readable.
 
-Style matches the CWidgets icons (tools/gen_icons.py in the CWidgets repo):
+Style matches the LightGUI icons (tools/gen_icons.py in the LightGUI repo):
 dark ink + mid grey + light fill, one accent colour per palette section.
 The glyphs are drawn on white and the white is then turned transparent, so
 each icon sits directly on the GTK button face with no white box around it.
 
-Glyph functions below are copied verbatim from the CWidgets icon generator
+Glyph functions below are copied verbatim from the LightGUI icon generator
 (same style, same constants) except g_stockchart / g_scrollbox / g_listview,
-which are new here because FDesigner has no CWidgets twin for them.
+which are new here because LightGUI has no LightGUI twin for them.
 
 Usage: python3 tools/gen_palette_icons.py   (run from the repo root)
 """
@@ -27,7 +27,7 @@ WHITE = (255, 255, 255)
 GREEN = (22, 163, 74)
 RED = (220, 38, 38)
 
-# Accent colour per palette section (same palette as CWidgets sections).
+# Accent colour per palette section (same palette as LightGUI sections).
 BLUE = (37, 99, 235)      # Widgets
 LAZ_GREEN = (22, 163, 74)  # Lazarus - Basic
 CYAN = (8, 145, 178)       # Containers

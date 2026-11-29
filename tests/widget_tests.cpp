@@ -51,7 +51,7 @@ static std::string read_file(const std::string& path) {
 }
 
 int main(int argc, char** argv) {
-    std::string out = argc > 1 ? argv[1] : "/tmp/fdesigner_widgets_gen";
+    std::string out = argc > 1 ? argv[1] : "/tmp/lightgui_widgets_gen";
     Project p;
     p.title = "Widget Test";
     p.class_name = "MyWindow";
@@ -100,12 +100,12 @@ int main(int argc, char** argv) {
     // Save/load round-trip (.fdj) for every new widget type.
     {
         std::string err;
-        if (!save_project_file("/tmp/fdesigner_widgets.fdj", p, err)) {
+        if (!save_project_file("/tmp/lightgui_widgets.fdj", p, err)) {
             std::printf("FAIL save %s\n", err.c_str());
             ++fail;
         } else {
             Project q;
-            if (!load_project_file("/tmp/fdesigner_widgets.fdj", q, err)) {
+            if (!load_project_file("/tmp/lightgui_widgets.fdj", q, err)) {
                 std::printf("FAIL load %s\n", err.c_str());
                 ++fail;
             } else if (q.widgets.size() != p.widgets.size()) {

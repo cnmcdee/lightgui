@@ -1,4 +1,4 @@
-// FDesigner code-view color themes — implementation. See theme.h.
+// LightGUI code-view color themes — implementation. See theme.h.
 #include "theme.h"
 
 #include <sys/stat.h>
@@ -132,9 +132,9 @@ bool CodeTheme::is_builtin(const std::string& name) {
 }
 
 std::string CodeTheme::default_path() {
-    const char* e = std::getenv("FDESIGNER_THEME_CONF");
+    const char* e = std::getenv("LIGHTGUI_THEME_CONF");
     if (e && *e) return e;
-    return home_dir() + "/.config/fdesigner/theme.conf";
+    return home_dir() + "/.config/lightgui/theme.conf";
 }
 
 bool CodeTheme::save(const std::string& path) const {
@@ -370,7 +370,7 @@ void theme_apply_to_view(GtkWidget* view, const CodeTheme& theme) {
     GError* error = nullptr;
     gtk_css_provider_load_from_data(provider, theme.css().c_str(), -1, &error);
     if (error) {
-        std::fprintf(stderr, "fdesigner: theme CSS failed: %s\n",
+        std::fprintf(stderr, "lightgui: theme CSS failed: %s\n",
                      error->message);
         g_error_free(error);
     }
@@ -483,7 +483,7 @@ bool theme_picker_open(GtkWidget* parent,
     }
     GtkWidget* note = gtk_label_new(
         "Pick a built-in theme, then tweak any colour.\n"
-        "Apply saves to ~/.config/fdesigner/theme.conf.");
+        "Apply saves to ~/.config/lightgui/theme.conf.");
     gtk_label_set_line_wrap(GTK_LABEL(note), TRUE);
     gtk_widget_set_halign(note, GTK_ALIGN_START);
     gtk_grid_attach(GTK_GRID(grid), note, 0, row, 2, 1);

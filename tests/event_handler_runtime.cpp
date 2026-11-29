@@ -4,7 +4,7 @@
 // Xvfb with stderr redirected to argv[1]; the harness reads that file
 // back and prints a per-widget pass/fail table to stdout.
 // Usage: event_handler_runtime <event-log-path>
-// (Compile with -DFDESIGNER_EVENT_TRACE and -I <generated dir>, linking
+// (Compile with -DLIGHTGUI_EVENT_TRACE and -I <generated dir>, linking
 // the generated widget .cpp files except main.cpp.)
 #include <gtk/gtk.h>
 

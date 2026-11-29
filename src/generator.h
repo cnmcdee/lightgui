@@ -1,4 +1,4 @@
-// FDesigner code generator.
+// LightGUI code generator.
 // Turns the designed window (Project + widgets) into a compilable C++/GTK
 // project. The output is ALL CODE — no .ui file — and every widget is a
 // STANDALONE CLASS in its own .h/.cpp pair, mirroring the Python

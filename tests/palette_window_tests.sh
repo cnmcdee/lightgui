@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Palette-window tests: the widget palette is its own top-level window
-# ("FDesigner — Widgets"), tight 2-column Lazarus-style grid, opens with
+# ("LightGUI — Widgets"), tight 2-column Lazarus-style grid, opens with
 # the designer, closes (hide, app survives) and reopens from View menu.
 # Uses a tiny Xlib helper to send a real WM_DELETE_WINDOW (xdotool
 # windowclose destroys the X window outright under bare Xvfb, which is
@@ -18,7 +18,7 @@ if [ -z "${DISPLAY:-}" ]; then
     exit $?
 fi
 
-echo "== building fdesigner =="
+echo "== building lightgui =="
 if make > /tmp/palette_make.log 2>&1; then ok make; else
     bad make; cat /tmp/palette_make.log; exit 1
 fi
@@ -69,7 +69,7 @@ if gcc -O2 -Wall -Wextra -o /tmp/palette_wmclose /tmp/palette_wmclose.c -lX11 \
 else bad wmclose-helper-build; cat /tmp/palette_wmclose_build.log; exit 1; fi
 
 echo "== launching designer under Xvfb ($DISPLAY) =="
-./fdesigner > /tmp/palette_app.log 2>&1 &
+./lightgui > /tmp/palette_app.log 2>&1 &
 APP_PID=$!
 trap 'kill $APP_PID 2>/dev/null || true' EXIT
 sleep 3
@@ -78,8 +78,8 @@ if ! kill -0 $APP_PID 2>/dev/null; then
 fi
 ok app-start
 
-MAIN=$(xdotool search --name "FDesigner — C\+\+/GTK" | head -1)
-PAL=$(xdotool search --name "FDesigner — Widgets" | head -1)
+MAIN=$(xdotool search --name "LightGUI — C\+\+/GTK" | head -1)
+PAL=$(xdotool search --name "LightGUI — Widgets" | head -1)
 [ -n "$MAIN" ] && ok main-window || bad main-window
 [ -n "$PAL" ] && ok palette-window || bad palette-window
 if [ -n "$MAIN" ] && [ -n "$PAL" ] && [ "$MAIN" != "$PAL" ]; then
@@ -132,17 +132,17 @@ fi
 if [ -n "$PAL" ]; then
     /tmp/palette_wmclose "$PAL" close > /tmp/palette_close.log 2>&1
     sleep 1
-    if [ -z "$(xdotool search --onlyvisible --name "FDesigner — Widgets")" ]; then
+    if [ -z "$(xdotool search --onlyvisible --name "LightGUI — Widgets")" ]; then
         ok palette-hides-on-close
     else bad palette-hides-on-close; fi
     if kill -0 $APP_PID 2>/dev/null && \
-       [ -n "$(xdotool search --onlyvisible --name "FDesigner — C\+\+/GTK")" ]; then
+       [ -n "$(xdotool search --onlyvisible --name "LightGUI — C\+\+/GTK")" ]; then
         ok app-alive-after-close
     else bad app-alive-after-close; fi
     # Reopen from View -> Widget Palette (menu coords from main geometry).
     xdotool mousemove $((MX + 110)) $((MY + 12)) click 1; sleep 0.8
     xdotool mousemove $((MX + 141)) $((MY + 89)) click 1; sleep 1
-    if [ -n "$(xdotool search --onlyvisible --name "FDesigner — Widgets")" ]; then
+    if [ -n "$(xdotool search --onlyvisible --name "LightGUI — Widgets")" ]; then
         ok palette-reopens-from-view-menu
     else bad palette-reopens-from-view-menu; fi
     # Clicking the canvas still works after palette + design interplay.

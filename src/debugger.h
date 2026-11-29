@@ -1,4 +1,4 @@
-// FDesigner stepping debugger — GDB/MI backend (no GTK dependency).
+// LightGUI stepping debugger — GDB/MI backend (no GTK dependency).
 // Drives a real gdb process over the machine interface (gdb -i=mi2):
 // launch target, breakpoints, step over/into/out, continue, kill, restart,
 // locals / watches / stack frames, target stdout/stderr capture.
@@ -20,10 +20,10 @@
 // pointer. A conditional breakpoint's `times` counts stops only — reaches
 // where the condition is false are not hits at all.
 //
-// Settings live in ~/.config/fdesigner/debugger.conf (key=value, see
-// DebuggerSettings::save/load). FDESIGNER_DEBUGGER_CONF overrides the
+// Settings live in ~/.config/lightgui/debugger.conf (key=value, see
+// DebuggerSettings::save/load). LIGHTGUI_DEBUGGER_CONF overrides the
 // path (used by tests). Breakpoints are persisted per session in
-// ~/.config/fdesigner/debugger_bps.conf, one per line:
+// ~/.config/lightgui/debugger_bps.conf, one per line:
 //   location|enabled|kind|condition|ignore|log_message|group
 // (\, | and newline inside fields are backslash-escaped.) Old two-field
 // lines (location|enabled) still load as plain breakpoints.
@@ -43,7 +43,7 @@ struct DebuggerSettings {
     int stop_timeout_ms = 10000;  // how long to wait for a stop event
     int cmd_timeout_ms = 5000;    // how long to wait for a ^done/^error
 
-    static std::string default_path();  // ~/.config/fdesigner/debugger.conf
+    static std::string default_path();  // ~/.config/lightgui/debugger.conf
     bool save(const std::string& path = "") const;
     bool load(const std::string& path = "");
 };

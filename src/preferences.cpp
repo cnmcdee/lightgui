@@ -1,4 +1,4 @@
-// FDesigner global font settings — implementation. See preferences.h.
+// LightGUI global font settings — implementation. See preferences.h.
 #include "preferences.h"
 
 #include <sys/stat.h>
@@ -50,7 +50,7 @@ void load_css(GtkCssProvider* provider, const std::string& css) {
     GError* error = nullptr;
     gtk_css_provider_load_from_data(provider, css.c_str(), -1, &error);
     if (error) {
-        std::fprintf(stderr, "fdesigner: font CSS failed: %s\n",
+        std::fprintf(stderr, "lightgui: font CSS failed: %s\n",
                      error->message);
         g_error_free(error);
     }
@@ -62,9 +62,9 @@ bool g_current_loaded = false;
 }  // namespace
 
 std::string FontSettings::default_path() {
-    const char* e = std::getenv("FDESIGNER_SETTINGS_CONF");
+    const char* e = std::getenv("LIGHTGUI_SETTINGS_CONF");
     if (e && *e) return e;
-    return home_dir() + "/.config/fdesigner/settings.conf";
+    return home_dir() + "/.config/lightgui/settings.conf";
 }
 
 std::string FontSettings::sanitized(const std::string& desc,
@@ -128,7 +128,7 @@ bool FontSettings::save(const std::string& path) const {
     ensure_parent_dir(p);
     std::ofstream f(p);
     if (!f) return false;
-    f << "# FDesigner settings\n";
+    f << "# LightGUI settings\n";
     f << "font=" << sanitized(font, "Sans 10") << "\n";
     f << "code_font=" << sanitized(code_font, "Monospace 11") << "\n";
     return (bool)f;

@@ -1,4 +1,4 @@
-fdesigner
+lightgui
 *.o
 tests/gen_matrix
 tests/debugger/work/

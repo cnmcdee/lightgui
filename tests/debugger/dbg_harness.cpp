@@ -1,4 +1,4 @@
-// Headless driver for the FDesigner debugger backend (GdbSession).
+// Headless driver for the LightGUI debugger backend (GdbSession).
 // Usage: dbg_harness console <dir>   — console C++ tests
 //        dbg_harness gtk <dir>       — GTK app tests (run under xvfb-run)
 // Each test prints PASS/FAIL with its name; exit code is non-zero if any

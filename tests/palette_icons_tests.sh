@@ -23,7 +23,7 @@ if python3 tools/verify_palette_icons.py > /tmp/icons_verify.log 2>&1; then
     ok icons-verify; cat /tmp/icons_verify.log
 else bad icons-verify; cat /tmp/icons_verify.log; fi
 
-echo "== building fdesigner =="
+echo "== building lightgui =="
 if make clean > /tmp/icons_make.log 2>&1 && make >> /tmp/icons_make.log 2>&1; then
     ok make
     if grep -qi "warning" /tmp/icons_make.log; then
@@ -32,13 +32,13 @@ if make clean > /tmp/icons_make.log 2>&1 && make >> /tmp/icons_make.log 2>&1; th
 else bad make; cat /tmp/icons_make.log; exit 1; fi
 
 echo "== self-test (36/36 icons + no-scroll checks are inside) =="
-if FDESIGNER_SELFTEST=1 ./fdesigner > /tmp/icons_selftest.log 2>&1; then
+if LIGHTGUI_SELFTEST=1 ./lightgui > /tmp/icons_selftest.log 2>&1; then
     grep -q "SELFTEST PASS" /tmp/icons_selftest.log && ok selftest || \
         { bad selftest; tail -3 /tmp/icons_selftest.log; }
 else bad selftest; tail -3 /tmp/icons_selftest.log; fi
 
 echo "== launching designer under Xvfb ($DISPLAY) =="
-./fdesigner > /tmp/icons_app.log 2>&1 &
+./lightgui > /tmp/icons_app.log 2>&1 &
 APP_PID=$!
 trap 'kill $APP_PID 2>/dev/null || true' EXIT
 sleep 3
@@ -47,9 +47,9 @@ if ! kill -0 $APP_PID 2>/dev/null; then
 fi
 ok app-start
 
-MAIN=$(xdotool search --name "FDesigner — C\+\+/GTK" | head -1)
-PAL=$(xdotool search --name "FDesigner — Widgets" | head -1)
-CODE=$(xdotool search --name "FDesigner — Code" | head -1)
+MAIN=$(xdotool search --name "LightGUI — C\+\+/GTK" | head -1)
+PAL=$(xdotool search --name "LightGUI — Widgets" | head -1)
+CODE=$(xdotool search --name "LightGUI — Code" | head -1)
 [ -n "$PAL" ] && ok palette-window || bad palette-window
 
 # Palette still exactly 250x780.

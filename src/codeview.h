@@ -1,4 +1,4 @@
-// FDesigner code view — GtkTextView showing generated code, with a
+// LightGUI code view — GtkTextView showing generated code, with a
 // gutter (line numbers, red-dot breakpoints, fold toggles) and syntax
 // highlighting from a CodeTheme (src/theme.h).
 //

@@ -33,7 +33,7 @@ int main(int argc, char** argv) {
     FontSettings fs;
     fs.font = "DejaVu Sans 14";
     fs.code_font = "DejaVu Sans Mono 13";
-    const char* path = "/tmp/fdesigner_font_harness.conf";
+    const char* path = "/tmp/lightgui_font_harness.conf";
     check(fs.save(path), "save-roundtrip");
     FontSettings fs2;
     check(fs2.load(path), "load-roundtrip");
@@ -43,18 +43,18 @@ int main(int argc, char** argv) {
 
     // 3. Missing file: load fails, defaults kept.
     FontSettings fs3;
-    check(!fs3.load("/tmp/fdesigner_font_no_such_file.conf"),
+    check(!fs3.load("/tmp/lightgui_font_no_such_file.conf"),
           "load-missing-fails");
     check(fs3.font == "Sans 10", "load-missing-keeps-defaults");
 
     // 4. Garbage in the file does not break loading.
     {
-        FILE* f = std::fopen("/tmp/fdesigner_font_garbage.conf", "w");
+        FILE* f = std::fopen("/tmp/lightgui_font_garbage.conf", "w");
         std::fprintf(f, "# comment\nnot-a-kv-line\nfont=\ncode_font=\n");
         std::fclose(f);
     }
     FontSettings fs4;
-    check(fs4.load("/tmp/fdesigner_font_garbage.conf"),
+    check(fs4.load("/tmp/lightgui_font_garbage.conf"),
           "load-garbage-file");
     check(fs4.font == "Sans 10" && fs4.code_font == "Monospace 11",
           "garbage-falls-back-to-defaults");
@@ -74,11 +74,11 @@ int main(int argc, char** argv) {
           "sanitize-keeps-family");
 
     // 6. Env override for the default path (mirrors debugger.conf).
-    ::setenv("FDESIGNER_SETTINGS_CONF", "/tmp/fdesigner_font_env.conf", 1);
+    ::setenv("LIGHTGUI_SETTINGS_CONF", "/tmp/lightgui_font_env.conf", 1);
     check(FontSettings::default_path() ==
-              "/tmp/fdesigner_font_env.conf",
+              "/tmp/lightgui_font_env.conf",
           "env-override-path");
-    ::unsetenv("FDESIGNER_SETTINGS_CONF");
+    ::unsetenv("LIGHTGUI_SETTINGS_CONF");
 
     // 7. CSS generation.
     check(fs.ui_css().find("DejaVu Sans") != std::string::npos &&

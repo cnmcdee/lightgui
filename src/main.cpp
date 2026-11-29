@@ -1,4 +1,4 @@
-// FDesigner (C++/GTK) — Phase 2: property editor + bulk parameter ops.
+// LightGUI (C++/GTK) — Phase 2: property editor + bulk parameter ops.
 // Main window loads from the Glade file ui/designer.ui via GtkBuilder.
 //
 // Phase 1: palette places real GTK widgets on a GtkFixed canvas; click to
@@ -9,7 +9,7 @@
 // operations: set a parameter on all / selected / filtered widgets, and
 // clear a parameter everywhere.
 //
-// Headless check: FDESIGNER_SELFTEST=1 exercises both phases through the
+// Headless check: LIGHTGUI_SELFTEST=1 exercises both phases through the
 // same functions the UI calls, prints SELFTEST PASS/FAIL.
 
 #include <gtk/gtk.h>
@@ -2461,7 +2461,7 @@ static void palette_attach_icons(GtkBuilder* builder) {
 }
 
 // ------------------------------------------------------- palette window
-// The widget palette lives in its own top-level window ("FDesigner —
+// The widget palette lives in its own top-level window ("LightGUI —
 // Widgets"), opened together with the designer. It is a plain top-level
 // window, never transient/modal, so design, palette and code windows
 // coexist. Closing it only hides it; View -> Widget Palette brings it
@@ -2537,7 +2537,7 @@ static GtkWidget* g_codeview = nullptr;
 static void refresh_code_view() {
     if (!g_codeview) return;
     Project p = snapshot_project();
-    GenResult r = generate_project(p, p.widgets, "/tmp/fdesigner_codeview");
+    GenResult r = generate_project(p, p.widgets, "/tmp/lightgui_codeview");
     std::string path, text;
     if (r.ok) {
         for (const auto& f : r.files)
@@ -2562,7 +2562,7 @@ static void refresh_code_view() {
         }
     }
     if (path.empty()) {
-        path = "/tmp/fdesigner_codeview/MyWindow.cpp";
+        path = "/tmp/lightgui_codeview/MyWindow.cpp";
         text = "// Generate a design first: File -> Generate C++/GTK...\n";
     }
     codeview_set_text(g_codeview, text, path);
@@ -2600,12 +2600,12 @@ static const char* cw_state_name(DbgState st) {
     return "Idle";
 }
 
-// Test hook: FDESIGNER_CODEWIN_DUMP=<path> writes a snapshot of the
+// Test hook: LIGHTGUI_CODEWIN_DUMP=<path> writes a snapshot of the
 // code window's debug state (state, scope, file, paused line, locals)
 // every time the sync applies a change. Used by
 // tests/code_window_tests.sh to assert on the live app.
 static void codewin_dump_snapshot(DbgState st) {
-    const char* path = std::getenv("FDESIGNER_CODEWIN_DUMP");
+    const char* path = std::getenv("LIGHTGUI_CODEWIN_DUMP");
     if (!path || !*path || !g_codeview) return;
     std::string out = "state=";
     out += cw_state_name(st);
@@ -2717,7 +2717,7 @@ static void open_code_view() {
     if (!g_codeview_window) {
         g_codeview_window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
         gtk_window_set_title(GTK_WINDOW(g_codeview_window),
-                             "FDesigner \u2014 Code");
+                             "LightGUI \u2014 Code");
         gtk_window_set_default_size(GTK_WINDOW(g_codeview_window), 1000,
                                     700);
         // Deliberately NOT transient for the designer: this is its own
@@ -2846,7 +2846,7 @@ static void on_generate(GtkMenuItem*, gpointer) {
 // ------------------------------------------------------- CMake
 // (cmake_build.h) Builds a project directory with CMake instead of the
 // plain g++ / make command. Settings (generator, build type, build
-// directory) live in ~/.config/fdesigner/cmake.conf.
+// directory) live in ~/.config/lightgui/cmake.conf.
 
 static void show_build_result(const std::string& title,
                               const CMakeBuildResult& r) {
@@ -2942,7 +2942,7 @@ static void on_cmake_open(GtkMenuItem*, gpointer) {
 }
 
 // File -> CMake Settings… : generator / build type / build directory /
-// cmake command, persisted to ~/.config/fdesigner/cmake.conf.
+// cmake command, persisted to ~/.config/lightgui/cmake.conf.
 static void on_cmake_settings(GtkMenuItem*, gpointer) {
     CMakeSettings s;
     s.load();
@@ -2998,7 +2998,7 @@ static void update_title() {
                    : g_current_file.substr(slash + 1);
     }
     gtk_window_set_title(GTK_WINDOW(g_window),
-                         ("FDesigner — C++/GTK — " + name).c_str());
+                         ("LightGUI — C++/GTK — " + name).c_str());
 }
 
 static bool save_to(const std::string& path) {
@@ -3021,7 +3021,7 @@ static GtkWidget* make_fdj_filter_dialog(const char* title,
         action == GTK_FILE_CHOOSER_ACTION_SAVE ? "_Save" : "_Open",
         GTK_RESPONSE_ACCEPT, nullptr);
     GtkFileFilter* filter = gtk_file_filter_new();
-    gtk_file_filter_set_name(filter, "FDesigner projects (*.fdj)");
+    gtk_file_filter_set_name(filter, "LightGUI projects (*.fdj)");
     gtk_file_filter_add_pattern(filter, "*.fdj");
     gtk_file_chooser_add_filter(GTK_FILE_CHOOSER(dlg), filter);
     return dlg;
@@ -3156,14 +3156,14 @@ static gboolean selftest_step(gpointer) {
         check(combo && scale && text);
         Project snap = snapshot_project();
         GenResult gr = generate_project(snap, snap.widgets,
-                                        "/tmp/fdesigner_gen_test");
+                                        "/tmp/lightgui_gen_test");
         check(gr.ok && gr.files.size() == 5 + 2 * snap.widgets.size());
-        check(!g_file_test("/tmp/fdesigner_gen_test/mywindow.ui",
+        check(!g_file_test("/tmp/lightgui_gen_test/mywindow.ui",
                            G_FILE_TEST_EXISTS));  // all code, no .ui
         // ---- CMake (cmake_build.h) ----
         // The generator also emits a CMakeLists.txt for the project.
         gchar* cmake_text = nullptr;
-        check(g_file_get_contents("/tmp/fdesigner_gen_test/CMakeLists.txt",
+        check(g_file_get_contents("/tmp/lightgui_gen_test/CMakeLists.txt",
                                   &cmake_text, nullptr, nullptr) &&
               cmake_text != nullptr);
         if (cmake_text) {
@@ -3182,7 +3182,7 @@ static gboolean selftest_step(gpointer) {
             g_free(cmake_text);
         }
         gchar* code_text = nullptr;
-        check(g_file_get_contents("/tmp/fdesigner_gen_test/MyWindow.cpp",
+        check(g_file_get_contents("/tmp/lightgui_gen_test/MyWindow.cpp",
                                   &code_text, nullptr, nullptr) &&
               code_text != nullptr);
         if (code_text) {
@@ -3194,7 +3194,7 @@ static gboolean selftest_step(gpointer) {
             g_free(code_text);
         }
         gchar* btn_text = nullptr;
-        check(g_file_get_contents("/tmp/fdesigner_gen_test/Button_001.cpp",
+        check(g_file_get_contents("/tmp/lightgui_gen_test/Button_001.cpp",
                                   &btn_text, nullptr, nullptr) &&
               btn_text != nullptr);
         if (btn_text) {
@@ -3207,7 +3207,7 @@ static gboolean selftest_step(gpointer) {
             check(code.find("util_error_print") != std::string::npos);
             g_free(btn_text);
         }
-        std::printf("GENERATED /tmp/fdesigner_gen_test\n");
+        std::printf("GENERATED /tmp/lightgui_gen_test\n");
     }
 
     // Phase 4: save -> clear -> load round-trip, counter continuation,
@@ -3215,11 +3215,11 @@ static gboolean selftest_step(gpointer) {
     {
         Project snap = snapshot_project();
         std::string err;
-        check(save_project_file("/tmp/fdesigner_test.fdj", snap, err));
+        check(save_project_file("/tmp/lightgui_test.fdj", snap, err));
         clear_canvas();
         check(g_items.empty());
         Project loaded;
-        check(load_project_file("/tmp/fdesigner_test.fdj", loaded, err));
+        check(load_project_file("/tmp/lightgui_test.fdj", loaded, err));
         load_into_canvas(loaded);
         check(g_items.size() == 6);
         Item* b = nullptr;
@@ -3236,10 +3236,10 @@ static gboolean selftest_step(gpointer) {
         check(b2 && b2->model.name == "Button_002");
         delete_item(b2);
         check(g_items.size() == 6);
-        check(g_file_set_contents("/tmp/fdesigner_bad.fdj",
+        check(g_file_set_contents("/tmp/lightgui_bad.fdj",
                                   "this is not json", -1, nullptr));
         Project junk;
-        check(!load_project_file("/tmp/fdesigner_bad.fdj", junk, err));
+        check(!load_project_file("/tmp/lightgui_bad.fdj", junk, err));
     }
 
     // Phase 5: Toplevel + Spreadsheet widgets, colour palette, menu bar.
@@ -3290,10 +3290,10 @@ static gboolean selftest_step(gpointer) {
         g_project.menubar = "File: New | Open | - | Quit\nHelp: About";
         Project snap = snapshot_project();
         GenResult gr = generate_project(snap, snap.widgets,
-                                        "/tmp/fdesigner_gen_test5");
+                                        "/tmp/lightgui_gen_test5");
         check(gr.ok);
         gchar* code_text = nullptr;
-        check(g_file_get_contents("/tmp/fdesigner_gen_test5/MyWindow.cpp",
+        check(g_file_get_contents("/tmp/lightgui_gen_test5/MyWindow.cpp",
                                   &code_text, nullptr, nullptr) &&
               code_text != nullptr);
         if (code_text) {
@@ -3306,7 +3306,7 @@ static gboolean selftest_step(gpointer) {
         }
         gchar* top_text = nullptr;
         check(g_file_get_contents(
-                  "/tmp/fdesigner_gen_test5/Toplevel_001.cpp", &top_text,
+                  "/tmp/lightgui_gen_test5/Toplevel_001.cpp", &top_text,
                   nullptr, nullptr) &&
               top_text != nullptr);
         if (top_text) {
@@ -3316,7 +3316,7 @@ static gboolean selftest_step(gpointer) {
         }
         gchar* ss_text = nullptr;
         check(g_file_get_contents(
-                  "/tmp/fdesigner_gen_test5/Spreadsheet_001.cpp", &ss_text,
+                  "/tmp/lightgui_gen_test5/Spreadsheet_001.cpp", &ss_text,
                   nullptr, nullptr) &&
               ss_text != nullptr);
         if (ss_text) {
@@ -3324,13 +3324,13 @@ static gboolean selftest_step(gpointer) {
                   std::string::npos);
             g_free(ss_text);
         }
-        std::printf("GENERATED5 /tmp/fdesigner_gen_test5\n");
+        std::printf("GENERATED5 /tmp/lightgui_gen_test5\n");
 
         // Round-trip with the Phase 5 pieces included.
-        check(save_project_file("/tmp/fdesigner_test5.fdj", snap, err));
+        check(save_project_file("/tmp/lightgui_test5.fdj", snap, err));
         clear_canvas();
         Project loaded;
-        check(load_project_file("/tmp/fdesigner_test5.fdj", loaded, err));
+        check(load_project_file("/tmp/lightgui_test5.fdj", loaded, err));
         load_into_canvas(loaded);
         check(g_items.size() == 8);
         check(g_project.menubar == snap.menubar);
@@ -3396,15 +3396,15 @@ static gboolean selftest_step(gpointer) {
         }
         Project snap3 = snapshot_project();
         GenResult gr3 = generate_project(snap3, snap3.widgets,
-                                         "/tmp/fdesigner_gen_test6");
+                                         "/tmp/lightgui_gen_test6");
         check(gr3.ok);
-        check(g_file_test("/tmp/fdesigner_gen_test6/indicators.h",
+        check(g_file_test("/tmp/lightgui_gen_test6/indicators.h",
                           G_FILE_TEST_EXISTS));
-        check(g_file_test("/tmp/fdesigner_gen_test6/drawings.h",
+        check(g_file_test("/tmp/lightgui_gen_test6/drawings.h",
                           G_FILE_TEST_EXISTS));
         gchar* chart_text = nullptr;
         check(g_file_get_contents(
-                  "/tmp/fdesigner_gen_test6/StockChart_001.cpp",
+                  "/tmp/lightgui_gen_test6/StockChart_001.cpp",
                   &chart_text, nullptr, nullptr) &&
               chart_text != nullptr);
         if (chart_text) {
@@ -3427,7 +3427,7 @@ static gboolean selftest_step(gpointer) {
         }
         gchar* chart_h = nullptr;
         check(g_file_get_contents(
-                  "/tmp/fdesigner_gen_test6/StockChart_001.h", &chart_h,
+                  "/tmp/lightgui_gen_test6/StockChart_001.h", &chart_h,
                   nullptr, nullptr) &&
               chart_h != nullptr);
         if (chart_h) {
@@ -3555,7 +3555,7 @@ static gboolean selftest_step(gpointer) {
         // Generate the whole canvas and check each new widget's code.
         Project snap7 = snapshot_project();
         GenResult gr7 = generate_project(snap7, snap7.widgets,
-                                         "/tmp/fdesigner_gen_test7");
+                                         "/tmp/lightgui_gen_test7");
         check(gr7.ok);
         std::map<std::string, const char*> markers = {
             {"Memo_001", "gtk_text_view_new"},
@@ -3581,15 +3581,15 @@ static gboolean selftest_step(gpointer) {
         };
         for (const auto& [name, marker] : markers) {
             std::string code =
-                read_file("/tmp/fdesigner_gen_test7/" + name + ".cpp");
+                read_file("/tmp/lightgui_gen_test7/" + name + ".cpp");
             check(!code.empty() &&
                   code.find(marker) != std::string::npos);
         }
-        check(read_file("/tmp/fdesigner_gen_test7/Shape_001.cpp")
+        check(read_file("/tmp/lightgui_gen_test7/Shape_001.cpp")
                   .find("Shape_001::on_draw") != std::string::npos);
-        check(read_file("/tmp/fdesigner_gen_test7/Plot_001.cpp")
+        check(read_file("/tmp/lightgui_gen_test7/Plot_001.cpp")
                   .find("Plot_001::on_draw") != std::string::npos);
-        std::printf("GENERATED7 /tmp/fdesigner_gen_test7\n");
+        std::printf("GENERATED7 /tmp/lightgui_gen_test7\n");
     }
 
     // Phase 8: event handlers — connect every natural signal on every
@@ -3654,13 +3654,13 @@ static gboolean selftest_step(gpointer) {
         Project snap8 = snapshot_project();
         check(snap8.widgets.size() == 29);
         GenResult gr8 = generate_project(snap8, snap8.widgets,
-                                         "/tmp/fdesigner_gen_test8");
+                                         "/tmp/lightgui_gen_test8");
         check(gr8.ok);
         for (const Widget& w : snap8.widgets) {
             std::string cpp =
-                read_file8("/tmp/fdesigner_gen_test8/" + w.name + ".cpp");
+                read_file8("/tmp/lightgui_gen_test8/" + w.name + ".cpp");
             std::string hdr =
-                read_file8("/tmp/fdesigner_gen_test8/" + w.name + ".h");
+                read_file8("/tmp/lightgui_gen_test8/" + w.name + ".h");
             check(!cpp.empty() && !hdr.empty());
             const std::vector<EventDef>& evs = events_for(w.type);
             if (evs.empty()) {
@@ -3697,11 +3697,11 @@ static gboolean selftest_step(gpointer) {
             }
         }
         // Save/load round-trip keeps the connections.
-        check(save_project_file("/tmp/fdesigner_test8.fdj", snap8, err));
+        check(save_project_file("/tmp/lightgui_test8.fdj", snap8, err));
         clear_canvas();
         check(g_items.empty());
         Project loaded8;
-        check(load_project_file("/tmp/fdesigner_test8.fdj", loaded8, err));
+        check(load_project_file("/tmp/lightgui_test8.fdj", loaded8, err));
         load_into_canvas(loaded8);
         check(g_items.size() == 29);
         for (Item* it : g_items) {
@@ -3714,7 +3714,7 @@ static gboolean selftest_step(gpointer) {
             if (it->model.type == "Label")
                 check(it->model.signals.empty());
         }
-        std::printf("GENERATED8 /tmp/fdesigner_gen_test8\n");
+        std::printf("GENERATED8 /tmp/lightgui_gen_test8\n");
     }
 
     // Debugger backend: settings round-trip, breakpoint-location
@@ -3725,9 +3725,9 @@ static gboolean selftest_step(gpointer) {
         ds.break_on_main = true;
         ds.pretty_print = false;
         ds.default_args = "--test-arg";
-        check(ds.save("/tmp/fdesigner_dbg.conf"));
+        check(ds.save("/tmp/lightgui_dbg.conf"));
         DebuggerSettings ds2;
-        check(ds2.load("/tmp/fdesigner_dbg.conf"));
+        check(ds2.load("/tmp/lightgui_dbg.conf"));
         check(ds2.gdb_path == "/usr/bin/gdb" && ds2.break_on_main &&
               !ds2.pretty_print && ds2.default_args == "--test-arg");
         std::string f;
@@ -3748,9 +3748,9 @@ static gboolean selftest_step(gpointer) {
         check(sess.stage_breakpoint("foo.cpp:42"));
         check(!sess.stage_breakpoint(""));
         check(sess.breakpoints().size() == 2);
-        check(sess.save_breakpoints("/tmp/fdesigner_dbg_bps.conf"));
+        check(sess.save_breakpoints("/tmp/lightgui_dbg_bps.conf"));
         GdbSession sess2;
-        check(sess2.load_breakpoints("/tmp/fdesigner_dbg_bps.conf"));
+        check(sess2.load_breakpoints("/tmp/lightgui_dbg_bps.conf"));
         check(sess2.breakpoints().size() == 2 &&
               sess2.breakpoints()[0].location == "main");
     }
@@ -3761,9 +3761,9 @@ static gboolean selftest_step(gpointer) {
         FontSettings fs;
         fs.font = "DejaVu Sans 14";
         fs.code_font = "DejaVu Sans Mono 13";
-        check(fs.save("/tmp/fdesigner_font.conf"));
+        check(fs.save("/tmp/lightgui_font.conf"));
         FontSettings fs2;
-        check(fs2.load("/tmp/fdesigner_font.conf"));
+        check(fs2.load("/tmp/lightgui_font.conf"));
         check(fs2.font == "DejaVu Sans 14" &&
               fs2.code_font == "DejaVu Sans Mono 13");
         check(FontSettings::sanitized("", "Sans 10") == "Sans 10");
@@ -3793,50 +3793,50 @@ static gboolean selftest_step(gpointer) {
         cs.build_type = "Debug";
         cs.build_dir = "out";
         cs.cmake_path = "cmake";
-        check(cs.save("/tmp/fdesigner_cmake.conf"));
+        check(cs.save("/tmp/lightgui_cmake.conf"));
         CMakeSettings cs2;
-        check(cs2.load("/tmp/fdesigner_cmake.conf"));
+        check(cs2.load("/tmp/lightgui_cmake.conf"));
         check(cs2.generator == "Unix Makefiles" &&
               cs2.build_type == "Debug" && cs2.build_dir == "out" &&
               cs2.cmake_path == "cmake");
         check(cmake_lists_text("Demo", {"main.cpp", "Foo.cpp"}).find(
                   "add_executable(app") != std::string::npos);
-        check(!cmake_project_exists("/tmp/fdesigner_cmake_nodir_xyz"));
+        check(!cmake_project_exists("/tmp/lightgui_cmake_nodir_xyz"));
         // Hand-written console CMake project: configure + build + run.
-        std::system("rm -rf /tmp/fdesigner_cmake_console && mkdir -p "
-                    "/tmp/fdesigner_cmake_console");
+        std::system("rm -rf /tmp/lightgui_cmake_console && mkdir -p "
+                    "/tmp/lightgui_cmake_console");
         {
-            std::ofstream f("/tmp/fdesigner_cmake_console/CMakeLists.txt");
+            std::ofstream f("/tmp/lightgui_cmake_console/CMakeLists.txt");
             f << "cmake_minimum_required(VERSION 3.10)\n"
               << "project(console_demo CXX)\n"
               << "add_executable(app main.cpp)\n";
         }
         {
-            std::ofstream f("/tmp/fdesigner_cmake_console/main.cpp");
+            std::ofstream f("/tmp/lightgui_cmake_console/main.cpp");
             f << "#include <cstdio>\nint main() { std::printf(\"hi\\n\"); "
                  "return 0; }\n";
         }
         CMakeSettings def;
-        check(cmake_project_exists("/tmp/fdesigner_cmake_console"));
+        check(cmake_project_exists("/tmp/lightgui_cmake_console"));
         CMakeBuildResult cr =
-            cmake_build_project("/tmp/fdesigner_cmake_console", def);
+            cmake_build_project("/tmp/lightgui_cmake_console", def);
         check(cr.ok && cr.configured);
-        check(std::system("/tmp/fdesigner_cmake_console/build/app "
-                          "> /tmp/fdesigner_cmake_console/run.log 2>&1") ==
+        check(std::system("/tmp/lightgui_cmake_console/build/app "
+                          "> /tmp/lightgui_cmake_console/run.log 2>&1") ==
               0);
         // A broken CMakeLists.txt must fail cleanly, not claim success.
-        std::system("rm -rf /tmp/fdesigner_cmake_broken && mkdir -p "
-                    "/tmp/fdesigner_cmake_broken");
+        std::system("rm -rf /tmp/lightgui_cmake_broken && mkdir -p "
+                    "/tmp/lightgui_cmake_broken");
         {
-            std::ofstream f("/tmp/fdesigner_cmake_broken/CMakeLists.txt");
+            std::ofstream f("/tmp/lightgui_cmake_broken/CMakeLists.txt");
             f << "this is not valid cmake (\n";
         }
         CMakeBuildResult bad =
-            cmake_build_project("/tmp/fdesigner_cmake_broken", def);
+            cmake_build_project("/tmp/lightgui_cmake_broken", def);
         check(!bad.ok);
         // The generated GTK project from Phase 3 builds with cmake too.
         CMakeBuildResult gr_cmake =
-            cmake_build_project("/tmp/fdesigner_gen_test", def);
+            cmake_build_project("/tmp/lightgui_gen_test", def);
         check(gr_cmake.ok && gr_cmake.configured);
     }
 
@@ -3860,14 +3860,14 @@ static gboolean selftest_step(gpointer) {
         // Persistence, including a customised colour on a named base.
         CodeTheme custom = dark;
         custom.keyword = "#ff0000";
-        check(custom.save("/tmp/fdesigner_theme.conf"));
+        check(custom.save("/tmp/lightgui_theme.conf"));
         CodeTheme reloaded;
-        check(reloaded.load("/tmp/fdesigner_theme.conf"));
+        check(reloaded.load("/tmp/lightgui_theme.conf"));
         check(reloaded.name == "Dark" && reloaded.keyword == "#ff0000" &&
               reloaded.background == dark.background);
         // Missing file: load fails, defaults kept.
         CodeTheme missing;
-        check(!missing.load("/tmp/fdesigner_theme_no_such.conf"));
+        check(!missing.load("/tmp/lightgui_theme_no_such.conf"));
         check(missing.name == "Light");
         // Tokeniser spans on a representative snippet.
         std::string sample =
@@ -3941,7 +3941,7 @@ static gboolean selftest_step(gpointer) {
         std::string ftext;
         for (const auto& l : flines) ftext += l + "\n";
         GtkWidget* cv = codeview_new();
-        codeview_set_text(cv, ftext, "/tmp/fdesigner_codeview_test.cpp");
+        codeview_set_text(cv, ftext, "/tmp/lightgui_codeview_test.cpp");
         check(codeview_line_count(cv) == 17);
         check(codeview_regions(cv).size() == 6);
         check(codeview_toggle_fold_at(cv, 3));  // bar() starts line 3
@@ -4044,9 +4044,9 @@ static gboolean selftest_step(gpointer) {
         check(!bsess.remove_staged_breakpoint("foo.cpp:42"));
         check(bsess.breakpoints().empty());
         check(bsess.stage_breakpoint("foo.cpp:7"));
-        check(bsess.save_breakpoints("/tmp/fdesigner_theme_bps.conf"));
+        check(bsess.save_breakpoints("/tmp/lightgui_theme_bps.conf"));
         GdbSession bsess2;
-        check(bsess2.load_breakpoints("/tmp/fdesigner_theme_bps.conf"));
+        check(bsess2.load_breakpoints("/tmp/lightgui_theme_bps.conf"));
         check(bsess2.breakpoints().size() == 1 &&
               bsess2.breakpoints()[0].location == "foo.cpp:7");
     }
@@ -4105,7 +4105,7 @@ int main(int argc, char** argv) {
     if (!gtk_builder_add_from_file(builder, "ui/designer.ui", &error)) {
         g_clear_error(&error);
         if (!gtk_builder_add_from_file(builder, "../ui/designer.ui", &error)) {
-            std::fprintf(stderr, "fdesigner: cannot load designer.ui: %s\n",
+            std::fprintf(stderr, "lightgui: cannot load designer.ui: %s\n",
                          error ? error->message : "unknown error");
             return 1;
         }
@@ -4122,7 +4122,7 @@ int main(int argc, char** argv) {
         GTK_WIDGET(gtk_builder_get_object(builder, "palette_window"));
     if (!g_window || !g_canvas || !g_statusbar || !g_props_grid ||
         !g_props_box || !g_selected_label || !g_palette_window) {
-        std::fprintf(stderr, "fdesigner: designer.ui is missing core objects\n");
+        std::fprintf(stderr, "lightgui: designer.ui is missing core objects\n");
         return 1;
     }
     g_status_ctx = gtk_statusbar_get_context_id(GTK_STATUSBAR(g_statusbar),
@@ -4336,7 +4336,7 @@ int main(int argc, char** argv) {
     // Keep the code window's paused line + inspection pane in step
     // with the shared debugger session (200 ms poll).
     g_timeout_add(200, on_codewin_poll, nullptr);
-    if (std::getenv("FDESIGNER_OPEN_DEBUGGER") != nullptr)
+    if (std::getenv("LIGHTGUI_OPEN_DEBUGGER") != nullptr)
         g_idle_add(+[](gpointer) -> gboolean {
                        debugger_window_open(g_window);
                        return G_SOURCE_REMOVE;
@@ -4344,7 +4344,7 @@ int main(int argc, char** argv) {
                    nullptr);
     // Test hook (also used by tests/debugger_tests.sh): open the debugger
     // window and its settings dialog at startup.
-    if (std::getenv("FDESIGNER_OPEN_DEBUGGER_SETTINGS") != nullptr)
+    if (std::getenv("LIGHTGUI_OPEN_DEBUGGER_SETTINGS") != nullptr)
         g_idle_add(+[](gpointer) -> gboolean {
                        debugger_window_open(g_window);
                        debugger_settings_open(g_window);
@@ -4353,7 +4353,7 @@ int main(int argc, char** argv) {
                    nullptr);
     // [font-settings] Test hook (used by tests/font_tests.sh):
     // open the Preferences dialog at startup.
-    if (std::getenv("FDESIGNER_OPEN_PREFERENCES") != nullptr)
+    if (std::getenv("LIGHTGUI_OPEN_PREFERENCES") != nullptr)
         g_idle_add(+[](gpointer) -> gboolean {
                        preferences_open(g_window);
                        return G_SOURCE_REMOVE;
@@ -4362,11 +4362,11 @@ int main(int argc, char** argv) {
 
     // Test hook (used by tests/code_window_tests.sh): start a target
     // under the debugger at startup, staging a breakpoint first.
-    // FDESIGNER_DEBUG_TARGET=<exe> FDESIGNER_DEBUG_BREAK=<file:line>
-    const char* dbg_target = std::getenv("FDESIGNER_DEBUG_TARGET");
+    // LIGHTGUI_DEBUG_TARGET=<exe> LIGHTGUI_DEBUG_BREAK=<file:line>
+    const char* dbg_target = std::getenv("LIGHTGUI_DEBUG_TARGET");
     if (dbg_target != nullptr) {
         std::string exe = dbg_target;
-        const char* bp = std::getenv("FDESIGNER_DEBUG_BREAK");
+        const char* bp = std::getenv("LIGHTGUI_DEBUG_BREAK");
         std::string loc = bp ? bp : "";
         g_idle_add(
             +[](gpointer data) -> gboolean {
@@ -4382,20 +4382,20 @@ int main(int argc, char** argv) {
     }
     // Test hooks (also used by tests/theme_tests.sh): open the code
     // view / theme picker at startup.
-    if (std::getenv("FDESIGNER_OPEN_CODEVIEW") != nullptr)
+    if (std::getenv("LIGHTGUI_OPEN_CODEVIEW") != nullptr)
         g_idle_add(+[](gpointer) -> gboolean {
                        open_code_view();
                        return G_SOURCE_REMOVE;
                    },
                    nullptr);
-    if (std::getenv("FDESIGNER_OPEN_THEME") != nullptr)
+    if (std::getenv("LIGHTGUI_OPEN_THEME") != nullptr)
         g_idle_add(+[](gpointer) -> gboolean {
                        theme_picker_open(g_window, nullptr);
                        return G_SOURCE_REMOVE;
                    },
                    nullptr);
 
-    bool selftest = std::getenv("FDESIGNER_SELFTEST") != nullptr;
+    bool selftest = std::getenv("LIGHTGUI_SELFTEST") != nullptr;
     if (selftest) g_idle_add(selftest_step, nullptr);
 
     gtk_main();

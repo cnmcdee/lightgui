@@ -44,7 +44,7 @@ static int run(const std::string& cmd) {
 }
 
 int main(int argc, char** argv) {
-    std::string base = argc > 1 ? argv[1] : "/tmp/fdesigner_cmake_tests";
+    std::string base = argc > 1 ? argv[1] : "/tmp/lightgui_cmake_tests";
     std::error_code ec;
     fs::remove_all(base, ec);
     fs::create_directories(base, ec);

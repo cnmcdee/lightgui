@@ -1,5 +1,5 @@
 #!/bin/sh
-# FDesigner code-window tests (round 3).
+# LightGUI code-window tests (round 3).
 #   tests/code_window_tests.sh
 # Verifies, against the REAL app under Xvfb:
 #   (a) the code window is a separate top-level window with its own
@@ -16,8 +16,8 @@
 #       not stale values;
 #   (f) closing the code window does not kill the app, and View ->
 #       Code View reopens it.
-# The app is driven through FDESIGNER_DEBUG_TARGET / BREAK (autorun)
-# and the FDESIGNER_CODEWIN_DUMP snapshot; stepping uses the debugger
+# The app is driven through LIGHTGUI_DEBUG_TARGET / BREAK (autorun)
+# and the LIGHTGUI_CODEWIN_DUMP snapshot; stepping uses the debugger
 # window's F5/F10/F11 shortcuts. Prints a PASS/FAIL summary; exits
 # non-zero if anything fails. Run from the repo root.
 set -u
@@ -34,10 +34,10 @@ fail() { say "FAIL $1"; FAIL=1; }
 note() { say "  -- $1"; }
 
 # --- build ---------------------------------------------------------------
-say "== building fdesigner =="
-make >"$WORK/make.log" 2>&1 || { say "FAIL fdesigner build"; cat "$WORK/make.log"; exit 1; }
+say "== building lightgui =="
+make >"$WORK/make.log" 2>&1 || { say "FAIL lightgui build"; cat "$WORK/make.log"; exit 1; }
 if grep -q "warning" "$WORK/make.log"; then
-    say "FAIL fdesigner build has warnings"; grep "warning" "$WORK/make.log"; FAIL=1
+    say "FAIL lightgui build has warnings"; grep "warning" "$WORK/make.log"; FAIL=1
 fi
 say "== building test targets =="
 cp "$ROOT/tests/codewin/prog.c" "$WORK/prog.c"
@@ -49,8 +49,8 @@ sed -n '11p' "$WORK/prog.c" | grep -q "return z" || fail "prog.c:11 is not retur
 sed -n '14p' "$WORK/prog.c" | grep -q "int a = 42" || fail "prog.c:14 is not a=42"
 
 # --- self-test (unit: paused tag colours, inspection API) ----------------
-say "== fdesigner self-test (paused line + inspection block) =="
-if FDESIGNER_SELFTEST=1 xvfb-run -a timeout 120 ./fdesigner >"$WORK/selftest.log" 2>&1; then
+say "== lightgui self-test (paused line + inspection block) =="
+if LIGHTGUI_SELFTEST=1 xvfb-run -a timeout 120 ./lightgui >"$WORK/selftest.log" 2>&1; then
     grep -q "SELFTEST PASS" "$WORK/selftest.log" && pass "selftest" || fail "selftest-no-pass-line"
 else
     fail "selftest"; cat "$WORK/selftest.log"
@@ -59,9 +59,9 @@ fi
 # --- GUI helpers ----------------------------------------------------------
 XDISP=":99"
 export DISPLAY="$XDISP"
-codewin_id() { xdotool search --name "FDesigner — Code" 2>/dev/null | head -1; }
-dbgwin_id() { xdotool search --name "FDesigner Debugger" 2>/dev/null | head -1; }
-mainwin_id() { xdotool search --name '^FDesigner — C\+\+/GTK$' 2>/dev/null | head -1; }
+codewin_id() { xdotool search --name "LightGUI — Code" 2>/dev/null | head -1; }
+dbgwin_id() { xdotool search --name "LightGUI Debugger" 2>/dev/null | head -1; }
+mainwin_id() { xdotool search --name '^LightGUI — C\+\+/GTK$' 2>/dev/null | head -1; }
 dump_has() { grep -q "$1" "$WORK/dump.txt" 2>/dev/null; }
 wait_dump() { # $1=pattern $2=timeout-secs
     i=0
@@ -82,14 +82,14 @@ wait_win() { # $1=which(codewin|dbgwin|mainwin) $2=timeout-secs
 launch() { # $1=target $2=breakloc-or-empty $3=home-dir
     rm -f "$WORK/dump.txt"
     (cd "$ROOT" && HOME="$3" DISPLAY="$XDISP" \
-        FDESIGNER_DEBUG_TARGET="$1" FDESIGNER_DEBUG_BREAK="$2" \
-        FDESIGNER_CODEWIN_DUMP="$WORK/dump.txt" \
-        timeout 120 ./fdesigner >"$WORK/app.log" 2>&1) &
+        LIGHTGUI_DEBUG_TARGET="$1" LIGHTGUI_DEBUG_BREAK="$2" \
+        LIGHTGUI_CODEWIN_DUMP="$WORK/dump.txt" \
+        timeout 120 ./lightgui >"$WORK/app.log" 2>&1) &
     APP=$!
 }
 kill_app() {
     kill $APP 2>/dev/null
-    pkill -x fdesigner 2>/dev/null
+    pkill -x lightgui 2>/dev/null
     wait $APP 2>/dev/null
     sleep 1
 }
@@ -216,7 +216,7 @@ if [ "${BAND_H:-0}" -gt 5 ] && [ "${BAND_TOP:- -1}" -ge 0 ]; then
     Y16=$(( (BAND_TOP + BAND_BOT) / 2 - TITLE_OFF ))
     Y14=$(( Y16 - 2 * BAND_H ))
     note "gutter-click geometry: win_h=$WIN_H shot_h=$SHOT_H title_off=$TITLE_OFF y16=$Y16 y14=$Y14"
-    BPS="$WORK/homeA/.config/fdesigner/debugger_bps.conf"
+    BPS="$WORK/homeA/.config/lightgui/debugger_bps.conf"
     GUT_OK=0
     for TRY in 0 1 2; do
         case $TRY in

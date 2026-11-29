@@ -1,4 +1,4 @@
-// FDesigner code view — implementation. See codeview.h.
+// LightGUI code view — implementation. See codeview.h.
 #include "codeview.h"
 
 #include <algorithm>

@@ -156,7 +156,7 @@ int main(int argc, char** argv) {
             "Edit: Cut | Copy & Paste | Select All\n"
             "this line has no colon and is ignored\n"
             ": empty menu label ignored\n"
-            "Help: About FDesigner\n";
+            "Help: About LightGUI\n";
         p.widgets.push_back(mk("Button", "Button_001", 10, 10));
         emit("05_menus", p);
     }

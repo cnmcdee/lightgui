@@ -1,4 +1,4 @@
-// FDesigner stepping debugger — GTK window implementation.
+// LightGUI stepping debugger — GTK window implementation.
 // Layout (all built in code, no extra .ui file — the window is dynamic):
 //   toolbar: Run | Continue | Step Over | Step Into | Step Out | Stop | Restart | Settings
 //   target row: executable entry + Browse + args entry + status label
@@ -687,7 +687,7 @@ static bool settings_dialog(GtkWidget* parent, DebuggerSettings& s) {
     gtk_grid_attach(GTK_GRID(grid), cb_locals, 0, 5, 2, 1);
 
     GtkWidget* note = gtk_label_new(
-        "Settings are saved to ~/.config/fdesigner/debugger.conf\n"
+        "Settings are saved to ~/.config/lightgui/debugger.conf\n"
         "and apply to the next debug session (pretty-print and the\n"
         "break-on-main / stop-on-entry options take effect on Run).");
     gtk_label_set_xalign(GTK_LABEL(note), 0.0);
@@ -765,7 +765,7 @@ void debugger_window_open(GtkWidget* parent) {
         ensure_session(err);
     }
     GtkWidget* win = gtk_window_new(GTK_WINDOW_TOPLEVEL);
-    gtk_window_set_title(GTK_WINDOW(win), "FDesigner Debugger");
+    gtk_window_set_title(GTK_WINDOW(win), "LightGUI Debugger");
     gtk_window_set_default_size(GTK_WINDOW(win), 960, 640);
     if (parent) gtk_window_set_transient_for(GTK_WINDOW(win),
                                              GTK_WINDOW(parent));

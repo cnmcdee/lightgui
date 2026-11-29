@@ -2,7 +2,7 @@
 // Do not edit; run 'make' to regenerate.
 #pragma once
 static const char kIndicatorsHeader[] = R"FDINDICATORS7f3a(
-// indicators.h — 250 technical indicator submodules for the FDesigner
+// indicators.h — 250 technical indicator submodules for the LightGUI
 // StockChart widget, in ONE self-contained header.
 //
 // Every indicator is a named module in the registry below: it consumes

@@ -1,4 +1,4 @@
-// FDesigner stepping debugger — GDB/MI backend implementation.
+// LightGUI stepping debugger — GDB/MI backend implementation.
 // See debugger.h. Talks to `gdb -q -i=mi2` over pipes; the protocol notes
 // in the probe (target stdout arrives as bare lines) are handled in
 // handle_line().
@@ -219,13 +219,13 @@ static std::string home_dir() {
 }
 
 std::string DebuggerSettings::default_path() {
-    const char* e = std::getenv("FDESIGNER_DEBUGGER_CONF");
+    const char* e = std::getenv("LIGHTGUI_DEBUGGER_CONF");
     if (e && *e) return e;
-    return home_dir() + "/.config/fdesigner/debugger.conf";
+    return home_dir() + "/.config/lightgui/debugger.conf";
 }
 
 std::string GdbSession::default_bps_path() {
-    return home_dir() + "/.config/fdesigner/debugger_bps.conf";
+    return home_dir() + "/.config/lightgui/debugger_bps.conf";
 }
 
 static bool ensure_parent_dir(const std::string& path) {
@@ -343,7 +343,7 @@ bool DebuggerSettings::save(const std::string& path) const {
     ensure_parent_dir(p);
     std::ofstream f(p);
     if (!f) return false;
-    f << "# FDesigner debugger settings\n";
+    f << "# LightGUI debugger settings\n";
     f << "gdb_path=" << gdb_path << "\n";
     f << "break_on_main=" << (break_on_main ? "1" : "0") << "\n";
     f << "stop_on_entry=" << (stop_on_entry ? "1" : "0") << "\n";

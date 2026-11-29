@@ -1,8 +1,8 @@
-// FDesigner global font settings — Edit -> Preferences...
+// LightGUI global font settings — Edit -> Preferences...
 //
 // One interface font and one code/text-view font, chosen with GtkFontButton
-// widgets. Persisted in ~/.config/fdesigner/settings.conf (key=value, the
-// same pattern as the debugger's debugger.conf); FDESIGNER_SETTINGS_CONF
+// widgets. Persisted in ~/.config/lightgui/settings.conf (key=value, the
+// same pattern as the debugger's debugger.conf); LIGHTGUI_SETTINGS_CONF
 // overrides the path (used by tests).
 //
 // Application is live and visible: the interface font is installed as a
@@ -21,7 +21,7 @@ struct FontSettings {
     std::string font = "Sans 10";        // interface font (Pango description)
     std::string code_font = "Monospace 11";  // code / text-view font
 
-    static std::string default_path();  // ~/.config/fdesigner/settings.conf
+    static std::string default_path();  // ~/.config/lightgui/settings.conf
     bool save(const std::string& path = "") const;
     bool load(const std::string& path = "");
 

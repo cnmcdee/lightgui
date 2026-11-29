@@ -1,9 +1,9 @@
-# FDesigner — C++/GTK conversion design
+# LightGUI — C++/GTK conversion design
 
 ## What we're building
 
-A C++ rebuild of the author's fdesigner (Tkinter Rapid Designer). The original is a
-~7,000-line Python/Tkinter app (`original/tkinter_designer/fdesigner7.py`):
+A C++ rebuild of the author's lightgui (Tkinter Rapid Designer). The original is a
+~7,000-line Python/Tkinter app (`original/tkinter_designer/lightgui7.py`):
 place widgets on a canvas at absolute positions, edit their properties, then
 generate runnable source code for the layout.
 
@@ -113,7 +113,7 @@ has old .pkl designs to keep, a one-off Python converter script
    widget (drawing area) support.
 
 **Status 2026-11-25: all five phases built and verified.** The self-test
-(`FDESIGNER_SELFTEST=1 ./fdesigner`) exercises placement, properties, bulk
+(`LIGHTGUI_SELFTEST=1 ./lightgui`) exercises placement, properties, bulk
 ops, generation, save/load round-trips, and the Phase 5 extras; generated
 projects compile with their own Makefile and run. Known v1 limits:
 designing *inside* a Toplevel or a generated menu's submenus is not
@@ -225,7 +225,7 @@ and wheel zoom, in both the designer preview and generated code.
 - `original/` — the Python source, read-only reference (do not run it here).
 - `ui/designer.ui` — the designer's own main window (Glade).
 - `src/main.cpp` — entry point; loads the .ui via GtkBuilder.
-- `Makefile` — builds `./fdesigner`.
+- `Makefile` — builds `./lightgui`.
 
 ## Stepping debugger (GDB/MI)
 
@@ -238,7 +238,7 @@ panel in the main window). It drives real gdb over the MI protocol
 - **Breakpoints:** type `file.cpp:123` or a function name and press Add BP;
   the list shows id / location / enabled toggle / hit count. Enable/disable
   via the toggle, Remove deletes. Breakpoints are saved to
-  `~/.config/fdesigner/debugger_bps.conf` and restored on the next run.
+  `~/.config/lightgui/debugger_bps.conf` and restored on the next run.
 - **Variables:** Locals (name / type / value) and a watch list (add any
   expression, e.g. `sum + 1`) refresh on every stop; the Stack pane shows
   the current frames, and the status line shows the stopped file:line and
@@ -246,7 +246,7 @@ panel in the main window). It drives real gdb over the MI protocol
 - **Settings:** the Settings toolbar button, **Debug → Debugger Settings…**,
   and the **Debug → Debugger** sub-menu (which also has Break on main /
   Stop on entry / Pretty-print values toggles). Settings live in
-  `~/.config/fdesigner/debugger.conf`: `gdb_path`, `break_on_main`,
+  `~/.config/lightgui/debugger.conf`: `gdb_path`, `break_on_main`,
   `stop_on_entry`, `pretty_print`, `print_all_locals`, `default_args`.
   They take effect on the next Run (pretty-printing is applied when the
   gdb session starts). The same settings are honoured by the backend
@@ -284,8 +284,8 @@ The logic lives in new files `src/cmake_build.h/.cpp`
 `CMakeSettings`); the generator only gains the emit call, `main.cpp`
 only the menu callbacks, and `ui/designer.ui` the three File-menu items.
 Settings (cmake command, generator — empty = CMake default, build type,
-build directory) persist in `~/.config/fdesigner/cmake.conf` (key=value,
-same pattern as `debugger.conf`; `FDESIGNER_CMAKE_CONF` overrides the
+build directory) persist in `~/.config/lightgui/cmake.conf` (key=value,
+same pattern as `debugger.conf`; `LIGHTGUI_CMAKE_CONF` overrides the
 path for tests) and are edited via **File → CMake Settings…**.
 
 Tests: `tests/cmake_tests.sh` builds a headless probe
@@ -344,8 +344,8 @@ automatically via `kTypes`.
 
 **Edit → Preferences…** opens a font dialog (interface font + code /
 text-view font, via GtkFontButton). Choices persist in
-`~/.config/fdesigner/settings.conf` (`font=`, `code_font=`, Pango
-descriptions; `FDESIGNER_SETTINGS_CONF` overrides the path for tests) and
+`~/.config/lightgui/settings.conf` (`font=`, `code_font=`, Pango
+descriptions; `LIGHTGUI_SETTINGS_CONF` overrides the path for tests) and
 are applied live at startup and on Apply: the interface font via a
 screen-wide CSS provider, the code font via a `textview` CSS rule (so
 Text/Memo views and any other GtkTextView use it). Invalid sizes are
@@ -370,8 +370,8 @@ Color themes (`src/theme.h/.cpp`): four built-ins — Light, Dark, Monokai,
 Solarized Dark — colouring keywords, types, strings, comments, numbers,
 preprocessor lines, background/foreground and the current line. View ->
 Color Theme... opens the picker (built-in combo + per-role colour buttons);
-the choice persists to `~/.config/fdesigner/theme.conf`
-(`FDESIGNER_THEME_CONF` overrides). Deliberately separate from the
+the choice persists to `~/.config/lightgui/theme.conf`
+(`LIGHTGUI_THEME_CONF` overrides). Deliberately separate from the
 font-settings branch's `settings.conf` / Preferences dialog so the two
 merge cleanly; a later pass can move the picker into Preferences.
 Gotcha: GTK 3.20+ draws the text area from the `text` subnode, so the
@@ -399,5 +399,5 @@ and unbalanced, visible lines, widget-level fold/gutter/current-line,
 real gutter->debugger toggle with HOME redirected) + self-test Phase 8 +
 xdotool smoke tests for the Code View window and the theme dialog.
 A live xdotool gutter click on the real app set
-`/tmp/fdesigner_codeview/MyWindow.cpp:6|1` in the persisted bps file, and
+`/tmp/lightgui_codeview/MyWindow.cpp:6|1` in the persisted bps file, and
 a fold click collapsed the constructor body (lines 7-20 hidden, 6 -> 21).

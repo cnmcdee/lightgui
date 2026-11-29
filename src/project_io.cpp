@@ -1,4 +1,4 @@
-// FDesigner project files (.fdj) — see project_io.h.
+// LightGUI project files (.fdj) — see project_io.h.
 
 #include "project_io.h"
 
@@ -39,7 +39,7 @@ bool save_project_file(const std::string& path, const Project& p,
                        std::string& err) {
     std::ostringstream o;
     o << "{\n"
-      << "  \"format\": \"fdesigner\",\n"
+      << "  \"format\": \"lightgui\",\n"
       << "  \"version\": 1,\n"
       << "  \"window\": {\n"
       << "    \"title\": \"" << json_escape(p.title) << "\",\n"
@@ -316,8 +316,8 @@ bool load_project_file(const std::string& path, Project& out,
         err = "trailing data after JSON in " + path;
         return false;
     }
-    if (jstr(root.find("format"), "") != "fdesigner") {
-        err = path + " is not an fdesigner project file";
+    if (jstr(root.find("format"), "") != "lightgui") {
+        err = path + " is not an lightgui project file";
         return false;
     }
     if (jint(root.find("version"), 0) != 1) {

@@ -1,9 +1,9 @@
 #!/bin/sh
-# FDesigner font settings tests.
+# LightGUI font settings tests.
 #   tests/font_tests.sh
 # Builds + runs the preferences harness (tests/font_tests.cpp, needs Xvfb),
-# runs the fdesigner self-test (which has its own font block), and smoke
-# tests the real Preferences dialog (FDESIGNER_OPEN_PREFERENCES=1) with
+# runs the lightgui self-test (which has its own font block), and smoke
+# tests the real Preferences dialog (LIGHTGUI_OPEN_PREFERENCES=1) with
 # xdotool if available. Prints a PASS/FAIL summary; exits non-zero on
 # any failure. Run from the repo root.
 set -u
@@ -21,13 +21,13 @@ g++ -O2 -Wall -Wextra -std=c++17 -I src -o /tmp/font_tests tests/font_tests.cpp 
 say "== font harness (under Xvfb) =="
 xvfb-run -a /tmp/font_tests || FAIL=1
 
-say "== building fdesigner =="
+say "== building lightgui =="
 make >/tmp/font_make.log 2>&1 || {
-    say "FAIL fdesigner build"; cat /tmp/font_make.log; FAIL=1
+    say "FAIL lightgui build"; cat /tmp/font_make.log; FAIL=1
 }
 if [ "$FAIL" = "0" ]; then
-    say "== fdesigner self-test (includes font block) =="
-    FDESIGNER_SELFTEST=1 xvfb-run -a ./fdesigner || FAIL=1
+    say "== lightgui self-test (includes font block) =="
+    LIGHTGUI_SELFTEST=1 xvfb-run -a ./lightgui || FAIL=1
 fi
 
 say "== Preferences dialog smoke test =="
@@ -37,7 +37,7 @@ else
     # Launch under a fresh Xvfb; the env hook opens the dialog at startup.
     # The dialog is modal, so the app stays up until we close it with Esc.
     xvfb-run -a sh -c '
-        FDESIGNER_OPEN_PREFERENCES=1 ./fdesigner >/tmp/font_dlg.log 2>&1 &
+        LIGHTGUI_OPEN_PREFERENCES=1 ./lightgui >/tmp/font_dlg.log 2>&1 &
         APP=$!
         FOUND=""
         i=0
@@ -68,7 +68,7 @@ else
     say "== Preferences dialog Apply test =="
     rm -f /tmp/font_gui_apply.conf
     xvfb-run -a sh -c '
-        FDESIGNER_SETTINGS_CONF=/tmp/font_gui_apply.conf FDESIGNER_OPEN_PREFERENCES=1 ./fdesigner >/tmp/font_apply.log 2>&1 &
+        LIGHTGUI_SETTINGS_CONF=/tmp/font_gui_apply.conf LIGHTGUI_OPEN_PREFERENCES=1 ./lightgui >/tmp/font_apply.log 2>&1 &
         APP=$!
         FOUND=""
         i=0

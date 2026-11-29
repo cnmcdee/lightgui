@@ -1,4 +1,4 @@
-// FDesigner event table — the natural GTK signal(s) for every widget type.
+// LightGUI event table — the natural GTK signal(s) for every widget type.
 //
 // Every palette type is listed here exactly once: either with the signals
 // a user can connect (each gets a generated stub handler, connected via

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- FDesigner main window. Authored for Glade / GtkBuilder, GTK 3.24. -->
+<!-- LightGUI main window. Authored for Glade / GtkBuilder, GTK 3.24. -->
 <interface>
   <requires lib="gtk+" version="3.24"/>
   <object class="GtkWindow" id="main_window">
-    <property name="title">FDesigner — C++/GTK</property>
+    <property name="title">LightGUI — C++/GTK</property>
     <property name="default_width">1150</property>
     <property name="default_height">720</property>
     <child>
@@ -291,7 +291,7 @@
     </child>
   </object>
   <object class="GtkWindow" id="palette_window">
-    <property name="title">FDesigner — Widgets</property>
+    <property name="title">LightGUI — Widgets</property>
     <property name="default_width">250</property>
     <property name="default_height">780</property>
     <child>
