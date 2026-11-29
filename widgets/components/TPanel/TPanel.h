@@ -104,9 +104,9 @@ private:
 
         }
 
-        unsigned long light = styles_->get_color_rgb(235, 235, 235);
+        unsigned long light = styles_->get_color_Srgb(light_color_);
 
-        unsigned long dark = styles_->get_color_rgb(90, 90, 90);
+        unsigned long dark = styles_->get_color_Srgb(dark_color_);
 
         unsigned long top_left = light;
 
@@ -187,6 +187,14 @@ private:
         return w;
 
     }
+
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb light_color_ = {235, 235, 235};
+
+    Srgb dark_color_ = {90, 90, 90};
+
+    Srgb disabled_text_color_ = {140, 140, 140};
 
 public:
 
@@ -313,6 +321,78 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_light_color()
+
+    {
+
+        return light_color_;
+
+    }
+
+    void set_light_color(Srgb c)
+
+    {
+
+        light_color_ = c;
+
+    }
+
+    void set_light_color_rgb(int r, int g, int b)
+
+    {
+
+        light_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_dark_color()
+
+    {
+
+        return dark_color_;
+
+    }
+
+    void set_dark_color(Srgb c)
+
+    {
+
+        dark_color_ = c;
+
+    }
+
+    void set_dark_color_rgb(int r, int g, int b)
+
+    {
+
+        dark_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
 
     }
 
@@ -460,7 +540,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 

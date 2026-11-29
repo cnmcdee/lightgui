@@ -42,6 +42,10 @@ private:
 
     int top_inset_ = 14;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
 public:
 
     GtkFrame(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -172,6 +176,62 @@ public:
 
     }
 
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_inset()
+
+    {
+
+        return inset_;
+
+    }
+
+    void set_inset(int v)
+
+    {
+
+        inset_ = v;
+
+    }
+
+    int get_top_inset()
+
+    {
+
+        return top_inset_;
+
+    }
+
+    void set_top_inset(int v)
+
+    {
+
+        top_inset_ = v;
+
+    }
+
     SStyle style()
 
     {
@@ -264,7 +324,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 

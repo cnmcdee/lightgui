@@ -58,6 +58,14 @@ private:
 
     int drag_grab_offset_ = 0;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb light_color_ = {245, 245, 245};
+
+    Srgb dark_color_ = {105, 105, 105};
+
+    Srgb disabled_dot_color_ = {150, 150, 150};
+
 public:
 
     std::function<void(int)> on_moved;
@@ -192,6 +200,78 @@ public:
 
     }
 
+    Srgb get_light_color()
+
+    {
+
+        return light_color_;
+
+    }
+
+    void set_light_color(Srgb c)
+
+    {
+
+        light_color_ = c;
+
+    }
+
+    void set_light_color_rgb(int r, int g, int b)
+
+    {
+
+        light_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_dark_color()
+
+    {
+
+        return dark_color_;
+
+    }
+
+    void set_dark_color(Srgb c)
+
+    {
+
+        dark_color_ = c;
+
+    }
+
+    void set_dark_color_rgb(int r, int g, int b)
+
+    {
+
+        dark_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_dot_color()
+
+    {
+
+        return disabled_dot_color_;
+
+    }
+
+    void set_disabled_dot_color(Srgb c)
+
+    {
+
+        disabled_dot_color_ = c;
+
+    }
+
+    void set_disabled_dot_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_dot_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -308,11 +388,11 @@ public:
 
         xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
 
-        unsigned long light = styles_->get_color_rgb(245, 245, 245);
+        unsigned long light = styles_->get_color_Srgb(light_color_);
 
-        unsigned long dark = styles_->get_color_rgb(105, 105, 105);
+        unsigned long dark = styles_->get_color_Srgb(dark_color_);
 
-        unsigned long dot = enabled_ ? st.lineColor_ : styles_->get_color_rgb(150, 150, 150);
+        unsigned long dot = enabled_ ? st.lineColor_ : styles_->get_color_Srgb(disabled_dot_color_);
 
         xf::set_line_width(display_, gc_, 1);
 

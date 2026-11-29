@@ -202,6 +202,12 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb trough_color_ = {225, 225, 225};
+
 public:
 
     std::function<void()> on_change;
@@ -331,6 +337,54 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_trough_color()
+
+    {
+
+        return trough_color_;
+
+    }
+
+    void set_trough_color(Srgb c)
+
+    {
+
+        trough_color_ = c;
+
+    }
+
+    void set_trough_color_rgb(int r, int g, int b)
+
+    {
+
+        trough_color_ = Srgb{r, g, b};
 
     }
 
@@ -542,11 +596,11 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(225, 225, 225));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(trough_color_));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 

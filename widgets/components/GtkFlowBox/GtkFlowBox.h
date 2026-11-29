@@ -48,6 +48,14 @@ private:
 
     int pressed_index_ = -1;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb highlight_color_ = {70, 120, 200};
+
+    Srgb dim_text_color_ = {140, 140, 140};
+
+    Srgb selected_text_color_ = {255, 255, 255};
+
 public:
 
     std::function<void(int)> on_child_activated;
@@ -175,6 +183,78 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_highlight_color()
+
+    {
+
+        return highlight_color_;
+
+    }
+
+    void set_highlight_color(Srgb c)
+
+    {
+
+        highlight_color_ = c;
+
+    }
+
+    void set_highlight_color_rgb(int r, int g, int b)
+
+    {
+
+        highlight_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_dim_text_color()
+
+    {
+
+        return dim_text_color_;
+
+    }
+
+    void set_dim_text_color(Srgb c)
+
+    {
+
+        dim_text_color_ = c;
+
+    }
+
+    void set_dim_text_color_rgb(int r, int g, int b)
+
+    {
+
+        dim_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_text_color()
+
+    {
+
+        return selected_text_color_;
+
+    }
+
+    void set_selected_text_color(Srgb c)
+
+    {
+
+        selected_text_color_ = c;
+
+    }
+
+    void set_selected_text_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_text_color_ = Srgb{r, g, b};
 
     }
 
@@ -362,9 +442,9 @@ public:
 
         xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
 
-        unsigned long highlight = styles_->get_color_rgb(70, 120, 200);
+        unsigned long highlight = styles_->get_color_Srgb(highlight_color_);
 
-        unsigned long dim_text = styles_->get_color_rgb(140, 140, 140);
+        unsigned long dim_text = styles_->get_color_Srgb(dim_text_color_);
 
         for (int i = 0; i < (int)items_.size(); ++i)
 
@@ -404,7 +484,7 @@ public:
 
                 tile.fillColor_ = highlight;
 
-                tile.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                tile.text_color_ = styles_->get_color_Srgb(selected_text_color_);
 
             }
 

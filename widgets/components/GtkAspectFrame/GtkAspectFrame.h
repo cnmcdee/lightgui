@@ -66,6 +66,12 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb guide_color_ = {190, 190, 190};
+
 public:
 
     GtkAspectFrame(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -189,6 +195,70 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_guide_color()
+
+    {
+
+        return guide_color_;
+
+    }
+
+    void set_guide_color(Srgb c)
+
+    {
+
+        guide_color_ = c;
+
+    }
+
+    void set_guide_color_rgb(int r, int g, int b)
+
+    {
+
+        guide_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_inset()
+
+    {
+
+        return inset_;
+
+    }
+
+    void set_inset(int v)
+
+    {
+
+        inset_ = v;
 
     }
 
@@ -333,7 +403,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -384,7 +454,7 @@ public:
 
         // Diagonal guides corner to corner.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(190, 190, 190));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(guide_color_));
 
         XDrawLine(display_, window_, gc_, cx1, cy1, cx2, cy2);
 

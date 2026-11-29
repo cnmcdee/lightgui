@@ -56,6 +56,16 @@ private:
 
     int row_height_ = 30;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb selected_row_color_ = {70, 120, 200};
+
+    Srgb selected_text_color_ = {255, 255, 255};
+
+    Srgb selected_disabled_text_color_ = {200, 200, 200};
+
 public:
 
     std::function<void(int)> on_page_selected;
@@ -189,6 +199,102 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_row_color()
+
+    {
+
+        return selected_row_color_;
+
+    }
+
+    void set_selected_row_color(Srgb c)
+
+    {
+
+        selected_row_color_ = c;
+
+    }
+
+    void set_selected_row_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_row_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_text_color()
+
+    {
+
+        return selected_text_color_;
+
+    }
+
+    void set_selected_text_color(Srgb c)
+
+    {
+
+        selected_text_color_ = c;
+
+    }
+
+    void set_selected_text_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_disabled_text_color()
+
+    {
+
+        return selected_disabled_text_color_;
+
+    }
+
+    void set_selected_disabled_text_color(Srgb c)
+
+    {
+
+        selected_disabled_text_color_ = c;
+
+    }
+
+    void set_selected_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_disabled_text_color_ = Srgb{r, g, b};
 
     }
 
@@ -358,7 +464,7 @@ public:
 
             {
 
-                rst.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                rst.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
             }
 
@@ -366,17 +472,17 @@ public:
 
             {
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(70, 120, 200));
+                XSetForeground(display_, gc_, styles_->get_color_Srgb(selected_row_color_));
 
                 XFillRectangle(display_, window_, gc_, r.x1 + 2, r.y1 + 1, (r.x2 - r.x1) - 4, (r.y2 - r.y1) - 2);
 
-                rst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                rst.text_color_ = styles_->get_color_Srgb(selected_text_color_);
 
                 if (!enabled_)
 
                 {
 
-                    rst.text_color_ = styles_->get_color_rgb(200, 200, 200);
+                    rst.text_color_ = styles_->get_color_Srgb(selected_disabled_text_color_);
 
                 }
 

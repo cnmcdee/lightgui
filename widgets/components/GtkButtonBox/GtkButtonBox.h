@@ -50,6 +50,10 @@ private:
 
     int focused_index_ = 0;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
 public:
 
     std::function<void(int)> on_button_clicked;
@@ -177,6 +181,30 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
 
     }
 
@@ -419,7 +447,7 @@ public:
 
             {
 
-                btn.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                btn.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
             }
 

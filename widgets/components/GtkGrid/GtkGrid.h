@@ -40,6 +40,9 @@ private:
     int selected_col_ = 0;
     int selected_row_ = 0;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+    Srgb frame_background_color_ = {238, 238, 240};
+    Srgb selected_cell_color_ = {197, 220, 248};
 public:
 
     GtkGrid(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -80,6 +83,86 @@ public:
     void set_text(std::string t) { text_ = t; }
 
     std::string get_text() { return text_; }
+
+    Srgb get_frame_background_color()
+
+    {
+
+        return frame_background_color_;
+
+    }
+
+    void set_frame_background_color(Srgb c)
+
+    {
+
+        frame_background_color_ = c;
+
+    }
+
+    void set_frame_background_color_rgb(int r, int g, int b)
+
+    {
+
+        frame_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_cell_color()
+
+    {
+
+        return selected_cell_color_;
+
+    }
+
+    void set_selected_cell_color(Srgb c)
+
+    {
+
+        selected_cell_color_ = c;
+
+    }
+
+    void set_selected_cell_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_cell_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_sample_columns()
+
+    {
+
+        return sample_columns_;
+
+    }
+
+    void set_sample_columns(int v)
+
+    {
+
+        sample_columns_ = v;
+
+    }
+
+    int get_sample_rows()
+
+    {
+
+        return sample_rows_;
+
+    }
+
+    void set_sample_rows(int v)
+
+    {
+
+        sample_rows_ = v;
+
+    }
 
     SStyle style() { return styles_->resolve(style_name_); }
 
@@ -130,7 +213,7 @@ public:
 
         SStyle st = style();
         SStyle frame = st;
-        frame.fillColor_ = styles_->get_color_rgb(238, 238, 240);
+        frame.fillColor_ = styles_->get_color_Srgb(frame_background_color_);
         xf::draw_polished(display_, window_, gc_, frame, x1_, y1_, x2_, y2_);
 
         for (int row = 0; row < sample_rows_; ++row)
@@ -142,7 +225,7 @@ public:
 
                 if (col == selected_col_ && row == selected_row_ && focused_)
                 {
-                    cell.fillColor_ = styles_->get_color_rgb(197, 220, 248);
+                    cell.fillColor_ = styles_->get_color_Srgb(selected_cell_color_);
                 }
 
                 xf::fill_rounded_rect(display_, window_, gc_, cell, r.x1, r.y1, r.x2, r.y2);

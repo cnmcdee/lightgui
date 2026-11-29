@@ -56,6 +56,16 @@ private:
 
     int tab_height_ = 26;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb active_tab_color_ = {245, 245, 245};
+
+    Srgb inactive_tab_color_ = {195, 195, 195};
+
+    Srgb inactive_tab_text_color_ = {70, 70, 70};
+
 public:
 
     std::function<void(int)> on_page_changed;
@@ -189,6 +199,118 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_active_tab_color()
+
+    {
+
+        return active_tab_color_;
+
+    }
+
+    void set_active_tab_color(Srgb c)
+
+    {
+
+        active_tab_color_ = c;
+
+    }
+
+    void set_active_tab_color_rgb(int r, int g, int b)
+
+    {
+
+        active_tab_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_inactive_tab_color()
+
+    {
+
+        return inactive_tab_color_;
+
+    }
+
+    void set_inactive_tab_color(Srgb c)
+
+    {
+
+        inactive_tab_color_ = c;
+
+    }
+
+    void set_inactive_tab_color_rgb(int r, int g, int b)
+
+    {
+
+        inactive_tab_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_inactive_tab_text_color()
+
+    {
+
+        return inactive_tab_text_color_;
+
+    }
+
+    void set_inactive_tab_text_color(Srgb c)
+
+    {
+
+        inactive_tab_text_color_ = c;
+
+    }
+
+    void set_inactive_tab_text_color_rgb(int r, int g, int b)
+
+    {
+
+        inactive_tab_text_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_tab_height()
+
+    {
+
+        return tab_height_;
+
+    }
+
+    void set_tab_height(int v)
+
+    {
+
+        tab_height_ = v;
 
     }
 
@@ -344,7 +466,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -364,7 +486,7 @@ public:
 
             {
 
-                tst.fillColor_ = styles_->get_color_rgb(245, 245, 245);
+                tst.fillColor_ = styles_->get_color_Srgb(active_tab_color_);
 
             }
 
@@ -372,9 +494,9 @@ public:
 
             {
 
-                tst.fillColor_ = styles_->get_color_rgb(195, 195, 195);
+                tst.fillColor_ = styles_->get_color_Srgb(inactive_tab_color_);
 
-                tst.text_color_ = styles_->get_color_rgb(70, 70, 70);
+                tst.text_color_ = styles_->get_color_Srgb(inactive_tab_text_color_);
 
             }
 
@@ -382,7 +504,7 @@ public:
 
             {
 
-                tst.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                tst.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
             }
 

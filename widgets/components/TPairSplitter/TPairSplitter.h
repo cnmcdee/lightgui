@@ -120,6 +120,14 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb pane_color_ = {250, 250, 250};
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb grip_dot_color_ = {110, 110, 110};
+
 public:
 
     std::function<void()> on_moved;
@@ -256,6 +264,94 @@ public:
 
     }
 
+    Srgb get_pane_color()
+
+    {
+
+        return pane_color_;
+
+    }
+
+    void set_pane_color(Srgb c)
+
+    {
+
+        pane_color_ = c;
+
+    }
+
+    void set_pane_color_rgb(int r, int g, int b)
+
+    {
+
+        pane_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_grip_dot_color()
+
+    {
+
+        return grip_dot_color_;
+
+    }
+
+    void set_grip_dot_color(Srgb c)
+
+    {
+
+        grip_dot_color_ = c;
+
+    }
+
+    void set_grip_dot_color_rgb(int r, int g, int b)
+
+    {
+
+        grip_dot_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_bar_thickness()
+
+    {
+
+        return bar_thickness_;
+
+    }
+
+    void set_bar_thickness(int v)
+
+    {
+
+        bar_thickness_ = v;
+
+    }
+
     SStyle style()
 
     {
@@ -310,7 +406,7 @@ public:
 
     {
 
-        unsigned long fill = styles_->get_color_rgb(250, 250, 250);
+        unsigned long fill = styles_->get_color_Srgb(pane_color_);
 
         XSetForeground(display_, gc_, fill);
 
@@ -342,7 +438,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -382,7 +478,7 @@ public:
 
         XDrawRectangle(display_, window_, gc_, bx1, by1, bx2 - bx1, by2 - by1);
 
-        unsigned long dot = styles_->get_color_rgb(110, 110, 110);
+        unsigned long dot = styles_->get_color_Srgb(grip_dot_color_);
 
         XSetForeground(display_, gc_, dot);
 

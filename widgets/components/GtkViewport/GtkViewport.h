@@ -42,6 +42,18 @@ private:
 
     int frame_inset_ = 3;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb content_background_color_ = {255, 255, 255};
+
+    Srgb grid_color_ = {210, 210, 210};
+
+    Srgb marker_color_ = {150, 180, 220};
+
+    Srgb shadow_light_color_ = {245, 245, 245};
+
+    Srgb shadow_dark_color_ = {105, 105, 105};
+
 public:
 
     GtkViewport(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -168,6 +180,142 @@ public:
 
     }
 
+    Srgb get_content_background_color()
+
+    {
+
+        return content_background_color_;
+
+    }
+
+    void set_content_background_color(Srgb c)
+
+    {
+
+        content_background_color_ = c;
+
+    }
+
+    void set_content_background_color_rgb(int r, int g, int b)
+
+    {
+
+        content_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_grid_color()
+
+    {
+
+        return grid_color_;
+
+    }
+
+    void set_grid_color(Srgb c)
+
+    {
+
+        grid_color_ = c;
+
+    }
+
+    void set_grid_color_rgb(int r, int g, int b)
+
+    {
+
+        grid_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_marker_color()
+
+    {
+
+        return marker_color_;
+
+    }
+
+    void set_marker_color(Srgb c)
+
+    {
+
+        marker_color_ = c;
+
+    }
+
+    void set_marker_color_rgb(int r, int g, int b)
+
+    {
+
+        marker_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_shadow_light_color()
+
+    {
+
+        return shadow_light_color_;
+
+    }
+
+    void set_shadow_light_color(Srgb c)
+
+    {
+
+        shadow_light_color_ = c;
+
+    }
+
+    void set_shadow_light_color_rgb(int r, int g, int b)
+
+    {
+
+        shadow_light_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_shadow_dark_color()
+
+    {
+
+        return shadow_dark_color_;
+
+    }
+
+    void set_shadow_dark_color(Srgb c)
+
+    {
+
+        shadow_dark_color_ = c;
+
+    }
+
+    void set_shadow_dark_color_rgb(int r, int g, int b)
+
+    {
+
+        shadow_dark_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_frame_inset()
+
+    {
+
+        return frame_inset_;
+
+    }
+
+    void set_frame_inset(int v)
+
+    {
+
+        frame_inset_ = v;
+
+    }
+
     SStyle style()
 
     {
@@ -244,13 +392,13 @@ public:
 
         // Content background.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(content_background_color_));
 
         XFillRectangle(display_, window_, gc_, cx1, cy1, cx2 - cx1, cy2 - cy1);
 
         // Sample content: grid lines shifted by the scroll offsets.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(210, 210, 210));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(grid_color_));
 
         xf::set_line_width(display_, gc_, 1);
 
@@ -294,7 +442,7 @@ public:
 
             int fy2 = my + 24 > cy2 ? cy2 : my + 24;
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(150, 180, 220));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(marker_color_));
 
             XFillRectangle(display_, window_, gc_, fx1, fy1, fx2 - fx1, fy2 - fy1);
 
@@ -311,9 +459,9 @@ public:
         // Shadowed frame: light top/left, dark bottom/right, then
         // the reverse just inside, giving the sunken shadow look.
 
-        unsigned long light = styles_->get_color_rgb(245, 245, 245);
+        unsigned long light = styles_->get_color_Srgb(shadow_light_color_);
 
-        unsigned long dark = styles_->get_color_rgb(105, 105, 105);
+        unsigned long dark = styles_->get_color_Srgb(shadow_dark_color_);
 
         XSetForeground(display_, gc_, dark);
 

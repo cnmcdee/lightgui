@@ -72,6 +72,12 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb page_background_color_ = {255, 255, 255};
+
+    Srgb page_text_color_ = {0, 0, 0};
+
 public:
 
     std::function<void()> on_change_page;
@@ -208,6 +214,54 @@ public:
 
     }
 
+    Srgb get_page_background_color()
+
+    {
+
+        return page_background_color_;
+
+    }
+
+    void set_page_background_color(Srgb c)
+
+    {
+
+        page_background_color_ = c;
+
+    }
+
+    void set_page_background_color_rgb(int r, int g, int b)
+
+    {
+
+        page_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_page_text_color()
+
+    {
+
+        return page_text_color_;
+
+    }
+
+    void set_page_text_color(Srgb c)
+
+    {
+
+        page_text_color_ = c;
+
+    }
+
+    void set_page_text_color_rgb(int r, int g, int b)
+
+    {
+
+        page_text_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -315,7 +369,7 @@ public:
 
         int py2 = y2_ - 4;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(page_background_color_));
 
         XFillRectangle(display_, window_, gc_, px1, py1, px2 - px1, py2 - py1);
 
@@ -331,7 +385,7 @@ public:
 
             SStyle page_style = st;
 
-            page_style.text_color_ = styles_->get_color_rgb(0, 0, 0);
+            page_style.text_color_ = styles_->get_color_Srgb(page_text_color_);
 
             xf::draw_text_centered(display_, window_, gc_, page_style, px1, py1 + 8, px2, py1 + 40, pages_[page_index_]);
 

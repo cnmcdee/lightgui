@@ -140,6 +140,12 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb trough_color_ = {228, 228, 228};
+
+    Srgb disabled_thumb_color_ = {190, 190, 190};
+
 public:
 
     std::function<void()> on_value_changed;
@@ -273,6 +279,70 @@ public:
 
     }
 
+    Srgb get_trough_color()
+
+    {
+
+        return trough_color_;
+
+    }
+
+    void set_trough_color(Srgb c)
+
+    {
+
+        trough_color_ = c;
+
+    }
+
+    void set_trough_color_rgb(int r, int g, int b)
+
+    {
+
+        trough_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_thumb_color()
+
+    {
+
+        return disabled_thumb_color_;
+
+    }
+
+    void set_disabled_thumb_color(Srgb c)
+
+    {
+
+        disabled_thumb_color_ = c;
+
+    }
+
+    void set_disabled_thumb_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_thumb_color_ = Srgb{r, g, b};
+
+    }
+
+    double get_step()
+
+    {
+
+        return step_;
+
+    }
+
+    void set_step(double v)
+
+    {
+
+        step_ = v;
+
+    }
+
     SStyle style()
 
     {
@@ -387,7 +457,7 @@ public:
 
         // Trough.
 
-        unsigned long trough_fill = styles_->get_color_rgb(228, 228, 228);
+        unsigned long trough_fill = styles_->get_color_Srgb(trough_color_);
 
         XSetForeground(display_, gc_, trough_fill);
 
@@ -407,7 +477,7 @@ public:
 
         {
 
-            thumb_style.fillColor_ = styles_->get_color_rgb(190, 190, 190);
+            thumb_style.fillColor_ = styles_->get_color_Srgb(disabled_thumb_color_);
 
         }
 

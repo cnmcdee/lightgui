@@ -209,6 +209,14 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb content_background_color_ = {255, 255, 255};
+
+    Srgb grid_color_ = {210, 210, 210};
+
+    Srgb scrollbar_track_color_ = {225, 225, 225};
+
 public:
 
     std::function<void()> on_click;
@@ -347,6 +355,94 @@ public:
 
     }
 
+    Srgb get_content_background_color()
+
+    {
+
+        return content_background_color_;
+
+    }
+
+    void set_content_background_color(Srgb c)
+
+    {
+
+        content_background_color_ = c;
+
+    }
+
+    void set_content_background_color_rgb(int r, int g, int b)
+
+    {
+
+        content_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_grid_color()
+
+    {
+
+        return grid_color_;
+
+    }
+
+    void set_grid_color(Srgb c)
+
+    {
+
+        grid_color_ = c;
+
+    }
+
+    void set_grid_color_rgb(int r, int g, int b)
+
+    {
+
+        grid_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_scrollbar_track_color()
+
+    {
+
+        return scrollbar_track_color_;
+
+    }
+
+    void set_scrollbar_track_color(Srgb c)
+
+    {
+
+        scrollbar_track_color_ = c;
+
+    }
+
+    void set_scrollbar_track_color_rgb(int r, int g, int b)
+
+    {
+
+        scrollbar_track_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_bar_size()
+
+    {
+
+        return bar_size_;
+
+    }
+
+    void set_bar_size(int v)
+
+    {
+
+        bar_size_ = v;
+
+    }
+
     SStyle style()
 
     {
@@ -475,7 +571,7 @@ public:
 
         int cy2 = cy1 + client_height();
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_Srgb(content_background_color_);
 
         XSetForeground(display_, gc_, white);
 
@@ -483,7 +579,7 @@ public:
 
         // Clip content drawing to the client area via simple intersection checks.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(210, 210, 210));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(grid_color_));
 
         xf::set_line_width(display_, gc_, 1);
 
@@ -568,7 +664,7 @@ public:
 
             int tx = cx2;
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(225, 225, 225));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(scrollbar_track_color_));
 
             XFillRectangle(display_, window_, gc_, tx, cy1, bar_size_, client_height());
 
@@ -598,7 +694,7 @@ public:
 
             int ty = cy2;
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(225, 225, 225));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(scrollbar_track_color_));
 
             XFillRectangle(display_, window_, gc_, cx1, ty, client_width(), bar_size_);
 

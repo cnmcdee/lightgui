@@ -36,6 +36,12 @@ private:
     int baseline_position_ = 0;   // kept for API parity; layout ignores it
     int clicked_zone_ = -1;       // 0 = start, 1 = center, 2 = end
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+    Srgb active_zone_outline_color_ = {30, 90, 180};
+    Srgb frame_background_color_ = {238, 238, 240};
+    Srgb start_zone_color_ = {220, 232, 248};
+    Srgb center_zone_color_ = {226, 244, 224};
+    Srgb end_zone_color_ = {248, 232, 214};
 public:
 
     GtkCenterBox(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -77,6 +83,126 @@ public:
 
     std::string get_text() { return text_; }
 
+    Srgb get_active_zone_outline_color()
+
+    {
+
+        return active_zone_outline_color_;
+
+    }
+
+    void set_active_zone_outline_color(Srgb c)
+
+    {
+
+        active_zone_outline_color_ = c;
+
+    }
+
+    void set_active_zone_outline_color_rgb(int r, int g, int b)
+
+    {
+
+        active_zone_outline_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_frame_background_color()
+
+    {
+
+        return frame_background_color_;
+
+    }
+
+    void set_frame_background_color(Srgb c)
+
+    {
+
+        frame_background_color_ = c;
+
+    }
+
+    void set_frame_background_color_rgb(int r, int g, int b)
+
+    {
+
+        frame_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_start_zone_color()
+
+    {
+
+        return start_zone_color_;
+
+    }
+
+    void set_start_zone_color(Srgb c)
+
+    {
+
+        start_zone_color_ = c;
+
+    }
+
+    void set_start_zone_color_rgb(int r, int g, int b)
+
+    {
+
+        start_zone_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_center_zone_color()
+
+    {
+
+        return center_zone_color_;
+
+    }
+
+    void set_center_zone_color(Srgb c)
+
+    {
+
+        center_zone_color_ = c;
+
+    }
+
+    void set_center_zone_color_rgb(int r, int g, int b)
+
+    {
+
+        center_zone_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_end_zone_color()
+
+    {
+
+        return end_zone_color_;
+
+    }
+
+    void set_end_zone_color(Srgb c)
+
+    {
+
+        end_zone_color_ = c;
+
+    }
+
+    void set_end_zone_color_rgb(int r, int g, int b)
+
+    {
+
+        end_zone_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style() { return styles_->resolve(style_name_); }
 
     void set_baseline_position(int position) { baseline_position_ = position; }
@@ -114,7 +240,7 @@ public:
 
         if (active)
         {
-            st.lineColor_ = styles_->get_color_rgb(30, 90, 180);
+            st.lineColor_ = styles_->get_color_Srgb(active_zone_outline_color_);
         }
 
         xf::fill_rounded_rect(display_, window_, gc_, st, r.x1, r.y1, r.x2, r.y2);
@@ -131,12 +257,12 @@ public:
 
         SStyle st = style();
         SStyle frame = st;
-        frame.fillColor_ = styles_->get_color_rgb(238, 238, 240);
+        frame.fillColor_ = styles_->get_color_Srgb(frame_background_color_);
         xf::draw_polished(display_, window_, gc_, frame, x1_, y1_, x2_, y2_);
 
-        draw_zone(start_rect(), "Start", styles_->get_color_rgb(220, 232, 248), clicked_zone_ == 0);
-        draw_zone(center_rect(), "Center", styles_->get_color_rgb(226, 244, 224), clicked_zone_ == 1);
-        draw_zone(end_rect(), "End", styles_->get_color_rgb(248, 232, 214), clicked_zone_ == 2);
+        draw_zone(start_rect(), "Start", styles_->get_color_Srgb(start_zone_color_), clicked_zone_ == 0);
+        draw_zone(center_rect(), "Center", styles_->get_color_Srgb(center_zone_color_), clicked_zone_ == 1);
+        draw_zone(end_rect(), "End", styles_->get_color_Srgb(end_zone_color_), clicked_zone_ == 2);
 
         if (focused_)
         {

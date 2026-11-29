@@ -39,6 +39,12 @@ private:
 
     int orientation_ = 0;      // 0 = horizontal, 1 = vertical
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb dark_color_ = {150, 150, 150};
+
+    Srgb light_color_ = {248, 248, 248};
+
 public:
 
     GtkSeparator(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -169,6 +175,54 @@ public:
 
     }
 
+    Srgb get_dark_color()
+
+    {
+
+        return dark_color_;
+
+    }
+
+    void set_dark_color(Srgb c)
+
+    {
+
+        dark_color_ = c;
+
+    }
+
+    void set_dark_color_rgb(int r, int g, int b)
+
+    {
+
+        dark_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_light_color()
+
+    {
+
+        return light_color_;
+
+    }
+
+    void set_light_color(Srgb c)
+
+    {
+
+        light_color_ = c;
+
+    }
+
+    void set_light_color_rgb(int r, int g, int b)
+
+    {
+
+        light_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -209,9 +263,9 @@ public:
 
         }
 
-        unsigned long dark = styles_->get_color_rgb(150, 150, 150);
+        unsigned long dark = styles_->get_color_Srgb(dark_color_);
 
-        unsigned long light = styles_->get_color_rgb(248, 248, 248);
+        unsigned long light = styles_->get_color_Srgb(light_color_);
 
         if (orientation_ == 0)
 

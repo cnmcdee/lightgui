@@ -92,6 +92,14 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb dot_dark_color_ = {140, 140, 140};
+
+    Srgb dot_light_color_ = {235, 235, 235};
+
 public:
 
     std::function<void()> on_reorder;
@@ -226,6 +234,78 @@ public:
 
     }
 
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_dot_dark_color()
+
+    {
+
+        return dot_dark_color_;
+
+    }
+
+    void set_dot_dark_color(Srgb c)
+
+    {
+
+        dot_dark_color_ = c;
+
+    }
+
+    void set_dot_dark_color_rgb(int r, int g, int b)
+
+    {
+
+        dot_dark_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_dot_light_color()
+
+    {
+
+        return dot_light_color_;
+
+    }
+
+    void set_dot_light_color(Srgb c)
+
+    {
+
+        dot_light_color_ = c;
+
+    }
+
+    void set_dot_light_color_rgb(int r, int g, int b)
+
+    {
+
+        dot_light_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -300,13 +380,13 @@ public:
 
         {
 
-            ts.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            ts.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
-        unsigned long dot_dark = styles_->get_color_rgb(140, 140, 140);
+        unsigned long dot_dark = styles_->get_color_Srgb(dot_dark_color_);
 
-        unsigned long dot_light = styles_->get_color_rgb(235, 235, 235);
+        unsigned long dot_light = styles_->get_color_Srgb(dot_light_color_);
 
         XSetForeground(display_, gc_, st.fillColor_);
 

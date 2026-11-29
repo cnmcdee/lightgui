@@ -48,6 +48,12 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb body_background_color_ = {255, 255, 255};
+
 public:
 
     std::function<void(bool)> on_toggled;
@@ -182,6 +188,70 @@ public:
 
     }
 
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_body_background_color()
+
+    {
+
+        return body_background_color_;
+
+    }
+
+    void set_body_background_color(Srgb c)
+
+    {
+
+        body_background_color_ = c;
+
+    }
+
+    void set_body_background_color_rgb(int r, int g, int b)
+
+    {
+
+        body_background_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_header_height()
+
+    {
+
+        return header_height_;
+
+    }
+
+    void set_header_height(int v)
+
+    {
+
+        header_height_ = v;
+
+    }
+
     SStyle style()
 
     {
@@ -272,7 +342,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -322,7 +392,7 @@ public:
 
             // Framed body area.
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(body_background_color_));
 
             XFillRectangle(display_, window_, gc_, bx1 + 1, by1 + 1, bx2 - bx1 - 2, by2 - by1 - 2);
 

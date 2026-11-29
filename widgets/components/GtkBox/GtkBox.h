@@ -46,6 +46,10 @@ private:
     int sample_count_ = 3;      // slots drawn by draw() for the bare demo
     int selected_slot_ = -1;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+    Srgb frame_background_color_ = {238, 238, 240};
+    Srgb selected_slot_color_ = {197, 220, 248};
+    Srgb arrow_color_ = {120, 120, 130};
 public:
 
     GtkBox(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -86,6 +90,94 @@ public:
     void set_text(std::string t) { text_ = t; }
 
     std::string get_text() { return text_; }
+
+    Srgb get_frame_background_color()
+
+    {
+
+        return frame_background_color_;
+
+    }
+
+    void set_frame_background_color(Srgb c)
+
+    {
+
+        frame_background_color_ = c;
+
+    }
+
+    void set_frame_background_color_rgb(int r, int g, int b)
+
+    {
+
+        frame_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_slot_color()
+
+    {
+
+        return selected_slot_color_;
+
+    }
+
+    void set_selected_slot_color(Srgb c)
+
+    {
+
+        selected_slot_color_ = c;
+
+    }
+
+    void set_selected_slot_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_slot_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_arrow_color()
+
+    {
+
+        return arrow_color_;
+
+    }
+
+    void set_arrow_color(Srgb c)
+
+    {
+
+        arrow_color_ = c;
+
+    }
+
+    void set_arrow_color_rgb(int r, int g, int b)
+
+    {
+
+        arrow_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_preferred_size()
+
+    {
+
+        return preferred_size_;
+
+    }
+
+    void set_preferred_size(int v)
+
+    {
+
+        preferred_size_ = v;
+
+    }
 
     SStyle style() { return styles_->resolve(style_name_); }
 
@@ -178,7 +270,7 @@ public:
         // Faint frame behind the slots.
 
         SStyle frame = st;
-        frame.fillColor_ = styles_->get_color_rgb(238, 238, 240);
+        frame.fillColor_ = styles_->get_color_Srgb(frame_background_color_);
         xf::draw_polished(display_, window_, gc_, frame, x1_, y1_, x2_, y2_);
 
         for (int i = 0; i < sample_count_; ++i)
@@ -188,7 +280,7 @@ public:
 
             if (i == selected_slot_)
             {
-                slot.fillColor_ = styles_->get_color_rgb(197, 220, 248);
+                slot.fillColor_ = styles_->get_color_Srgb(selected_slot_color_);
             }
 
             xf::fill_rounded_rect(display_, window_, gc_, slot, r.x1, r.y1, r.x2, r.y2);
@@ -198,7 +290,7 @@ public:
 
         // A small arrow in the corner shows the packing direction.
 
-        unsigned long arrow = styles_->get_color_rgb(120, 120, 130);
+        unsigned long arrow = styles_->get_color_Srgb(arrow_color_);
 
         if (orientation_ == ORIENTATION_HORIZONTAL)
         {

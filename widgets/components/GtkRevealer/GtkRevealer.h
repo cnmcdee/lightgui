@@ -42,6 +42,12 @@ private:
 
     std::string child_label_ = "Child";
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
+    Srgb faint_color_ = {180, 180, 180};
+
 public:
 
     std::function<void()> on_click;
@@ -175,6 +181,54 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_faint_color()
+
+    {
+
+        return faint_color_;
+
+    }
+
+    void set_faint_color(Srgb c)
+
+    {
+
+        faint_color_ = c;
+
+    }
+
+    void set_faint_color_rgb(int r, int g, int b)
+
+    {
+
+        faint_color_ = Srgb{r, g, b};
 
     }
 
@@ -364,7 +418,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 
@@ -372,7 +426,7 @@ public:
 
         {
 
-            unsigned long faint = styles_->get_color_rgb(180, 180, 180);
+            unsigned long faint = styles_->get_color_Srgb(faint_color_);
 
             XSetForeground(display_, gc_, faint);
 
@@ -432,7 +486,7 @@ public:
 
                 {
 
-                    fst.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                    fst.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
                 }
 

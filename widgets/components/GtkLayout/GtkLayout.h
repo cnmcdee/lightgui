@@ -40,6 +40,11 @@ private:
     int grid_step_ = 32;        // dot spacing in virtual coordinates
     int scroll_step_ = 32;      // one wheel notch / arrow key
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+    Srgb canvas_color_ = {250, 250, 250};
+    Srgb grid_color_ = {170, 175, 185};
+    Srgb scrollbar_track_color_ = {225, 225, 228};
+    Srgb scrollbar_thumb_color_ = {150, 155, 165};
 public:
 
     GtkLayout(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -88,6 +93,134 @@ public:
 
     std::string get_text() { return text_; }
 
+    Srgb get_canvas_color()
+
+    {
+
+        return canvas_color_;
+
+    }
+
+    void set_canvas_color(Srgb c)
+
+    {
+
+        canvas_color_ = c;
+
+    }
+
+    void set_canvas_color_rgb(int r, int g, int b)
+
+    {
+
+        canvas_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_grid_color()
+
+    {
+
+        return grid_color_;
+
+    }
+
+    void set_grid_color(Srgb c)
+
+    {
+
+        grid_color_ = c;
+
+    }
+
+    void set_grid_color_rgb(int r, int g, int b)
+
+    {
+
+        grid_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_scrollbar_track_color()
+
+    {
+
+        return scrollbar_track_color_;
+
+    }
+
+    void set_scrollbar_track_color(Srgb c)
+
+    {
+
+        scrollbar_track_color_ = c;
+
+    }
+
+    void set_scrollbar_track_color_rgb(int r, int g, int b)
+
+    {
+
+        scrollbar_track_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_scrollbar_thumb_color()
+
+    {
+
+        return scrollbar_thumb_color_;
+
+    }
+
+    void set_scrollbar_thumb_color(Srgb c)
+
+    {
+
+        scrollbar_thumb_color_ = c;
+
+    }
+
+    void set_scrollbar_thumb_color_rgb(int r, int g, int b)
+
+    {
+
+        scrollbar_thumb_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_grid_step()
+
+    {
+
+        return grid_step_;
+
+    }
+
+    void set_grid_step(int v)
+
+    {
+
+        grid_step_ = v;
+
+    }
+
+    int get_scroll_step()
+
+    {
+
+        return scroll_step_;
+
+    }
+
+    void set_scroll_step(int v)
+
+    {
+
+        scroll_step_ = v;
+
+    }
+
     SStyle style() { return styles_->resolve(style_name_); }
 
     void set_virtual_size(int w, int h)
@@ -129,13 +262,13 @@ public:
 
         SStyle st = style();
         SStyle frame = st;
-        frame.fillColor_ = styles_->get_color_rgb(250, 250, 250);
+        frame.fillColor_ = styles_->get_color_Srgb(canvas_color_);
         xf::draw_polished(display_, window_, gc_, frame, x1_, y1_, x2_, y2_);
 
         // Grid dots across the visible window, shifted by the scroll
         // offsets so the pattern stays fixed to the virtual area.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(170, 175, 185));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(grid_color_));
 
         int first_vx = (hadjust_ / grid_step_) * grid_step_;
         int first_vy = (vadjust_ / grid_step_) * grid_step_;
@@ -178,8 +311,8 @@ public:
 
     void draw_scrollbars()
     {
-        unsigned long track = styles_->get_color_rgb(225, 225, 228);
-        unsigned long thumb = styles_->get_color_rgb(150, 155, 165);
+        unsigned long track = styles_->get_color_Srgb(scrollbar_track_color_);
+        unsigned long thumb = styles_->get_color_Srgb(scrollbar_thumb_color_);
         int bar = 8;
 
         XSetForeground(display_, gc_, track);

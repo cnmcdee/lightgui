@@ -175,6 +175,12 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb grip_dot_color_ = {110, 110, 110};
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
 public:
 
     std::function<void()> on_band_move;
@@ -309,6 +315,86 @@ public:
 
     }
 
+    Srgb get_grip_dot_color()
+
+    {
+
+        return grip_dot_color_;
+
+    }
+
+    void set_grip_dot_color(Srgb c)
+
+    {
+
+        grip_dot_color_ = c;
+
+    }
+
+    void set_grip_dot_color_rgb(int r, int g, int b)
+
+    {
+
+        grip_dot_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_row_height()
+
+    {
+
+        return row_height_;
+
+    }
+
+    void set_row_height(int v)
+
+    {
+
+        row_height_ = v;
+
+    }
+
+    int get_gripper_width()
+
+    {
+
+        return gripper_width_;
+
+    }
+
+    void set_gripper_width(int v)
+
+    {
+
+        gripper_width_ = v;
+
+    }
+
     SStyle style()
 
     {
@@ -361,7 +447,7 @@ public:
 
         // Gripper: two vertical columns of 2px dots in a 10px zone.
 
-        unsigned long dot = styles_->get_color_rgb(110, 110, 110);
+        unsigned long dot = styles_->get_color_Srgb(grip_dot_color_);
 
         XSetForeground(display_, gc_, dot);
 
@@ -405,7 +491,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
         }
 

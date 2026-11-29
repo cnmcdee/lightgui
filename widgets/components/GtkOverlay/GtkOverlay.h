@@ -54,6 +54,14 @@ private:
     int margin_ = 8;            // gap between an overlay and the edge it hugs
     int selected_overlay_ = -1;
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+    Srgb main_background_color_ = {232, 238, 246};
+    Srgb overlay_color_1_ = {70, 110, 180};
+    Srgb overlay_color_2_ = {60, 150, 90};
+    Srgb overlay_color_3_ = {190, 110, 40};
+    Srgb chip_outline_color_ = {30, 30, 30};
+    Srgb chip_text_color_ = {255, 255, 255};
+    Srgb selected_chip_outline_color_ = {255, 220, 60};
 public:
 
     std::function<void(std::string)> on_overlay_click;
@@ -101,6 +109,190 @@ public:
     void set_text(std::string t) { text_ = t; }
 
     std::string get_text() { return text_; }
+
+    Srgb get_main_background_color()
+
+    {
+
+        return main_background_color_;
+
+    }
+
+    void set_main_background_color(Srgb c)
+
+    {
+
+        main_background_color_ = c;
+
+    }
+
+    void set_main_background_color_rgb(int r, int g, int b)
+
+    {
+
+        main_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_overlay_color_1()
+
+    {
+
+        return overlay_color_1_;
+
+    }
+
+    void set_overlay_color_1(Srgb c)
+
+    {
+
+        overlay_color_1_ = c;
+
+    }
+
+    void set_overlay_color_1_rgb(int r, int g, int b)
+
+    {
+
+        overlay_color_1_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_overlay_color_2()
+
+    {
+
+        return overlay_color_2_;
+
+    }
+
+    void set_overlay_color_2(Srgb c)
+
+    {
+
+        overlay_color_2_ = c;
+
+    }
+
+    void set_overlay_color_2_rgb(int r, int g, int b)
+
+    {
+
+        overlay_color_2_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_overlay_color_3()
+
+    {
+
+        return overlay_color_3_;
+
+    }
+
+    void set_overlay_color_3(Srgb c)
+
+    {
+
+        overlay_color_3_ = c;
+
+    }
+
+    void set_overlay_color_3_rgb(int r, int g, int b)
+
+    {
+
+        overlay_color_3_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_chip_outline_color()
+
+    {
+
+        return chip_outline_color_;
+
+    }
+
+    void set_chip_outline_color(Srgb c)
+
+    {
+
+        chip_outline_color_ = c;
+
+    }
+
+    void set_chip_outline_color_rgb(int r, int g, int b)
+
+    {
+
+        chip_outline_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_chip_text_color()
+
+    {
+
+        return chip_text_color_;
+
+    }
+
+    void set_chip_text_color(Srgb c)
+
+    {
+
+        chip_text_color_ = c;
+
+    }
+
+    void set_chip_text_color_rgb(int r, int g, int b)
+
+    {
+
+        chip_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_chip_outline_color()
+
+    {
+
+        return selected_chip_outline_color_;
+
+    }
+
+    void set_selected_chip_outline_color(Srgb c)
+
+    {
+
+        selected_chip_outline_color_ = c;
+
+    }
+
+    void set_selected_chip_outline_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_chip_outline_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_margin()
+
+    {
+
+        return margin_;
+
+    }
+
+    void set_margin(int v)
+
+    {
+
+        margin_ = v;
+
+    }
 
     SStyle style() { return styles_->resolve(style_name_); }
 
@@ -189,7 +381,7 @@ public:
         // Main child area.
 
         SStyle main_style = st;
-        main_style.fillColor_ = styles_->get_color_rgb(232, 238, 246);
+        main_style.fillColor_ = styles_->get_color_Srgb(main_background_color_);
         xf::draw_polished(display_, window_, gc_, main_style, x1_, y1_, x2_, y2_);
         xf::draw_text_centered(display_, window_, gc_, main_style, x1_, y1_, x2_, y2_, text_);
 
@@ -197,9 +389,9 @@ public:
         // stand in for translucency, which plain X fills cannot do.
 
         const unsigned long tints[3] = {
-            styles_->get_color_rgb(70, 110, 180),
-            styles_->get_color_rgb(60, 150, 90),
-            styles_->get_color_rgb(190, 110, 40)
+            styles_->get_color_Srgb(overlay_color_1_),
+            styles_->get_color_Srgb(overlay_color_2_),
+            styles_->get_color_Srgb(overlay_color_3_)
         };
 
         for (int i = 0; i < (int)overlays_.size(); ++i)
@@ -207,12 +399,12 @@ public:
             Rect r = overlay_rect(i);
             SStyle chip = st;
             chip.fillColor_ = tints[i % 3];
-            chip.lineColor_ = styles_->get_color_rgb(30, 30, 30);
-            chip.text_color_ = styles_->get_color_rgb(255, 255, 255);
+            chip.lineColor_ = styles_->get_color_Srgb(chip_outline_color_);
+            chip.text_color_ = styles_->get_color_Srgb(chip_text_color_);
 
             if (i == selected_overlay_)
             {
-                chip.lineColor_ = styles_->get_color_rgb(255, 220, 60);
+                chip.lineColor_ = styles_->get_color_Srgb(selected_chip_outline_color_);
             }
 
             xf::fill_rounded_rect(display_, window_, gc_, chip, r.x1, r.y1, r.x2, r.y2);

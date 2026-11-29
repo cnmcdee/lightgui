@@ -276,6 +276,16 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb viewport_background_color_ = {255, 255, 255};
+
+    Srgb grid_color_ = {210, 210, 210};
+
+    Srgb scrollbar_track_color_ = {235, 235, 235};
+
+    Srgb scrollbar_thumb_color_ = {170, 170, 170};
+
 public:
 
     GtkScrolledWindow(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -401,6 +411,118 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_viewport_background_color()
+
+    {
+
+        return viewport_background_color_;
+
+    }
+
+    void set_viewport_background_color(Srgb c)
+
+    {
+
+        viewport_background_color_ = c;
+
+    }
+
+    void set_viewport_background_color_rgb(int r, int g, int b)
+
+    {
+
+        viewport_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_grid_color()
+
+    {
+
+        return grid_color_;
+
+    }
+
+    void set_grid_color(Srgb c)
+
+    {
+
+        grid_color_ = c;
+
+    }
+
+    void set_grid_color_rgb(int r, int g, int b)
+
+    {
+
+        grid_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_scrollbar_track_color()
+
+    {
+
+        return scrollbar_track_color_;
+
+    }
+
+    void set_scrollbar_track_color(Srgb c)
+
+    {
+
+        scrollbar_track_color_ = c;
+
+    }
+
+    void set_scrollbar_track_color_rgb(int r, int g, int b)
+
+    {
+
+        scrollbar_track_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_scrollbar_thumb_color()
+
+    {
+
+        return scrollbar_thumb_color_;
+
+    }
+
+    void set_scrollbar_thumb_color(Srgb c)
+
+    {
+
+        scrollbar_thumb_color_ = c;
+
+    }
+
+    void set_scrollbar_thumb_color_rgb(int r, int g, int b)
+
+    {
+
+        scrollbar_thumb_color_ = Srgb{r, g, b};
+
+    }
+
+    int get_bar()
+
+    {
+
+        return bar_;
+
+    }
+
+    void set_bar(int v)
+
+    {
+
+        bar_ = v;
 
     }
 
@@ -534,14 +656,14 @@ public:
 
         // Viewport background.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(viewport_background_color_));
 
         XFillRectangle(display_, window_, gc_, vx1, vy1, vx2 - vx1, vy2 - vy1);
 
         // Sample content: a grid offset by the scroll position,
         // clipped by hand to the viewport band.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(210, 210, 210));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(grid_color_));
 
         xf::set_line_width(display_, gc_, 1);
 
@@ -587,7 +709,7 @@ public:
 
             int tx = vx2;
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(235, 235, 235));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(scrollbar_track_color_));
 
             XFillRectangle(display_, window_, gc_, tx, vy1, bar_, vy2 - vy1);
 
@@ -599,7 +721,7 @@ public:
 
             vthumb(ty1, ty2);
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(170, 170, 170));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(scrollbar_thumb_color_));
 
             XFillRectangle(display_, window_, gc_, tx + 2, ty1, bar_ - 4, ty2 - ty1);
 
@@ -617,7 +739,7 @@ public:
 
             int ty = vy2;
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(235, 235, 235));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(scrollbar_track_color_));
 
             XFillRectangle(display_, window_, gc_, vx1, ty, vx2 - vx1, bar_);
 
@@ -629,7 +751,7 @@ public:
 
             hthumb(tx1, tx2);
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(170, 170, 170));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(scrollbar_thumb_color_));
 
             XFillRectangle(display_, window_, gc_, tx1, ty + 2, tx2 - tx1, bar_ - 4);
 
