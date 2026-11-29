@@ -1,0 +1,548 @@
+name,source,result,note
+GtkAboutDialog,existing,PASS,kept existing shot
+GtkAccelLabel,existing,PASS,kept existing shot
+GtkActionBar,existing,PASS,kept existing shot
+GtkAppChooserButton,existing,PASS,kept existing shot
+GtkAppChooserDialog,existing,PASS,kept existing shot
+GtkAppChooserWidget,existing,PASS,kept existing shot
+GtkApplicationWindow,existing,PASS,kept existing shot
+GtkAspectFrame,existing,PASS,kept existing shot
+GtkAssistant,existing,PASS,kept existing shot
+GtkBox,existing,PASS,kept existing shot
+GtkButton,existing,PASS,kept existing shot
+GtkButtonBox,existing,PASS,kept existing shot
+GtkCalendar,existing,PASS,kept existing shot
+GtkCellView,existing,PASS,kept existing shot
+GtkCenterBox,existing,PASS,kept existing shot
+GtkCheckButton,existing,PASS,kept existing shot
+GtkCheckMenuItem,existing,PASS,kept existing shot
+GtkColorButton,existing,PASS,kept existing shot
+GtkColorChooserDialog,existing,PASS,kept existing shot
+GtkColorChooserWidget,existing,PASS,kept existing shot
+GtkColorDialogButton,existing,PASS,kept existing shot
+GtkColumnView,existing,PASS,kept existing shot
+GtkComboBox,existing,PASS,kept existing shot
+GtkComboBoxText,existing,PASS,kept existing shot
+GtkDialog,existing,PASS,kept existing shot
+GtkDrawingArea,existing,PASS,kept existing shot
+GtkDropDown,existing,PASS,kept existing shot
+GtkEditableLabel,existing,PASS,kept existing shot
+GtkEntry,existing,PASS,kept existing shot
+GtkEntryCompletion,existing,PASS,kept existing shot
+GtkEventBox,existing,PASS,kept existing shot
+GtkExpander,existing,PASS,kept existing shot
+GtkFileChooserButton,existing,PASS,kept existing shot
+GtkFileChooserDialog,existing,PASS,kept existing shot
+GtkFileChooserWidget,existing,PASS,kept existing shot
+GtkFixed,existing,PASS,kept existing shot
+GtkFlowBox,existing,PASS,kept existing shot
+GtkFontButton,existing,PASS,kept existing shot
+GtkFontChooserDialog,existing,PASS,kept existing shot
+GtkFontChooserWidget,existing,PASS,kept existing shot
+GtkFrame,existing,PASS,kept existing shot
+GtkGLArea,existing,PASS,kept existing shot
+GtkGrid,existing,PASS,kept existing shot
+GtkGridView,existing,PASS,kept existing shot
+GtkHeaderBar,existing,PASS,kept existing shot
+GtkIconView,existing,PASS,kept existing shot
+GtkImage,existing,PASS,kept existing shot
+GtkInfoBar,existing,PASS,kept existing shot
+GtkInscription,existing,PASS,kept existing shot
+GtkInvisible,existing,PASS,kept existing shot
+GtkLabel,existing,PASS,kept existing shot
+GtkLayout,existing,PASS,kept existing shot
+GtkLevelBar,existing,PASS,kept existing shot
+GtkLinkButton,existing,PASS,kept existing shot
+GtkListBox,existing,PASS,kept existing shot
+GtkListView,existing,PASS,kept existing shot
+GtkLockButton,existing,PASS,kept existing shot
+GtkMediaControls,existing,PASS,kept existing shot
+GtkMenu,existing,PASS,kept existing shot
+GtkMenuBar,existing,PASS,kept existing shot
+GtkMenuButton,existing,PASS,kept existing shot
+GtkMenuItem,existing,PASS,kept existing shot
+GtkMessageDialog,existing,PASS,kept existing shot
+GtkModelButton,existing,PASS,kept existing shot
+GtkNotebook,existing,PASS,kept existing shot
+GtkOverlay,existing,PASS,kept existing shot
+GtkPaned,existing,PASS,kept existing shot
+GtkPasswordEntry,existing,PASS,kept existing shot
+GtkPicture,existing,PASS,kept existing shot
+GtkPlacesSidebar,existing,PASS,kept existing shot
+GtkPopover,existing,PASS,kept existing shot
+GtkPrintUnixDialog,existing,PASS,kept existing shot
+GtkProgressBar,existing,PASS,kept existing shot
+GtkRadioButton,existing,PASS,kept existing shot
+GtkRadioMenuItem,existing,PASS,kept existing shot
+GtkRevealer,existing,PASS,kept existing shot
+GtkScale,existing,PASS,kept existing shot
+GtkScaleButton,existing,PASS,kept existing shot
+GtkScrollbar,existing,PASS,kept existing shot
+GtkScrolledWindow,existing,PASS,kept existing shot
+GtkSearchBar,existing,PASS,kept existing shot
+GtkSearchEntry,existing,PASS,kept existing shot
+GtkSeparator,existing,PASS,kept existing shot
+GtkSeparatorMenuItem,existing,PASS,kept existing shot
+GtkShortcutsWindow,existing,PASS,kept existing shot
+GtkSpinButton,existing,PASS,kept existing shot
+GtkSpinner,existing,PASS,kept existing shot
+GtkStack,existing,PASS,kept existing shot
+GtkStackSidebar,existing,PASS,kept existing shot
+GtkStackSwitcher,existing,PASS,kept existing shot
+GtkStatusbar,existing,PASS,kept existing shot
+GtkSwitch,existing,PASS,kept existing shot
+GtkTextView,existing,PASS,kept existing shot
+GtkToggleButton,existing,PASS,kept existing shot
+GtkToggleToolButton,existing,PASS,kept existing shot
+GtkToolButton,existing,PASS,kept existing shot
+GtkToolbar,existing,PASS,kept existing shot
+GtkTreeView,existing,PASS,kept existing shot
+GtkVideo,existing,PASS,kept existing shot
+GtkViewport,existing,PASS,kept existing shot
+GtkVolumeButton,existing,PASS,kept existing shot
+GtkWindow,existing,PASS,kept existing shot
+IndADX,existing,PASS,kept existing shot
+IndADXR,existing,PASS,kept existing shot
+IndALMA,existing,PASS,kept existing shot
+IndAPO,existing,PASS,kept existing shot
+IndATR,existing,PASS,kept existing shot
+IndAcceleratorOscillator,existing,PASS,kept existing shot
+IndAccumulationDistributionLine,existing,PASS,kept existing shot
+IndAccumulativeSwingIndex,existing,PASS,kept existing shot
+IndAdaptiveCyberCycle,existing,PASS,kept existing shot
+IndAdaptiveRSI,existing,PASS,kept existing shot
+IndAlligatorJaw,existing,PASS,kept existing shot
+IndAlligatorLips,existing,PASS,kept existing shot
+IndAlligatorTeeth,existing,PASS,kept existing shot
+IndAnchoredVWAP,existing,PASS,kept existing shot
+IndAroonDown,existing,PASS,kept existing shot
+IndAroonOscillator,existing,PASS,kept existing shot
+IndAroonUp,existing,PASS,kept existing shot
+IndAutocorrelation,existing,PASS,kept existing shot
+IndAwesomeOscillator,existing,PASS,kept existing shot
+IndBalanceOfPower,existing,PASS,kept existing shot
+IndBearPower,existing,PASS,kept existing shot
+IndBollingerBands,existing,PASS,kept existing shot
+IndBollingerBandwidth,existing,PASS,kept existing shot
+IndBollingerPercentB,existing,PASS,kept existing shot
+IndBullPower,existing,PASS,kept existing shot
+IndCCI,existing,PASS,kept existing shot
+IndCamarillaPivotPoints,existing,PASS,kept existing shot
+IndCenterOfGravity,existing,PASS,kept existing shot
+IndChaikinMoneyFlow,existing,PASS,kept existing shot
+IndChaikinOscillator,existing,PASS,kept existing shot
+IndChaikinVolatility,existing,PASS,kept existing shot
+IndChandeForecastOscillator,existing,PASS,kept existing shot
+IndChandeKrollStop,existing,PASS,kept existing shot
+IndChandeMomentumOscillator,existing,PASS,kept existing shot
+IndChandelierExit,existing,PASS,kept existing shot
+IndChandelierExitLong,existing,PASS,kept existing shot
+IndChandelierExitShort,existing,PASS,kept existing shot
+IndChikouSpan,existing,PASS,kept existing shot
+IndChoppinessIndex,existing,PASS,kept existing shot
+IndCloseVolatility,existing,PASS,kept existing shot
+IndConnorsRSI,existing,PASS,kept existing shot
+IndCoppockCurve,existing,PASS,kept existing shot
+IndCorrelation,existing,PASS,kept existing shot
+IndCorrelationCoefficient,existing,PASS,kept existing shot
+IndCovariance,existing,PASS,kept existing shot
+IndCumulativeVolumeDelta,existing,PASS,kept existing shot
+IndCutlerRSI,existing,PASS,kept existing shot
+IndCyberCycle,existing,PASS,kept existing shot
+IndDEMA,existing,PASS,kept existing shot
+IndDPO,existing,PASS,kept existing shot
+IndDSS,existing,PASS,kept existing shot
+IndDX,existing,PASS,kept existing shot
+IndDeMarker,existing,PASS,kept existing shot
+IndDecycler,existing,PASS,kept existing shot
+IndDemandIndex,existing,PASS,kept existing shot
+IndDetrendedPriceOscillator,existing,PASS,kept existing shot
+IndDisparityIndex,existing,PASS,kept existing shot
+IndDominantCycle,existing,PASS,kept existing shot
+IndDominantCyclePeriod,existing,PASS,kept existing shot
+IndDonchianChannels,existing,PASS,kept existing shot
+IndDonchianLower,existing,PASS,kept existing shot
+IndDonchianMiddle,existing,PASS,kept existing shot
+IndDonchianUpper,existing,PASS,kept existing shot
+IndDoubleStochastic,existing,PASS,kept existing shot
+IndDynamicMomentumIndex,existing,PASS,kept existing shot
+IndEMA,existing,PASS,kept existing shot
+IndEaseOfMovement,existing,PASS,kept existing shot
+IndEfficiencyRatio,existing,PASS,kept existing shot
+IndEhlersDecycler,existing,PASS,kept existing shot
+IndEhlersSmoothedRSI,existing,PASS,kept existing shot
+IndEhlersSuperSmoother,existing,PASS,kept existing shot
+IndEhlersTrendline,existing,PASS,kept existing shot
+IndElderForceIndex,existing,PASS,kept existing shot
+IndElderImpulse,existing,PASS,kept existing shot
+IndElderRayBear,existing,PASS,kept existing shot
+IndElderRayBull,existing,PASS,kept existing shot
+IndElderSafeZone,existing,PASS,kept existing shot
+IndErgodicOscillator,existing,PASS,kept existing shot
+IndEvenBetterSineWave,existing,PASS,kept existing shot
+IndFAMA,existing,PASS,kept existing shot
+IndFRAMA,existing,PASS,kept existing shot
+IndFibonacciPivotPoints,existing,PASS,kept existing shot
+IndFisherTransform,existing,PASS,kept existing shot
+IndFractalDimension,existing,PASS,kept existing shot
+IndFractalDimensionIndex,existing,PASS,kept existing shot
+IndFractalDown,existing,PASS,kept existing shot
+IndFractalUp,existing,PASS,kept existing shot
+IndGannHiLoActivator,existing,PASS,kept existing shot
+IndGannSwingOscillator,existing,PASS,kept existing shot
+IndGarmanKlassVolatility,existing,PASS,kept existing shot
+IndGatorOscillator,existing,PASS,kept existing shot
+IndGaussianMA,existing,PASS,kept existing shot
+IndGopalakrishnanRangeIndex,existing,PASS,kept existing shot
+IndGuppyMMA,existing,PASS,kept existing shot
+IndHMA,existing,PASS,kept existing shot
+IndHalfTrend,existing,PASS,kept existing shot
+IndHighLowRange,existing,PASS,kept existing shot
+IndHistoricalVolatility,existing,PASS,kept existing shot
+IndHurstExponent,existing,PASS,kept existing shot
+IndInertia,existing,PASS,kept existing shot
+IndIntradayIntensityIndex,existing,PASS,kept existing shot
+IndIntradayMomentumIndex,existing,PASS,kept existing shot
+IndInverseFisherTransform,existing,PASS,kept existing shot
+IndJurikMovingAverage,existing,PASS,kept existing shot
+IndJurikVelocity,existing,PASS,kept existing shot
+IndKAMA,existing,PASS,kept existing shot
+IndKDJ,existing,PASS,kept existing shot
+IndKST,existing,PASS,kept existing shot
+IndKairi,existing,PASS,kept existing shot
+IndKeltnerBandwidth,existing,PASS,kept existing shot
+IndKeltnerChannels,existing,PASS,kept existing shot
+IndKijunSen,existing,PASS,kept existing shot
+IndKlingerVolumeOscillator,existing,PASS,kept existing shot
+IndKurtosis,existing,PASS,kept existing shot
+IndLSMA,existing,PASS,kept existing shot
+IndLaguerreFilter,existing,PASS,kept existing shot
+IndLaguerreRSI,existing,PASS,kept existing shot
+IndLinReg,existing,PASS,kept existing shot
+IndLinRegAngle,existing,PASS,kept existing shot
+IndLinRegIntercept,existing,PASS,kept existing shot
+IndLinRegSlope,existing,PASS,kept existing shot
+IndLinearRegressionForecast,existing,PASS,kept existing shot
+IndLinearRegressionIntercept,existing,PASS,kept existing shot
+IndLinearRegressionOscillator,existing,PASS,kept existing shot
+IndLinearRegressionSlope,existing,PASS,kept existing shot
+IndMACD,existing,PASS,kept existing shot
+IndMACDHistogram,existing,PASS,kept existing shot
+IndMACDofRSI,existing,PASS,kept existing shot
+IndMAEnvelopeLower,existing,PASS,kept existing shot
+IndMAEnvelopeUpper,existing,PASS,kept existing shot
+IndMAMA,existing,PASS,kept existing shot
+IndMassIndex,existing,PASS,kept existing shot
+IndMcGinley,existing,PASS,kept existing shot
+IndMedianMA,existing,PASS,kept existing shot
+IndMedianPrice,existing,PASS,kept existing shot
+IndMinusDI,existing,PASS,kept existing shot
+IndMomentum,existing,PASS,kept existing shot
+IndMoneyFlowIndex,existing,PASS,kept existing shot
+IndMoneyFlowVolume,existing,PASS,kept existing shot
+IndMovingAverageRibbon,existing,PASS,kept existing shot
+IndNATR,existing,PASS,kept existing shot
+IndNegativeVolumeIndex,existing,PASS,kept existing shot
+IndNormalizedROC,existing,PASS,kept existing shot
+IndOBV,existing,PASS,kept existing shot
+IndPPO,existing,PASS,kept existing shot
+IndPSAR,existing,PASS,kept existing shot
+IndParkinsonVolatility,existing,PASS,kept existing shot
+IndPercentRank,existing,PASS,kept existing shot
+IndPercentageVolumeOscillator,existing,PASS,kept existing shot
+IndPercentileRank,existing,PASS,kept existing shot
+IndPivotPoint,existing,PASS,kept existing shot
+IndPlusDI,existing,PASS,kept existing shot
+IndPositiveVolumeIndex,existing,PASS,kept existing shot
+IndPrettyGoodOscillator,existing,PASS,kept existing shot
+IndPriceMomentumOscillator,existing,PASS,kept existing shot
+IndQStick,existing,PASS,kept existing shot
+IndRMA,existing,PASS,kept existing shot
+IndROC,existing,PASS,kept existing shot
+IndROCR,existing,PASS,kept existing shot
+IndRSI,existing,PASS,kept existing shot
+IndRSX,existing,PASS,kept existing shot
+IndRSquared,existing,PASS,kept existing shot
+IndRWIHigh,existing,PASS,kept existing shot
+IndRWILow,existing,PASS,kept existing shot
+IndRainbowOscillator,existing,PASS,kept existing shot
+IndRangeExpansionIndex,existing,PASS,kept existing shot
+IndReflex,existing,PASS,kept existing shot
+IndRegressionChannel,existing,PASS,kept existing shot
+IndRelativeMomentumIndex,existing,PASS,kept existing shot
+IndRelativeVigorIndex,existing,PASS,kept existing shot
+IndRelativeVolatilityIndex,existing,PASS,kept existing shot
+IndRelativeVolume,existing,PASS,kept existing shot
+IndRogersSatchellVolatility,existing,PASS,kept existing shot
+IndRoofingFilter,existing,PASS,kept existing shot
+IndSMA,existing,PASS,kept existing shot
+IndSMI,existing,PASS,kept existing shot
+IndSMMA,existing,PASS,kept existing shot
+IndSSLChannel,existing,PASS,kept existing shot
+IndSchaffTrendCycle,existing,PASS,kept existing shot
+IndSenkouSpanA,existing,PASS,kept existing shot
+IndSenkouSpanB,existing,PASS,kept existing shot
+IndShannonEntropy,existing,PASS,kept existing shot
+IndSineWMA,existing,PASS,kept existing shot
+IndSineWave,existing,PASS,kept existing shot
+IndSkewness,existing,PASS,kept existing shot
+IndSmoothedROC,existing,PASS,kept existing shot
+IndSpearmanRank,existing,PASS,kept existing shot
+IndSpecialK,existing,PASS,kept existing shot
+IndStandardError,existing,PASS,kept existing shot
+IndStandardPivotPoints,existing,PASS,kept existing shot
+IndStdDev,existing,PASS,kept existing shot
+IndStochRSI,existing,PASS,kept existing shot
+IndStochasticFast,existing,PASS,kept existing shot
+IndStochasticFull,existing,PASS,kept existing shot
+IndStochasticPop,existing,PASS,kept existing shot
+IndStochasticSlow,existing,PASS,kept existing shot
+IndSuperSmoother,existing,PASS,kept existing shot
+IndSupertrend,existing,PASS,kept existing shot
+IndSwenlinTradingOscillator,existing,PASS,kept existing shot
+IndSwingIndex,existing,PASS,kept existing shot
+IndT3,existing,PASS,kept existing shot
+IndTDSequential,existing,PASS,kept existing shot
+IndTEMA,existing,PASS,kept existing shot
+IndTRIMA,existing,PASS,kept existing shot
+IndTRIX,existing,PASS,kept existing shot
+IndTSF,existing,PASS,kept existing shot
+IndTSI,existing,PASS,kept existing shot
+IndTSMA,existing,PASS,kept existing shot
+IndTTMSqueeze,existing,PASS,kept existing shot
+IndTenkanSen,existing,PASS,kept existing shot
+IndTrendFlex,existing,PASS,kept existing shot
+IndTrendIntensityIndex,existing,PASS,kept existing shot
+IndTrueRange,existing,PASS,kept existing shot
+IndTwiggsMoneyFlow,existing,PASS,kept existing shot
+IndTypicalPrice,existing,PASS,kept existing shot
+IndUTBot,existing,PASS,kept existing shot
+IndUlcerIndex,existing,PASS,kept existing shot
+IndUltimateOscillator,existing,PASS,kept existing shot
+IndUpDownRatio,existing,PASS,kept existing shot
+IndUpDownVolumeRatio,existing,PASS,kept existing shot
+IndVHF,existing,PASS,kept existing shot
+IndVIDYA,existing,PASS,kept existing shot
+IndVWAP,existing,PASS,kept existing shot
+IndVWAPBands,existing,PASS,kept existing shot
+IndVWEMA,existing,PASS,kept existing shot
+IndVWMA,existing,PASS,kept existing shot
+IndVariance,existing,PASS,kept existing shot
+IndVolatilityRatio,existing,PASS,kept existing shot
+IndVolatilityStop,existing,PASS,kept existing shot
+IndVolumeAverage,existing,PASS,kept existing shot
+IndVolumeDelta,existing,PASS,kept existing shot
+IndVolumeOscillator,existing,PASS,kept existing shot
+IndVolumePriceTrend,existing,PASS,kept existing shot
+IndVolumeRateOfChange,existing,PASS,kept existing shot
+IndVolumeWeightedMovingAverage,existing,PASS,kept existing shot
+IndVolumeZoneOscillator,existing,PASS,kept existing shot
+IndVortex,existing,PASS,kept existing shot
+IndWMA,existing,PASS,kept existing shot
+IndWaveTrend,existing,PASS,kept existing shot
+IndWeightedClose,existing,PASS,kept existing shot
+IndWilderVolatilitySystem,existing,PASS,kept existing shot
+IndWildersMA,existing,PASS,kept existing shot
+IndWilliamsAccumulationDistribution,existing,PASS,kept existing shot
+IndWilliamsR,existing,PASS,kept existing shot
+IndWoodiePivotPoints,existing,PASS,kept existing shot
+IndYangZhangVolatility,existing,PASS,kept existing shot
+IndZLEMA,existing,PASS,kept existing shot
+IndZScore,existing,PASS,kept existing shot
+IndZeroLagMACD,existing,PASS,kept existing shot
+IndZigZag,existing,PASS,kept existing shot
+InstAnalogGauge,rendered,PASS,rendered (170785 non-bg px)
+InstBarMeter,rendered,PASS,rendered (295839 non-bg px)
+InstBeacon,rendered,PASS,rendered (81672 non-bg px)
+InstBezel,rendered,PASS,rendered (61974 non-bg px)
+InstCircuitBreaker,rendered,PASS,rendered (61034 non-bg px)
+InstControlPanel,rendered,PASS,rendered (217204 non-bg px)
+InstDigitalReadout,rendered,PASS,rendered (180027 non-bg px)
+InstEmergencyStop,rendered,PASS,rendered (78501 non-bg px)
+InstFlowMeter,rendered,PASS,rendered (30655 non-bg px)
+InstHorizontalTankLevel,rendered,PASS,rendered (87298 non-bg px)
+InstKeySwitch,rendered,PASS,rendered (41677 non-bg px)
+InstLampTestButton,rendered,PASS,rendered (80582 non-bg px)
+InstLedBlue,rendered,PASS,rendered (67559 non-bg px)
+InstLedDigits1,rendered,PASS,rendered (11299 non-bg px)
+InstLedDigits2,rendered,PASS,rendered (16799 non-bg px)
+InstLedDigits3,rendered,PASS,rendered (22299 non-bg px)
+InstLedDigits4,rendered,PASS,rendered (27799 non-bg px)
+InstLedDigits5,rendered,PASS,rendered (33299 non-bg px)
+InstLedDigits6,rendered,PASS,rendered (38799 non-bg px)
+InstLedGreen,rendered,PASS,rendered (67607 non-bg px)
+InstLedRed,rendered,PASS,rendered (67535 non-bg px)
+InstLevelColumnGauge,rendered,PASS,rendered (25864 non-bg px)
+InstLevelTransmitter,rendered,PASS,rendered (25525 non-bg px)
+InstManometer,rendered,PASS,rendered (35827 non-bg px)
+InstNameplate,rendered,PASS,rendered (162894 non-bg px)
+InstNeedleEdgewise,rendered,PASS,rendered (80146 non-bg px)
+InstNeedleKnifeEdge,rendered,PASS,rendered (65755 non-bg px)
+InstNeedleTapered,rendered,PASS,rendered (65855 non-bg px)
+InstNeedleVu,rendered,PASS,rendered (183799 non-bg px)
+InstOpenChannelLevel,rendered,PASS,rendered (169597 non-bg px)
+InstPanelLampAmber,rendered,PASS,rendered (160735 non-bg px)
+InstPanelLampBlue,rendered,PASS,rendered (160674 non-bg px)
+InstPanelLampGreen,rendered,PASS,rendered (160722 non-bg px)
+InstPanelLampRed,rendered,PASS,rendered (160650 non-bg px)
+InstPanelLampWhite,rendered,PASS,rendered (160705 non-bg px)
+InstPanelPlate,rendered,PASS,rendered (163509 non-bg px)
+InstPressureGauge,rendered,PASS,rendered (170820 non-bg px)
+InstPushButton,rendered,PASS,rendered (41217 non-bg px)
+InstPushButtonLatching,rendered,PASS,rendered (41356 non-bg px)
+InstRgbStatusLed,rendered,PASS,rendered (67968 non-bg px)
+InstRockerSwitch,rendered,PASS,rendered (53869 non-bg px)
+InstRockerSwitchDouble,rendered,PASS,rendered (53853 non-bg px)
+InstRockerSwitchIlluminated,rendered,PASS,rendered (54000 non-bg px)
+InstRotarySelector,rendered,PASS,rendered (45063 non-bg px)
+InstSeg14Display1,rendered,PASS,rendered (11299 non-bg px)
+InstSeg14Display2,rendered,PASS,rendered (16799 non-bg px)
+InstSeg14Display3,rendered,PASS,rendered (22299 non-bg px)
+InstSeg14Display4,rendered,PASS,rendered (27799 non-bg px)
+InstSeg14Display5,rendered,PASS,rendered (33299 non-bg px)
+InstSeg14Display6,rendered,PASS,rendered (38799 non-bg px)
+InstSeg16Display1,rendered,PASS,rendered (11299 non-bg px)
+InstSeg16Display2,rendered,PASS,rendered (16799 non-bg px)
+InstSeg16Display3,rendered,PASS,rendered (22299 non-bg px)
+InstSeg16Display4,rendered,PASS,rendered (27799 non-bg px)
+InstSeg16Display5,rendered,PASS,rendered (33299 non-bg px)
+InstSeg16Display6,rendered,PASS,rendered (38799 non-bg px)
+InstSightGlassLevel,rendered,PASS,rendered (22169 non-bg px)
+InstSlideSwitch,rendered,PASS,rendered (29129 non-bg px)
+InstSphericalTankLevel,rendered,PASS,rendered (120263 non-bg px)
+InstStackLight,rendered,PASS,rendered (33948 non-bg px)
+InstTankLevelAlarms,rendered,PASS,rendered (76270 non-bg px)
+InstTemperatureGauge,rendered,PASS,rendered (170877 non-bg px)
+InstToggleSwitch,rendered,PASS,rendered (43771 non-bg px)
+InstToggleSwitchIlluminated,rendered,PASS,rendered (43902 non-bg px)
+InstVerticalTankLevel,rendered,PASS,rendered (92002 non-bg px)
+InstVuMeter,rendered,PASS,rendered (170768 non-bg px)
+StockAccumulationDistribution,existing,PASS,kept existing shot
+StockAreaChart,existing,PASS,kept existing shot
+StockArrow,existing,PASS,kept existing shot
+StockBaselineChart,existing,PASS,kept existing shot
+StockBrush,existing,PASS,kept existing shot
+StockCandlestickChart,existing,PASS,kept existing shot
+StockCorrelationView,existing,PASS,kept existing shot
+StockEllipse,existing,PASS,kept existing shot
+StockFibExtension,existing,PASS,kept existing shot
+StockFibRetracement,existing,PASS,kept existing shot
+StockHeikinAshi,existing,PASS,kept existing shot
+StockHollowCandles,existing,PASS,kept existing shot
+StockHorizontalLine,existing,PASS,kept existing shot
+StockIndexedComparison,existing,PASS,kept existing shot
+StockLineChart,existing,PASS,kept existing shot
+StockMeasureTool,existing,PASS,kept existing shot
+StockMoneyFlowChart,existing,PASS,kept existing shot
+StockMultiSymbolChart,existing,PASS,kept existing shot
+StockOBVChart,existing,PASS,kept existing shot
+StockOHLCBarChart,existing,PASS,kept existing shot
+StockOverlayChart,existing,PASS,kept existing shot
+StockParallelChannel,existing,PASS,kept existing shot
+StockPitchfork,existing,PASS,kept existing shot
+StockPriceLabel,existing,PASS,kept existing shot
+StockRatioChart,existing,PASS,kept existing shot
+StockRectangle,existing,PASS,kept existing shot
+StockRelativePerformance,existing,PASS,kept existing shot
+StockRenko,existing,PASS,kept existing shot
+StockSectorComparison,existing,PASS,kept existing shot
+StockSpreadChart,existing,PASS,kept existing shot
+StockTextAnnotation,existing,PASS,kept existing shot
+StockTrendline,existing,PASS,kept existing shot
+StockVWAP,existing,PASS,kept existing shot
+StockVerticalLine,existing,PASS,kept existing shot
+StockVolumeBars,existing,PASS,kept existing shot
+StockVolumeCandles,existing,PASS,kept existing shot
+StockVolumeProfile,existing,PASS,kept existing shot
+TActionList,existing,PASS,kept existing shot
+TApplicationProperties,existing,PASS,kept existing shot
+TArrow,existing,PASS,kept existing shot
+TBevel,existing,PASS,kept existing shot
+TBitBtn,existing,PASS,kept existing shot
+TButton,existing,PASS,kept existing shot
+TButtonPanel,existing,PASS,kept existing shot
+TCalcEdit,existing,PASS,kept existing shot
+TCalculatorDialog,existing,PASS,kept existing shot
+TCalendar,existing,PASS,kept existing shot
+TCalendarDialog,existing,PASS,kept existing shot
+TCheckBox,existing,PASS,kept existing shot
+TCheckComboBox,existing,PASS,kept existing shot
+TCheckGroup,existing,PASS,kept existing shot
+TCheckListBox,existing,PASS,kept existing shot
+TColorBox,existing,PASS,kept existing shot
+TColorButton,existing,PASS,kept existing shot
+TColorDialog,existing,PASS,kept existing shot
+TColorListBox,existing,PASS,kept existing shot
+TComboBox,existing,PASS,kept existing shot
+TComboBoxEx,existing,PASS,kept existing shot
+TControlBar,existing,PASS,kept existing shot
+TCoolBar,existing,PASS,kept existing shot
+TDateEdit,existing,PASS,kept existing shot
+TDateTimePicker,existing,PASS,kept existing shot
+TDirectoryEdit,existing,PASS,kept existing shot
+TDrawGrid,existing,PASS,kept existing shot
+TEdit,existing,PASS,kept existing shot
+TEditButton,existing,PASS,kept existing shot
+TFileListBox,existing,PASS,kept existing shot
+TFileNameEdit,existing,PASS,kept existing shot
+TFilterComboBox,existing,PASS,kept existing shot
+TFindDialog,existing,PASS,kept existing shot
+TFloatSpinEdit,existing,PASS,kept existing shot
+TFlowPanel,existing,PASS,kept existing shot
+TFontDialog,existing,PASS,kept existing shot
+TForm,existing,PASS,kept existing shot
+TFrame,existing,PASS,kept existing shot
+TGroupBox,existing,PASS,kept existing shot
+THeaderControl,existing,PASS,kept existing shot
+TImage,existing,PASS,kept existing shot
+TImageList,existing,PASS,kept existing shot
+TLabel,existing,PASS,kept existing shot
+TLabeledEdit,existing,PASS,kept existing shot
+TListBox,existing,PASS,kept existing shot
+TListView,existing,PASS,kept existing shot
+TMainMenu,existing,PASS,kept existing shot
+TMaskEdit,existing,PASS,kept existing shot
+TMemo,existing,PASS,kept existing shot
+TNotebook,existing,PASS,kept existing shot
+TOpenDialog,existing,PASS,kept existing shot
+TOpenPictureDialog,existing,PASS,kept existing shot
+TPageControl,existing,PASS,kept existing shot
+TPageSetupDialog,existing,PASS,kept existing shot
+TPaintBox,existing,PASS,kept existing shot
+TPairSplitter,existing,PASS,kept existing shot
+TPanel,existing,PASS,kept existing shot
+TPopupMenu,existing,PASS,kept existing shot
+TPopupNotifier,existing,PASS,kept existing shot
+TPrintDialog,existing,PASS,kept existing shot
+TPrinterSetupDialog,existing,PASS,kept existing shot
+TProgressBar,existing,PASS,kept existing shot
+TRadioButton,existing,PASS,kept existing shot
+TRadioGroup,existing,PASS,kept existing shot
+TReplaceDialog,existing,PASS,kept existing shot
+TSaveDialog,existing,PASS,kept existing shot
+TSavePictureDialog,existing,PASS,kept existing shot
+TScrollBar,existing,PASS,kept existing shot
+TScrollBox,existing,PASS,kept existing shot
+TSelectDirectoryDialog,existing,PASS,kept existing shot
+TShape,existing,PASS,kept existing shot
+TShellListView,existing,PASS,kept existing shot
+TShellTreeView,existing,PASS,kept existing shot
+TSpeedButton,existing,PASS,kept existing shot
+TSpinEdit,existing,PASS,kept existing shot
+TSplitter,existing,PASS,kept existing shot
+TStaticText,existing,PASS,kept existing shot
+TStatusBar,existing,PASS,kept existing shot
+TStringGrid,existing,PASS,kept existing shot
+TTabControl,existing,PASS,kept existing shot
+TTaskDialog,existing,PASS,kept existing shot
+TTimeEdit,existing,PASS,kept existing shot
+TTimer,existing,PASS,kept existing shot
+TToggleBox,existing,PASS,kept existing shot
+TToolBar,existing,PASS,kept existing shot
+TTrackBar,existing,PASS,kept existing shot
+TTrayIcon,existing,PASS,kept existing shot
+TTreeView,existing,PASS,kept existing shot
+TUpDown,existing,PASS,kept existing shot
+TValueListEditor,existing,PASS,kept existing shot
+XGraph,existing,PASS,kept existing shot
+XSpreadsheet,existing,PASS,kept existing shot
