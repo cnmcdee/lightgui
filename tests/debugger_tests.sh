@@ -14,6 +14,45 @@ WORK="$D/work"
 mkdir -p "$WORK"
 FAIL=0
 
+# Kill the test's own `spin` binary (a program that loops forever so
+# the step debugger has something to attach to) and its gdb parent if
+# it lingers. Matched by executable path — never by bare name — so an
+# unrelated process that happens to be named `spin` is never touched.
+# The exe may show as "path (deleted)" when the work dir was rm -rf'd
+# under a still-running process; strip that suffix before comparing.
+kill_spin() {
+    _spin="${1:-$WORK/spin}"
+    for _p in $(pgrep -x spin 2>/dev/null); do
+        _exe=$(readlink "/proc/$_p/exe" 2>/dev/null || true)
+        _exe=${_exe% (deleted)}
+        [ "$_exe" = "$_spin" ] || continue
+        _gdb=$(ps -o ppid= -p "$_p" 2>/dev/null | tr -d ' ')
+        kill "$_p" 2>/dev/null
+        # Give gdb a moment to exit on its own once its child dies.
+        for _i in $(seq 1 10); do
+            kill -0 "$_p" 2>/dev/null || break
+            sleep 0.2
+        done
+        kill -0 "$_p" 2>/dev/null && kill -9 "$_p" 2>/dev/null
+        # If the gdb parent is still alive and is really gdb, kill it.
+        if [ -n "$_gdb" ] && [ "$_gdb" != "1" ]; then
+            _gcmd=$(ps -o comm= -p "$_gdb" 2>/dev/null || true)
+            if [ "$_gcmd" = "gdb" ]; then
+                kill "$_gdb" 2>/dev/null
+                sleep 1
+                kill -0 "$_gdb" 2>/dev/null && kill -9 "$_gdb" 2>/dev/null
+            fi
+        fi
+    done
+}
+
+# Pre-test cleanup: a leftover `spin` from an earlier aborted run would
+# otherwise keep burning a core at ~100% forever.
+kill_spin
+# Cleanup on interrupt/timeout/failure too (the harness session API
+# stops gdb on destruction, but a killed run can still leak spin).
+trap 'kill_spin' EXIT
+
 say() { printf '%s\n' "$*"; }
 
 # --- build test targets ----------------------------------------------------
@@ -93,5 +132,7 @@ if [ "${1:-}" != "--no-gui" ]; then
   if [ "$OK2" = "1" ]; then say "PASS gui_debugger_settings_dialog_opens"; else say "FAIL gui_debugger_settings_dialog_opens"; cat "$WORK/gui_settings.log"; FAIL=1; fi
 fi
 
+kill_spin
+trap - EXIT
 say "== debugger_tests.sh: $([ "$FAIL" = 0 ] && echo ALL PASS || echo FAILURES PRESENT) =="
 exit $FAIL

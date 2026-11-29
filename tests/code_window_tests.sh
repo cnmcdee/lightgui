@@ -28,6 +28,42 @@ WORK="$ROOT/tests/codewin/work"
 rm -rf "$WORK"
 mkdir -p "$WORK/homeA" "$WORK/homeB" "$WORK/homeC"
 
+# Kill the test's own `spin` binary (a program that loops forever so
+# the step debugger has something to attach to) and its gdb parent if
+# it lingers. Matched by executable path — never by bare name — so an
+# unrelated process that happens to be named `spin` is never touched.
+# The exe may show as "path (deleted)" when the work dir was rm -rf'd
+# under a still-running process; strip that suffix before comparing.
+kill_spin() {
+    _spin="${1:-$WORK/spin}"
+    for _p in $(pgrep -x spin 2>/dev/null); do
+        _exe=$(readlink "/proc/$_p/exe" 2>/dev/null || true)
+        _exe=${_exe% (deleted)}
+        [ "$_exe" = "$_spin" ] || continue
+        _gdb=$(ps -o ppid= -p "$_p" 2>/dev/null | tr -d ' ')
+        kill "$_p" 2>/dev/null
+        # Give gdb a moment to exit on its own once its child dies.
+        for _i in $(seq 1 10); do
+            kill -0 "$_p" 2>/dev/null || break
+            sleep 0.2
+        done
+        kill -0 "$_p" 2>/dev/null && kill -9 "$_p" 2>/dev/null
+        # If the gdb parent is still alive and is really gdb, kill it.
+        if [ -n "$_gdb" ] && [ "$_gdb" != "1" ]; then
+            _gcmd=$(ps -o comm= -p "$_gdb" 2>/dev/null || true)
+            if [ "$_gcmd" = "gdb" ]; then
+                kill "$_gdb" 2>/dev/null
+                sleep 1
+                kill -0 "$_gdb" 2>/dev/null && kill -9 "$_gdb" 2>/dev/null
+            fi
+        fi
+    done
+}
+
+# Pre-test cleanup: a leftover `spin` from an earlier aborted run would
+# otherwise keep burning a core at ~100% forever.
+kill_spin
+
 say() { printf '%s\n' "$*"; }
 pass() { say "PASS $1"; }
 fail() { say "FAIL $1"; FAIL=1; }
@@ -92,6 +128,7 @@ kill_app() {
     pkill -x lightgui 2>/dev/null
     wait $APP 2>/dev/null
     sleep 1
+    kill_spin
 }
 count_red() { # $1=png $2=x0 $3=x1 [$4=band] -> stdout count (+band line)
     python3 "$ROOT/tests/codewin/count_red.py" "$1" "$2" "$3" "${4:-}"
@@ -126,7 +163,7 @@ kill -0 $XVPID 2>/dev/null || {
     say "FAIL our Xvfb $XDISP died at startup (display taken?)"
     exit 1
 }
-trap 'kill_app; kill $XVPID 2>/dev/null' EXIT
+trap 'kill_app; kill_spin; kill $XVPID 2>/dev/null' EXIT
 
 # === Run A: breakpoint in main ============================================
 say "== Run A: breakpoint in main (prog.c:16) =="
