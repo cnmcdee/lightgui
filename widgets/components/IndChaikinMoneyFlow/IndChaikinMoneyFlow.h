@@ -144,6 +144,15 @@ private:
     int cross_x_ = 0, cross_y_ = 0;
     int period_;
     double mult_;
+    // Getter/setter pass (Group C): render state exposed as properties.
+    Srgb bg_color_ = Srgb{255, 255, 255};
+    Srgb grid_color_ = Srgb{225, 225, 225};
+    Srgb axis_color_ = Srgb{150, 150, 150};
+    int line_width_ = 2;
+    int grid_divisions_ = 6;
+    Srgb candle_up_color_ = Srgb{0, 150, 0};
+    Srgb candle_down_color_ = Srgb{200, 30, 30};
+
 public:
     std::function<void(double, double)> on_view_change;
     IndChaikinMoneyFlow(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
@@ -167,6 +176,27 @@ public:
     void set_style_name(std::string s) { style_name_ = s; }
     void set_text(std::string t) { text_ = t; }
     std::string get_text() { return text_; }
+    // Render properties (getter/setter pass, Group C): defaults preserve pre-pass rendering.
+    void set_bg_color(Srgb c) { bg_color_ = c; }
+    Srgb get_bg_color() { return bg_color_; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_axis_color(Srgb c) { axis_color_ = c; }
+    Srgb get_axis_color() { return axis_color_; }
+    void set_line_width(int w) { line_width_ = w; }
+    int get_line_width() { return line_width_; }
+    void set_grid_divisions(int n) { if (n > 0) grid_divisions_ = n; }
+    int get_grid_divisions() { return grid_divisions_; }
+    void set_candle_up_color(Srgb c) { candle_up_color_ = c; }
+    Srgb get_candle_up_color() { return candle_up_color_; }
+    void set_candle_down_color(Srgb c) { candle_down_color_ = c; }
+    Srgb get_candle_down_color() { return candle_down_color_; }
+    void set_line_color(int i, Srgb c) { if (i >= 0 && i < (int)lines_.size()) lines_[(size_t)i].color = c; }
+    Srgb get_line_color(int i) { if (i >= 0 && i < (int)lines_.size()) return lines_[(size_t)i].color; return Srgb{0, 0, 0}; }
+    int get_period() { return period_; }
+    double get_mult() { return mult_; }
+    void set_view_first(double v) { view_first_ = v; }
+    void set_zoom(double z) { zoom_ = z; }
     SStyle style() { return styles_->resolve(style_name_); }
     int item_count() { return (int)series_.size(); }
     int line_count() { return (int)lines_.size(); }
@@ -192,9 +222,9 @@ public:
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long grid = styles_->get_color_rgb(225, 225, 225);
-        unsigned long axis_col = styles_->get_color_rgb(150, 150, 150);
+        unsigned long white = styles_->get_color_Srgb(bg_color_);
+        unsigned long grid = styles_->get_color_Srgb(grid_color_);
+        unsigned long axis_col = styles_->get_color_Srgb(axis_color_);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         double lo = 1e300, hi = -1e300;
@@ -206,7 +236,7 @@ public:
         if (lo > hi) { lo = 0.0; hi = 1.0; }
         double pad = (hi - lo) * 0.06 + 1e-9; lo -= pad; hi += pad;
         int px = plot_x(), py = plot_y(), pw = plot_w(), ph = plot_h();
-        double step = XGraph_nice_step(hi - lo, 6);
+        double step = XGraph_nice_step(hi - lo, grid_divisions_);
         double start = std::ceil(lo / step) * step;
         for (double v = start; v <= hi; v += step) {
             int gy = y_at(v, lo, hi);
@@ -222,7 +252,7 @@ public:
                 int cx = x_center(i);
                 if (cx < px || cx > px + pw) continue;
                 const OHLCV& b = series_[i];
-                unsigned long c = styles_->get_color_rgb(b.close >= b.open ? 0 : 200, b.close >= b.open ? 150 : 30, b.close >= b.open ? 0 : 30);
+                unsigned long c = styles_->get_color_Srgb(b.close >= b.open ? candle_up_color_ : candle_down_color_);
                 XSetForeground(display_, gc_, c);
                 XDrawLine(display_, window_, gc_, cx, y_at(b.high, lo, hi), cx, y_at(b.low, lo, hi));
                 int top = y_at(std::max(b.open, b.close), lo, hi);
@@ -233,7 +263,7 @@ public:
         for (auto& ln : lines_) {
             unsigned long col = styles_->get_color_Srgb(ln.color);
             XSetForeground(display_, gc_, col);
-            xf::set_line_width(display_, gc_, 2);
+            xf::set_line_width(display_, gc_, line_width_);
             std::vector<XPoint> pts;
             auto flush = [&]() {
                 if (pts.size() > 1) XDrawLines(display_, window_, gc_, pts.data(), (int)pts.size(), CoordModeOrigin);
@@ -253,7 +283,7 @@ public:
         {   int lx = px + 8, ly = py + 8;
             for (auto& ln : lines_) {
                 XSetForeground(display_, gc_, styles_->get_color_Srgb(ln.color));
-                xf::set_line_width(display_, gc_, 2);
+                xf::set_line_width(display_, gc_, line_width_);
                 XDrawLine(display_, window_, gc_, lx, ly + 4, lx + 18, ly + 4);
                 xf::set_line_width(display_, gc_, 1);
                 std::string last;
