@@ -264,6 +264,10 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb fill_color_{255, 255, 255};
+
 public:
 
     std::function<void()> on_click;
@@ -492,6 +496,23 @@ public:
 
     }
 
+    //region TFileListBox colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TFileListBox properties (getter/setter pass)
+    void set_header_h(int v) { header_h_ = v; }
+    int get_header_h() { return header_h_; }
+    void set_row_h(int v) { row_h_ = v; }
+    int get_row_h() { return row_h_; }
+    void set_show_hidden(bool v) { show_hidden_ = v; }
+    bool get_show_hidden() { return show_hidden_; }
+    //endregion
+
     void draw()
 
     {
@@ -510,11 +531,11 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
@@ -566,7 +587,7 @@ public:
 
             {
 
-                rs.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                rs.text_color_ = styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b);
 
             }
 

@@ -288,6 +288,9 @@ private:
 
     //endregion
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb border_color_{255, 255, 255};
+
 public:
 
     std::function<void()> on_color_changed;
@@ -466,6 +469,18 @@ public:
 
     //endregion
 
+    //region GtkColorChooserWidget colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_border_color(Srgb c) { border_color_ = c; }
+    Srgb get_border_color() { return border_color_; }
+    void set_border_color_rgb(int r, int g, int b) { border_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkColorChooserWidget properties (getter/setter pass)
+    void set_grid_cols(int v) { grid_cols_ = v; }
+    int get_grid_cols() { return grid_cols_; }
+    void set_grid_rows(int v) { grid_rows_ = v; }
+    int get_grid_rows() { return grid_rows_; }
+    //endregion
+
     void draw()
 
     {
@@ -510,7 +525,7 @@ public:
 
                 {
 
-                    XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+                    XSetForeground(display_, gc_, styles_->get_color_rgb(border_color_.r, border_color_.g, border_color_.b));
 
                     XDrawRectangle(display_, window_, gc_, cx, cy, cw - 2, ch - 2);
 

@@ -104,6 +104,12 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_inset_color_{255, 255, 255};
+    Srgb fill_color_{51, 153, 255};
+    Srgb border_color_{60, 60, 60};
+    Srgb disabled_text_color_{140, 140, 140};
+
 public:
 
     std::function<void()> on_change;
@@ -189,6 +195,25 @@ public:
 
     SStyle style() { return styles_->resolve(style_name_); }
 
+    //region TColorListBox colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_inset_color(Srgb c) { white_inset_color_ = c; }
+    Srgb get_white_inset_color() { return white_inset_color_; }
+    void set_white_inset_color_rgb(int r, int g, int b) { white_inset_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_border_color(Srgb c) { border_color_ = c; }
+    Srgb get_border_color() { return border_color_; }
+    void set_border_color_rgb(int r, int g, int b) { border_color_ = Srgb{r, g, b}; }
+    void set_disabled_text_color(Srgb c) { disabled_text_color_ = c; }
+    Srgb get_disabled_text_color() { return disabled_text_color_; }
+    void set_disabled_text_color_rgb(int r, int g, int b) { disabled_text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TColorListBox properties (getter/setter pass)
+    void set_row_height(int v) { row_height_ = v; }
+    int get_row_height() { return row_height_; }
+    //endregion
+
     void draw()
 
     {
@@ -199,7 +224,7 @@ public:
 
         // White inset list area with a plain frame.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(white_inset_color_.r, white_inset_color_.g, white_inset_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
@@ -219,7 +244,7 @@ public:
 
             {
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(51, 153, 255));
+                XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
                 XFillRectangle(display_, window_, gc_, x1_ + 2, ry1, width() - 4, row_height_);
 
@@ -229,15 +254,15 @@ public:
 
             XFillRectangle(display_, window_, gc_, x1_ + 6, ry1 + 3, 18, row_height_ - 6);
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(60, 60, 60));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(border_color_.r, border_color_.g, border_color_.b));
 
             XDrawRectangle(display_, window_, gc_, x1_ + 6, ry1 + 3, 18, row_height_ - 6);
 
             SStyle tst = st;
 
-            if (idx == selected_) tst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+            if (idx == selected_) tst.text_color_ = styles_->get_color_rgb(white_inset_color_.r, white_inset_color_.g, white_inset_color_.b);
 
-            if (!enabled_) tst.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            if (!enabled_) tst.text_color_ = styles_->get_color_rgb(disabled_text_color_.r, disabled_text_color_.g, disabled_text_color_.b);
 
             xf::draw_text_left(display_, window_, gc_, tst, x1_ + 30, ry1, ry2, items_[idx].name);
 

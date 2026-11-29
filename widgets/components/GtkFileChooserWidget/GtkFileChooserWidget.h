@@ -214,6 +214,13 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb crumb_fill_color_{232, 232, 232};
+    Srgb selection_fill_color_{70, 110, 180};
+    Srgb folder_fill_color_{240, 200, 90};
+    Srgb file_fill_color_{235, 235, 235};
+    Srgb text_color_{255, 255, 255};
+
 public:
 
     std::function<void()> on_file_activated;
@@ -424,6 +431,30 @@ public:
 
     //endregion
 
+    //region GtkFileChooserWidget colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_crumb_fill_color(Srgb c) { crumb_fill_color_ = c; }
+    Srgb get_crumb_fill_color() { return crumb_fill_color_; }
+    void set_crumb_fill_color_rgb(int r, int g, int b) { crumb_fill_color_ = Srgb{r, g, b}; }
+    void set_selection_fill_color(Srgb c) { selection_fill_color_ = c; }
+    Srgb get_selection_fill_color() { return selection_fill_color_; }
+    void set_selection_fill_color_rgb(int r, int g, int b) { selection_fill_color_ = Srgb{r, g, b}; }
+    void set_folder_fill_color(Srgb c) { folder_fill_color_ = c; }
+    Srgb get_folder_fill_color() { return folder_fill_color_; }
+    void set_folder_fill_color_rgb(int r, int g, int b) { folder_fill_color_ = Srgb{r, g, b}; }
+    void set_file_fill_color(Srgb c) { file_fill_color_ = c; }
+    Srgb get_file_fill_color() { return file_fill_color_; }
+    void set_file_fill_color_rgb(int r, int g, int b) { file_fill_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkFileChooserWidget properties (getter/setter pass)
+    void set_crumb_height(int v) { crumb_height_ = v; }
+    int get_crumb_height() { return crumb_height_; }
+    void set_row_height(int v) { row_height_ = v; }
+    int get_row_height() { return row_height_; }
+    //endregion
+
     void draw()
 
     {
@@ -442,7 +473,7 @@ public:
 
         // Breadcrumb band: one segment box per path part.
 
-        unsigned long crumb_fill = styles_->get_color_rgb(232, 232, 232);
+        unsigned long crumb_fill = styles_->get_color_rgb(crumb_fill_color_.r, crumb_fill_color_.g, crumb_fill_color_.b);
 
         XSetForeground(display_, gc_, crumb_fill);
 
@@ -514,11 +545,11 @@ public:
 
         // Rows.
 
-        unsigned long sel_fill = styles_->get_color_rgb(70, 110, 180);
+        unsigned long sel_fill = styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b);
 
-        unsigned long folder_fill = styles_->get_color_rgb(240, 200, 90);
+        unsigned long folder_fill = styles_->get_color_rgb(folder_fill_color_.r, folder_fill_color_.g, folder_fill_color_.b);
 
-        unsigned long file_fill = styles_->get_color_rgb(235, 235, 235);
+        unsigned long file_fill = styles_->get_color_rgb(file_fill_color_.r, file_fill_color_.g, file_fill_color_.b);
 
         int rows_top = header_y + 22;
 
@@ -546,7 +577,7 @@ public:
 
                 XFillRectangle(display_, window_, gc_, x1_ + 2, ry, width() - 4, row_height_);
 
-                row_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                row_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 

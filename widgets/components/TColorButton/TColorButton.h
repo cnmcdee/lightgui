@@ -92,6 +92,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb fill_color_{255, 255, 255};
+    Srgb border_color_{160, 160, 160};
+
 public:
 
     std::function<void()> on_click;
@@ -262,6 +267,26 @@ public:
 
     }
 
+    //region TColorButton colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_border_color(Srgb c) { border_color_ = c; }
+    Srgb get_border_color() { return border_color_; }
+    void set_border_color_rgb(int r, int g, int b) { border_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TColorButton properties (getter/setter pass)
+    void set_cell(int v) { cell_ = v; }
+    int get_cell() { return cell_; }
+    void set_palette_cols(int v) { palette_cols_ = v; }
+    int get_palette_cols() { return palette_cols_; }
+    void set_palette_rows(int v) { palette_rows_ = v; }
+    int get_palette_rows() { return palette_rows_; }
+    //endregion
+
     void draw()
 
     {
@@ -280,7 +305,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -340,7 +365,7 @@ public:
 
             int py2 = palette_y2();
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
             XFillRectangle(display_, window_, gc_, x1_, py1, px2 - x1_, py2 - py1);
 
@@ -368,7 +393,7 @@ public:
 
                     bool current = palette_[i].r == color_.r && palette_[i].g == color_.g && palette_[i].b == color_.b;
 
-                    XSetForeground(display_, gc_, current ? st.outlineColor_ : styles_->get_color_rgb(160, 160, 160));
+                    XSetForeground(display_, gc_, current ? st.outlineColor_ : styles_->get_color_rgb(border_color_.r, border_color_.g, border_color_.b));
 
                     XDrawRectangle(display_, window_, gc_, cx, cy, cell_, cell_);
 

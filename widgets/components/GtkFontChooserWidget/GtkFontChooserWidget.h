@@ -184,7 +184,7 @@ private:
 
         XDrawRectangle(display_, window_, gc_, lx, list_top(), lw, list_bottom() - list_top());
 
-        unsigned long sel_fill = styles_->get_color_rgb(70, 110, 180);
+        unsigned long sel_fill = styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b);
 
         const std::vector<std::string>& list = list_for(col);
 
@@ -214,7 +214,7 @@ private:
 
                 XFillRectangle(display_, window_, gc_, lx + 1, ry, lw - 2, row_height_);
 
-                row_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                row_style.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 
@@ -223,6 +223,11 @@ private:
         }
 
     }
+
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb selection_fill_color_{70, 110, 180};
+    Srgb text_color_{255, 255, 255};
+    Srgb text_2_color_{110, 110, 110};
 
 public:
 
@@ -448,6 +453,26 @@ public:
 
     //endregion
 
+    //region GtkFontChooserWidget colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_selection_fill_color(Srgb c) { selection_fill_color_ = c; }
+    Srgb get_selection_fill_color() { return selection_fill_color_; }
+    void set_selection_fill_color_rgb(int r, int g, int b) { selection_fill_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_text_2_color(Srgb c) { text_2_color_ = c; }
+    Srgb get_text_2_color() { return text_2_color_; }
+    void set_text_2_color_rgb(int r, int g, int b) { text_2_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkFontChooserWidget properties (getter/setter pass)
+    void set_active_col(int v) { active_col_ = v; }
+    int get_active_col() { return active_col_; }
+    void set_header_height(int v) { header_height_ = v; }
+    int get_header_height() { return header_height_; }
+    void set_row_height(int v) { row_height_ = v; }
+    int get_row_height() { return row_height_; }
+    //endregion
+
     void draw()
 
     {
@@ -490,7 +515,7 @@ public:
 
         SStyle small = st;
 
-        small.text_color_ = styles_->get_color_rgb(110, 110, 110);
+        small.text_color_ = styles_->get_color_rgb(text_2_color_.r, text_2_color_.g, text_2_color_.b);
 
         xf::draw_text_centered(display_, window_, gc_, small, x1_ + 4, py + 18, x2_ - 4, y2_ - 4, get_font_name());
 
