@@ -136,6 +136,10 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb close_button_hover_color_ = {205, 35, 35};
+
 public:
 
     std::function<void()> on_close;
@@ -267,6 +271,30 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_close_button_hover_color()
+
+    {
+
+        return close_button_hover_color_;
+
+    }
+
+    void set_close_button_hover_color(Srgb c)
+
+    {
+
+        close_button_hover_color_ = c;
+
+    }
+
+    void set_close_button_hover_color_rgb(int r, int g, int b)
+
+    {
+
+        close_button_hover_color_ = Srgb{r, g, b};
 
     }
 
@@ -550,7 +578,7 @@ public:
 
             {
 
-                bst.fillColor_ = (i == 3) ? styles_->get_color_rgb(205, 35, 35) : st.fillColor_;
+                bst.fillColor_ = (i == 3) ? styles_->get_color_Srgb(close_button_hover_color_) : st.fillColor_;
 
             }
 

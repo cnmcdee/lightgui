@@ -86,11 +86,11 @@ private:
 
         SStyle tst = st;
 
-        tst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        tst.text_color_ = styles_->get_color_Srgb(title_text_color_);
 
         xf::draw_text_left(display_, window_, gc_, tst, x1_ + 8, y1_ + 2, y1_ + 24, text_);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(200, 60, 50));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(title_bar_color_));
 
         XFillRectangle(display_, window_, gc_, x2_ - 24, y1_ + 4, 18, 18);
 
@@ -128,7 +128,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(edit_background_color_));
 
         XFillRectangle(display_, window_, gc_, ex1, ey1, ex2 - ex1, ey2 - ey1);
 
@@ -266,7 +266,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(checkbox_background_color_));
 
         XFillRectangle(display_, window_, gc_, bx, by, 13, 13);
 
@@ -294,7 +294,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(radio_background_color_));
 
         XFillArc(display_, window_, gc_, bx, by, 12, 12, 0, 360 * 64);
 
@@ -317,6 +317,18 @@ private:
         xf::draw_text_left(display_, window_, gc_, st, bx + 17, by - 2, by + 14, label);
 
     }
+
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb title_text_color_ = {255, 255, 255};
+
+    Srgb title_bar_color_ = {200, 60, 50};
+
+    Srgb edit_background_color_ = {255, 255, 255};
+
+    Srgb checkbox_background_color_ = {255, 255, 255};
+
+    Srgb radio_background_color_ = {255, 255, 255};
 
 public:
 
@@ -457,6 +469,198 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_title_text_color()
+
+    {
+
+        return title_text_color_;
+
+    }
+
+    void set_title_text_color(Srgb c)
+
+    {
+
+        title_text_color_ = c;
+
+    }
+
+    void set_title_text_color_rgb(int r, int g, int b)
+
+    {
+
+        title_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_title_bar_color()
+
+    {
+
+        return title_bar_color_;
+
+    }
+
+    void set_title_bar_color(Srgb c)
+
+    {
+
+        title_bar_color_ = c;
+
+    }
+
+    void set_title_bar_color_rgb(int r, int g, int b)
+
+    {
+
+        title_bar_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_edit_background_color()
+
+    {
+
+        return edit_background_color_;
+
+    }
+
+    void set_edit_background_color(Srgb c)
+
+    {
+
+        edit_background_color_ = c;
+
+    }
+
+    void set_edit_background_color_rgb(int r, int g, int b)
+
+    {
+
+        edit_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_checkbox_background_color()
+
+    {
+
+        return checkbox_background_color_;
+
+    }
+
+    void set_checkbox_background_color(Srgb c)
+
+    {
+
+        checkbox_background_color_ = c;
+
+    }
+
+    void set_checkbox_background_color_rgb(int r, int g, int b)
+
+    {
+
+        checkbox_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_radio_background_color()
+
+    {
+
+        return radio_background_color_;
+
+    }
+
+    void set_radio_background_color(Srgb c)
+
+    {
+
+        radio_background_color_ = c;
+
+    }
+
+    void set_radio_background_color_rgb(int r, int g, int b)
+
+    {
+
+        radio_background_color_ = Srgb{r, g, b};
+
+    }
+
+    bool get_match_case()
+
+    {
+
+        return match_case_;
+
+    }
+
+    void set_match_case(bool v)
+
+    {
+
+        match_case_ = v;
+
+    }
+
+    bool get_whole_words()
+
+    {
+
+        return whole_words_;
+
+    }
+
+    void set_whole_words(bool v)
+
+    {
+
+        whole_words_ = v;
+
+    }
+
+    bool get_search_up()
+
+    {
+
+        return search_up_;
+
+    }
+
+    void set_search_up(bool v)
+
+    {
+
+        search_up_ = v;
+
+    }
+
+    int get_find_count()
+
+    {
+
+        return find_count_;
+
+    }
+
+    int get_replace_count()
+
+    {
+
+        return replace_count_;
+
+    }
+
+    int get_replace_all_count()
+
+    {
+
+        return replace_all_count_;
 
     }
 

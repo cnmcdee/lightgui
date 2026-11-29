@@ -126,11 +126,11 @@ private:
 
         SStyle tst = st;
 
-        tst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        tst.text_color_ = styles_->get_color_Srgb(title_text_color_);
 
         xf::draw_text_left(display_, window_, gc_, tst, x1_ + 8, y1_ + 2, y1_ + 24, text_);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(200, 60, 50));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(title_bar_color_));
 
         XFillRectangle(display_, window_, gc_, x2_ - 24, y1_ + 4, 18, 18);
 
@@ -168,7 +168,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(active ? 255 : 225, active ? 255 : 225, active ? 255 : 225));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(active ? edit_active_background_color_ : edit_inactive_background_color_));
 
         XFillRectangle(display_, window_, gc_, ex1, ey1, ex2 - ex1, ey2 - ey1);
 
@@ -184,7 +184,7 @@ private:
 
         {
 
-            est.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            est.text_color_ = styles_->get_color_Srgb(inactive_text_color_);
 
         }
 
@@ -296,7 +296,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(radio_background_color_));
 
         XFillArc(display_, window_, gc_, bx, by, 12, 12, 0, 360 * 64);
 
@@ -319,6 +319,26 @@ private:
         xf::draw_text_left(display_, window_, gc_, st, bx + 17, by - 2, by + 14, label);
 
     }
+
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb title_text_color_ = {255, 255, 255};
+
+    Srgb title_bar_color_ = {200, 60, 50};
+
+    Srgb edit_active_background_color_ = {255, 255, 255};
+
+    Srgb edit_inactive_background_color_ = {225, 225, 225};
+
+    Srgb inactive_text_color_ = {140, 140, 140};
+
+    Srgb radio_background_color_ = {255, 255, 255};
+
+    Srgb list_background_color_ = {255, 255, 255};
+
+    Srgb selected_text_color_ = {255, 255, 255};
+
+    Srgb printer_paper_color_ = {250, 250, 250};
 
 public:
 
@@ -460,6 +480,222 @@ public:
 
     }
 
+    Srgb get_title_text_color()
+
+    {
+
+        return title_text_color_;
+
+    }
+
+    void set_title_text_color(Srgb c)
+
+    {
+
+        title_text_color_ = c;
+
+    }
+
+    void set_title_text_color_rgb(int r, int g, int b)
+
+    {
+
+        title_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_title_bar_color()
+
+    {
+
+        return title_bar_color_;
+
+    }
+
+    void set_title_bar_color(Srgb c)
+
+    {
+
+        title_bar_color_ = c;
+
+    }
+
+    void set_title_bar_color_rgb(int r, int g, int b)
+
+    {
+
+        title_bar_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_edit_active_background_color()
+
+    {
+
+        return edit_active_background_color_;
+
+    }
+
+    void set_edit_active_background_color(Srgb c)
+
+    {
+
+        edit_active_background_color_ = c;
+
+    }
+
+    void set_edit_active_background_color_rgb(int r, int g, int b)
+
+    {
+
+        edit_active_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_edit_inactive_background_color()
+
+    {
+
+        return edit_inactive_background_color_;
+
+    }
+
+    void set_edit_inactive_background_color(Srgb c)
+
+    {
+
+        edit_inactive_background_color_ = c;
+
+    }
+
+    void set_edit_inactive_background_color_rgb(int r, int g, int b)
+
+    {
+
+        edit_inactive_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_inactive_text_color()
+
+    {
+
+        return inactive_text_color_;
+
+    }
+
+    void set_inactive_text_color(Srgb c)
+
+    {
+
+        inactive_text_color_ = c;
+
+    }
+
+    void set_inactive_text_color_rgb(int r, int g, int b)
+
+    {
+
+        inactive_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_radio_background_color()
+
+    {
+
+        return radio_background_color_;
+
+    }
+
+    void set_radio_background_color(Srgb c)
+
+    {
+
+        radio_background_color_ = c;
+
+    }
+
+    void set_radio_background_color_rgb(int r, int g, int b)
+
+    {
+
+        radio_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_list_background_color()
+
+    {
+
+        return list_background_color_;
+
+    }
+
+    void set_list_background_color(Srgb c)
+
+    {
+
+        list_background_color_ = c;
+
+    }
+
+    void set_list_background_color_rgb(int r, int g, int b)
+
+    {
+
+        list_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_text_color()
+
+    {
+
+        return selected_text_color_;
+
+    }
+
+    void set_selected_text_color(Srgb c)
+
+    {
+
+        selected_text_color_ = c;
+
+    }
+
+    void set_selected_text_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_printer_paper_color()
+
+    {
+
+        return printer_paper_color_;
+
+    }
+
+    void set_printer_paper_color(Srgb c)
+
+    {
+
+        printer_paper_color_ = c;
+
+    }
+
+    void set_printer_paper_color_rgb(int r, int g, int b)
+
+    {
+
+        printer_paper_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -572,7 +808,7 @@ public:
 
         int ly2 = y1_ + 122;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(list_background_color_));
 
         XFillRectangle(display_, window_, gc_, lx1, ly1, lx2 - lx1, ly2 - ly1);
 
@@ -596,13 +832,13 @@ public:
 
                 XFillRectangle(display_, window_, gc_, lx1 + 1, ry, lx2 - lx1 - 2, 18);
 
-                rst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                rst.text_color_ = styles_->get_color_Srgb(selected_text_color_);
 
             }
 
             // little printer glyph: body + paper
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(250, 250, 250));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(printer_paper_color_));
 
             XFillRectangle(display_, window_, gc_, lx1 + 5, ry + 3, 8, 5);
 

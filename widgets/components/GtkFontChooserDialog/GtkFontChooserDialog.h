@@ -216,7 +216,7 @@ private:
 
         int lw = col_w(col);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(list_background_color_));
 
         XFillRectangle(display_, window_, gc_, lx, list_top(), lw, list_bottom() - list_top());
 
@@ -283,6 +283,14 @@ private:
         return x >= rx1 && x <= rx2 && y >= ry1 && y <= ry2;
 
     }
+
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb list_background_color_ = {255, 255, 255};
+
+    Srgb edit_background_color_ = {255, 255, 255};
+
+    Srgb edit_border_color_ = {150, 150, 150};
 
 public:
 
@@ -417,6 +425,78 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_list_background_color()
+
+    {
+
+        return list_background_color_;
+
+    }
+
+    void set_list_background_color(Srgb c)
+
+    {
+
+        list_background_color_ = c;
+
+    }
+
+    void set_list_background_color_rgb(int r, int g, int b)
+
+    {
+
+        list_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_edit_background_color()
+
+    {
+
+        return edit_background_color_;
+
+    }
+
+    void set_edit_background_color(Srgb c)
+
+    {
+
+        edit_background_color_ = c;
+
+    }
+
+    void set_edit_background_color_rgb(int r, int g, int b)
+
+    {
+
+        edit_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_edit_border_color()
+
+    {
+
+        return edit_border_color_;
+
+    }
+
+    void set_edit_border_color(Srgb c)
+
+    {
+
+        edit_border_color_ = c;
+
+    }
+
+    void set_edit_border_color_rgb(int r, int g, int b)
+
+    {
+
+        edit_border_color_ = Srgb{r, g, b};
 
     }
 
@@ -654,11 +734,11 @@ public:
 
         int ex2 = x1_ + 400 > x2_ - 12 ? x2_ - 12 : x1_ + 400;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(edit_background_color_));
 
         XFillRectangle(display_, window_, gc_, ex1, ey, ex2 - ex1, 20);
 
-        XSetForeground(display_, gc_, filter_focused_ ? st.lineColor_ : styles_->get_color_rgb(150, 150, 150));
+        XSetForeground(display_, gc_, filter_focused_ ? st.lineColor_ : styles_->get_color_Srgb(edit_border_color_));
 
         xf::set_line_width(display_, gc_, filter_focused_ ? 2 : 1);
 

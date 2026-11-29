@@ -84,11 +84,11 @@ private:
 
         SStyle tst = st;
 
-        tst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        tst.text_color_ = styles_->get_color_Srgb(title_text_color_);
 
         xf::draw_text_left(display_, window_, gc_, tst, x1_ + 8, y1_ + 2, y1_ + 24, text_);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(200, 60, 50));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(title_bar_color_));
 
         XFillRectangle(display_, window_, gc_, x2_ - 24, y1_ + 4, 18, 18);
 
@@ -126,7 +126,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(edit_background_color_));
 
         XFillRectangle(display_, window_, gc_, ex1, ey1, ex2 - ex1, ey2 - ey1);
 
@@ -320,6 +320,22 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb title_text_color_ = {255, 255, 255};
+
+    Srgb title_bar_color_ = {200, 60, 50};
+
+    Srgb edit_background_color_ = {255, 255, 255};
+
+    Srgb list_background_color_ = {255, 255, 255};
+
+    Srgb selected_text_color_ = {255, 255, 255};
+
+    Srgb folder_color_ = {240, 200, 90};
+
+    Srgb file_icon_color_ = {250, 250, 250};
+
 public:
 
     std::function<void()> on_click;
@@ -458,6 +474,174 @@ public:
 
     }
 
+    Srgb get_title_text_color()
+
+    {
+
+        return title_text_color_;
+
+    }
+
+    void set_title_text_color(Srgb c)
+
+    {
+
+        title_text_color_ = c;
+
+    }
+
+    void set_title_text_color_rgb(int r, int g, int b)
+
+    {
+
+        title_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_title_bar_color()
+
+    {
+
+        return title_bar_color_;
+
+    }
+
+    void set_title_bar_color(Srgb c)
+
+    {
+
+        title_bar_color_ = c;
+
+    }
+
+    void set_title_bar_color_rgb(int r, int g, int b)
+
+    {
+
+        title_bar_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_edit_background_color()
+
+    {
+
+        return edit_background_color_;
+
+    }
+
+    void set_edit_background_color(Srgb c)
+
+    {
+
+        edit_background_color_ = c;
+
+    }
+
+    void set_edit_background_color_rgb(int r, int g, int b)
+
+    {
+
+        edit_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_list_background_color()
+
+    {
+
+        return list_background_color_;
+
+    }
+
+    void set_list_background_color(Srgb c)
+
+    {
+
+        list_background_color_ = c;
+
+    }
+
+    void set_list_background_color_rgb(int r, int g, int b)
+
+    {
+
+        list_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_text_color()
+
+    {
+
+        return selected_text_color_;
+
+    }
+
+    void set_selected_text_color(Srgb c)
+
+    {
+
+        selected_text_color_ = c;
+
+    }
+
+    void set_selected_text_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_folder_color()
+
+    {
+
+        return folder_color_;
+
+    }
+
+    void set_folder_color(Srgb c)
+
+    {
+
+        folder_color_ = c;
+
+    }
+
+    void set_folder_color_rgb(int r, int g, int b)
+
+    {
+
+        folder_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_file_icon_color()
+
+    {
+
+        return file_icon_color_;
+
+    }
+
+    void set_file_icon_color(Srgb c)
+
+    {
+
+        file_icon_color_ = c;
+
+    }
+
+    void set_file_icon_color_rgb(int r, int g, int b)
+
+    {
+
+        file_icon_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -570,7 +754,7 @@ public:
 
         int ly2 = y2_ - 104;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(list_background_color_));
 
         XFillRectangle(display_, window_, gc_, lx1, ly1, lx2 - lx1, ly2 - ly1);
 
@@ -596,7 +780,7 @@ public:
 
                 XFillRectangle(display_, window_, gc_, lx1 + 1, ry, lx2 - lx1 - 2, 18);
 
-                rst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                rst.text_color_ = styles_->get_color_Srgb(selected_text_color_);
 
             }
 
@@ -604,7 +788,7 @@ public:
 
             {
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(240, 200, 90));
+                XSetForeground(display_, gc_, styles_->get_color_Srgb(folder_color_));
 
                 XFillRectangle(display_, window_, gc_, lx1 + 5, ry + 6, 12, 8);
 
@@ -616,7 +800,7 @@ public:
 
             {
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(250, 250, 250));
+                XSetForeground(display_, gc_, styles_->get_color_Srgb(file_icon_color_));
 
                 XFillRectangle(display_, window_, gc_, lx1 + 6, ry + 3, 9, 12);
 

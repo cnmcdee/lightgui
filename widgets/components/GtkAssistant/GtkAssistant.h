@@ -223,6 +223,12 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb dim_text_color_ = {140, 140, 140};
+
+    Srgb disabled_text_color_ = {140, 140, 140};
+
 public:
 
     std::function<void(int)> on_response;
@@ -358,6 +364,54 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_dim_text_color()
+
+    {
+
+        return dim_text_color_;
+
+    }
+
+    void set_dim_text_color(Srgb c)
+
+    {
+
+        dim_text_color_ = c;
+
+    }
+
+    void set_dim_text_color_rgb(int r, int g, int b)
+
+    {
+
+        dim_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_disabled_text_color()
+
+    {
+
+        return disabled_text_color_;
+
+    }
+
+    void set_disabled_text_color(Srgb c)
+
+    {
+
+        disabled_text_color_ = c;
+
+    }
+
+    void set_disabled_text_color_rgb(int r, int g, int b)
+
+    {
+
+        disabled_text_color_ = Srgb{r, g, b};
 
     }
 
@@ -603,7 +657,7 @@ public:
 
                 {
 
-                    sst.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                    sst.text_color_ = styles_->get_color_Srgb(dim_text_color_);
 
                 }
 
@@ -733,7 +787,7 @@ public:
 
             {
 
-                bst.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                bst.text_color_ = styles_->get_color_Srgb(disabled_text_color_);
 
             }
 

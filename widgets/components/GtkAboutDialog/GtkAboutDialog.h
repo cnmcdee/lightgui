@@ -122,6 +122,10 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb website_link_color_ = {40, 110, 200};
+
 public:
 
     std::function<void(int)> on_response;
@@ -261,6 +265,30 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_website_link_color()
+
+    {
+
+        return website_link_color_;
+
+    }
+
+    void set_website_link_color(Srgb c)
+
+    {
+
+        website_link_color_ = c;
+
+    }
+
+    void set_website_link_color_rgb(int r, int g, int b)
+
+    {
+
+        website_link_color_ = Srgb{r, g, b};
 
     }
 
@@ -503,7 +531,7 @@ public:
 
             SStyle wst = st;
 
-            wst.text_color_ = styles_->get_color_rgb(40, 110, 200);
+            wst.text_color_ = styles_->get_color_Srgb(website_link_color_);
 
             xf::draw_text_centered(display_, window_, gc_, wst, x1_ + 16, cy, x2_ - 16, cy + 18, website_);
 

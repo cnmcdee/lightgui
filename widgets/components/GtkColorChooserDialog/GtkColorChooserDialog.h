@@ -269,6 +269,14 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb cursor_inner_color_ = {255, 255, 255};
+
+    Srgb cursor_outer_color_ = {0, 0, 0};
+
+    Srgb hue_marker_color_ = {0, 0, 0};
+
 public:
 
     std::function<void(int)> on_response;
@@ -396,6 +404,134 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_cursor_inner_color()
+
+    {
+
+        return cursor_inner_color_;
+
+    }
+
+    void set_cursor_inner_color(Srgb c)
+
+    {
+
+        cursor_inner_color_ = c;
+
+    }
+
+    void set_cursor_inner_color_rgb(int r, int g, int b)
+
+    {
+
+        cursor_inner_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_cursor_outer_color()
+
+    {
+
+        return cursor_outer_color_;
+
+    }
+
+    void set_cursor_outer_color(Srgb c)
+
+    {
+
+        cursor_outer_color_ = c;
+
+    }
+
+    void set_cursor_outer_color_rgb(int r, int g, int b)
+
+    {
+
+        cursor_outer_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_hue_marker_color()
+
+    {
+
+        return hue_marker_color_;
+
+    }
+
+    void set_hue_marker_color(Srgb c)
+
+    {
+
+        hue_marker_color_ = c;
+
+    }
+
+    void set_hue_marker_color_rgb(int r, int g, int b)
+
+    {
+
+        hue_marker_color_ = Srgb{r, g, b};
+
+    }
+
+    double get_hue()
+
+    {
+
+        return hue_;
+
+    }
+
+    void set_hue(double v)
+
+    {
+
+        hue_ = std::fmod(v, 360.0);
+
+        if (hue_ < 0.0)
+
+        {
+
+            hue_ += 360.0;
+
+        }
+
+    }
+
+    double get_saturation()
+
+    {
+
+        return saturation_;
+
+    }
+
+    void set_saturation(double v)
+
+    {
+
+        saturation_ = std::min(1.0, std::max(0.0, v));
+
+    }
+
+    double get_value()
+
+    {
+
+        return value_;
+
+    }
+
+    void set_value(double v)
+
+    {
+
+        value_ = std::min(1.0, std::max(0.0, v));
 
     }
 
@@ -648,11 +784,11 @@ public:
 
         int cur_y = pal_y1() + (int)((1.0 - value_) * ph);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(cursor_inner_color_));
 
         XDrawArc(display_, window_, gc_, cur_x - 5, cur_y - 5, 10, 10, 0, 360 * 64);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(0, 0, 0));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(cursor_outer_color_));
 
         XDrawArc(display_, window_, gc_, cur_x - 6, cur_y - 6, 12, 12, 0, 360 * 64);
 
@@ -686,7 +822,7 @@ public:
 
         int hy = pal_y1() + (int)(hue_ / 360.0 * ph);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(0, 0, 0));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(hue_marker_color_));
 
         xf::set_line_width(display_, gc_, 2);
 

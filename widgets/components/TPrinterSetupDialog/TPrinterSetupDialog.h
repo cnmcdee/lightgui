@@ -82,11 +82,11 @@ private:
 
         SStyle tst = st;
 
-        tst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        tst.text_color_ = styles_->get_color_Srgb(title_text_color_);
 
         xf::draw_text_left(display_, window_, gc_, tst, x1_ + 8, y1_ + 2, y1_ + 24, text_);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(200, 60, 50));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(title_bar_color_));
 
         XFillRectangle(display_, window_, gc_, x2_ - 24, y1_ + 4, 18, 18);
 
@@ -124,7 +124,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(list_background_color_));
 
         XFillRectangle(display_, window_, gc_, bx1, by1, bx2 - bx1, by2 - by1);
 
@@ -158,7 +158,7 @@ private:
 
                 XFillRectangle(display_, window_, gc_, bx1 + 1, ry, bx2 - bx1 - 2, 18);
 
-                rst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                rst.text_color_ = styles_->get_color_Srgb(selected_text_color_);
 
             }
 
@@ -174,7 +174,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(radio_background_color_));
 
         XFillArc(display_, window_, gc_, bx, by, 12, 12, 0, 360 * 64);
 
@@ -204,7 +204,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(checkbox_background_color_));
 
         XFillRectangle(display_, window_, gc_, bx, by, 13, 13);
 
@@ -225,6 +225,20 @@ private:
         xf::draw_text_left(display_, window_, gc_, st, bx + 18, by - 2, by + 15, label);
 
     }
+
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb title_text_color_ = {255, 255, 255};
+
+    Srgb title_bar_color_ = {200, 60, 50};
+
+    Srgb list_background_color_ = {255, 255, 255};
+
+    Srgb selected_text_color_ = {255, 255, 255};
+
+    Srgb radio_background_color_ = {255, 255, 255};
+
+    Srgb checkbox_background_color_ = {255, 255, 255};
 
 public:
 
@@ -357,6 +371,150 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_title_text_color()
+
+    {
+
+        return title_text_color_;
+
+    }
+
+    void set_title_text_color(Srgb c)
+
+    {
+
+        title_text_color_ = c;
+
+    }
+
+    void set_title_text_color_rgb(int r, int g, int b)
+
+    {
+
+        title_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_title_bar_color()
+
+    {
+
+        return title_bar_color_;
+
+    }
+
+    void set_title_bar_color(Srgb c)
+
+    {
+
+        title_bar_color_ = c;
+
+    }
+
+    void set_title_bar_color_rgb(int r, int g, int b)
+
+    {
+
+        title_bar_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_list_background_color()
+
+    {
+
+        return list_background_color_;
+
+    }
+
+    void set_list_background_color(Srgb c)
+
+    {
+
+        list_background_color_ = c;
+
+    }
+
+    void set_list_background_color_rgb(int r, int g, int b)
+
+    {
+
+        list_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_text_color()
+
+    {
+
+        return selected_text_color_;
+
+    }
+
+    void set_selected_text_color(Srgb c)
+
+    {
+
+        selected_text_color_ = c;
+
+    }
+
+    void set_selected_text_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_radio_background_color()
+
+    {
+
+        return radio_background_color_;
+
+    }
+
+    void set_radio_background_color(Srgb c)
+
+    {
+
+        radio_background_color_ = c;
+
+    }
+
+    void set_radio_background_color_rgb(int r, int g, int b)
+
+    {
+
+        radio_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_checkbox_background_color()
+
+    {
+
+        return checkbox_background_color_;
+
+    }
+
+    void set_checkbox_background_color(Srgb c)
+
+    {
+
+        checkbox_background_color_ = c;
+
+    }
+
+    void set_checkbox_background_color_rgb(int r, int g, int b)
+
+    {
+
+        checkbox_background_color_ = Srgb{r, g, b};
 
     }
 

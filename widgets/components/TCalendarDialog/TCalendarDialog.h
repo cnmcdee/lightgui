@@ -216,11 +216,11 @@ private:
 
         SStyle tst = st;
 
-        tst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        tst.text_color_ = styles_->get_color_Srgb(title_text_color_);
 
         xf::draw_text_left(display_, window_, gc_, tst, x1_ + 8, y1_ + 2, y1_ + 24, text_);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(200, 60, 50));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(title_bar_color_));
 
         XFillRectangle(display_, window_, gc_, x2_ - 24, y1_ + 4, 18, 18);
 
@@ -251,6 +251,18 @@ private:
         xf::draw_text_centered(display_, window_, gc_, st, bx1, by1, bx2, by2, cap);
 
     }
+
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb title_text_color_ = {255, 255, 255};
+
+    Srgb title_bar_color_ = {200, 60, 50};
+
+    Srgb weekend_text_color_ = {190, 60, 50};
+
+    Srgb list_background_color_ = {255, 255, 255};
+
+    Srgb selected_text_color_ = {255, 255, 255};
 
 public:
 
@@ -386,6 +398,126 @@ public:
 
     }
 
+    Srgb get_title_text_color()
+
+    {
+
+        return title_text_color_;
+
+    }
+
+    void set_title_text_color(Srgb c)
+
+    {
+
+        title_text_color_ = c;
+
+    }
+
+    void set_title_text_color_rgb(int r, int g, int b)
+
+    {
+
+        title_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_title_bar_color()
+
+    {
+
+        return title_bar_color_;
+
+    }
+
+    void set_title_bar_color(Srgb c)
+
+    {
+
+        title_bar_color_ = c;
+
+    }
+
+    void set_title_bar_color_rgb(int r, int g, int b)
+
+    {
+
+        title_bar_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_weekend_text_color()
+
+    {
+
+        return weekend_text_color_;
+
+    }
+
+    void set_weekend_text_color(Srgb c)
+
+    {
+
+        weekend_text_color_ = c;
+
+    }
+
+    void set_weekend_text_color_rgb(int r, int g, int b)
+
+    {
+
+        weekend_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_list_background_color()
+
+    {
+
+        return list_background_color_;
+
+    }
+
+    void set_list_background_color(Srgb c)
+
+    {
+
+        list_background_color_ = c;
+
+    }
+
+    void set_list_background_color_rgb(int r, int g, int b)
+
+    {
+
+        list_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_text_color()
+
+    {
+
+        return selected_text_color_;
+
+    }
+
+    void set_selected_text_color(Srgb c)
+
+    {
+
+        selected_text_color_ = c;
+
+    }
+
+    void set_selected_text_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_text_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -490,7 +622,7 @@ public:
 
             {
 
-                wst.text_color_ = styles_->get_color_rgb(190, 60, 50);
+                wst.text_color_ = styles_->get_color_Srgb(weekend_text_color_);
 
             }
 
@@ -506,7 +638,7 @@ public:
 
         int gy1 = grid_y1();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(list_background_color_));
 
         XFillRectangle(display_, window_, gc_, gx1, gy1, cw * 7, cell_h() * 6);
 
@@ -538,7 +670,7 @@ public:
 
             {
 
-                dst.text_color_ = styles_->get_color_rgb(190, 60, 50);
+                dst.text_color_ = styles_->get_color_Srgb(weekend_text_color_);
 
             }
 
@@ -550,7 +682,7 @@ public:
 
                 XFillRectangle(display_, window_, gc_, cx + 1, cy + 1, cw - 2, cell_h() - 2);
 
-                dst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                dst.text_color_ = styles_->get_color_Srgb(selected_text_color_);
 
             }
 

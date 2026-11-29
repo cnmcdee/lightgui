@@ -248,6 +248,16 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb list_background_color_ = {255, 255, 255};
+
+    Srgb unselected_text_color_ = {120, 120, 120};
+
+    Srgb entry_background_color_ = {255, 255, 255};
+
+    Srgb entry_border_color_ = {150, 150, 150};
+
 public:
 
     std::function<void(int)> on_response;
@@ -391,6 +401,102 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_list_background_color()
+
+    {
+
+        return list_background_color_;
+
+    }
+
+    void set_list_background_color(Srgb c)
+
+    {
+
+        list_background_color_ = c;
+
+    }
+
+    void set_list_background_color_rgb(int r, int g, int b)
+
+    {
+
+        list_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_unselected_text_color()
+
+    {
+
+        return unselected_text_color_;
+
+    }
+
+    void set_unselected_text_color(Srgb c)
+
+    {
+
+        unselected_text_color_ = c;
+
+    }
+
+    void set_unselected_text_color_rgb(int r, int g, int b)
+
+    {
+
+        unselected_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_entry_background_color()
+
+    {
+
+        return entry_background_color_;
+
+    }
+
+    void set_entry_background_color(Srgb c)
+
+    {
+
+        entry_background_color_ = c;
+
+    }
+
+    void set_entry_background_color_rgb(int r, int g, int b)
+
+    {
+
+        entry_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_entry_border_color()
+
+    {
+
+        return entry_border_color_;
+
+    }
+
+    void set_entry_border_color(Srgb c)
+
+    {
+
+        entry_border_color_ = c;
+
+    }
+
+    void set_entry_border_color_rgb(int r, int g, int b)
+
+    {
+
+        entry_border_color_ = Srgb{r, g, b};
 
     }
 
@@ -602,7 +708,7 @@ public:
 
         xf::draw_text_left(display_, window_, gc_, st, list_x1() + 2, list_top() - 22, list_top() - 4, "Printer");
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(list_background_color_));
 
         XFillRectangle(display_, window_, gc_, list_x1(), list_top(), list_x2() - list_x1(), list_bottom() - list_top());
 
@@ -656,7 +762,7 @@ public:
 
             {
 
-                sst.text_color_ = styles_->get_color_rgb(120, 120, 120);
+                sst.text_color_ = styles_->get_color_Srgb(unselected_text_color_);
 
             }
 
@@ -696,7 +802,7 @@ public:
 
         // Copies value box.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(entry_background_color_));
 
         XFillRectangle(display_, window_, gc_, mx2 + 4, my1, 30, 20);
 
@@ -764,11 +870,11 @@ public:
 
                 int ex2 = px + 150;
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+                XSetForeground(display_, gc_, styles_->get_color_Srgb(entry_background_color_));
 
                 XFillRectangle(display_, window_, gc_, ex1, cy, ex2 - ex1, 17);
 
-                XSetForeground(display_, gc_, range_focused_ ? st.lineColor_ : styles_->get_color_rgb(150, 150, 150));
+                XSetForeground(display_, gc_, range_focused_ ? st.lineColor_ : styles_->get_color_Srgb(entry_border_color_));
 
                 XDrawRectangle(display_, window_, gc_, ex1, cy, ex2 - ex1, 17);
 

@@ -226,6 +226,12 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb list_background_color_ = {255, 255, 255};
+
+    Srgb unselected_text_color_ = {120, 120, 120};
+
 public:
 
     std::function<void(int)> on_response;
@@ -353,6 +359,54 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_list_background_color()
+
+    {
+
+        return list_background_color_;
+
+    }
+
+    void set_list_background_color(Srgb c)
+
+    {
+
+        list_background_color_ = c;
+
+    }
+
+    void set_list_background_color_rgb(int r, int g, int b)
+
+    {
+
+        list_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_unselected_text_color()
+
+    {
+
+        return unselected_text_color_;
+
+    }
+
+    void set_unselected_text_color(Srgb c)
+
+    {
+
+        unselected_text_color_ = c;
+
+    }
+
+    void set_unselected_text_color_rgb(int r, int g, int b)
+
+    {
+
+        unselected_text_color_ = Srgb{r, g, b};
 
     }
 
@@ -504,7 +558,7 @@ public:
 
         int lx2 = x2_ - 12;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(list_background_color_));
 
         XFillRectangle(display_, window_, gc_, lx1, list_top(), lx2 - lx1, list_bottom() - list_top());
 
@@ -579,7 +633,7 @@ public:
 
             {
 
-                dst.text_color_ = styles_->get_color_rgb(120, 120, 120);
+                dst.text_color_ = styles_->get_color_Srgb(unselected_text_color_);
 
             }
 

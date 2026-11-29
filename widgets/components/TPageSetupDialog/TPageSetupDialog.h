@@ -178,11 +178,11 @@ private:
 
         SStyle tst = st;
 
-        tst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        tst.text_color_ = styles_->get_color_Srgb(title_text_color_);
 
         xf::draw_text_left(display_, window_, gc_, tst, x1_ + 8, y1_ + 2, y1_ + 24, text_);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(200, 60, 50));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(title_bar_color_));
 
         XFillRectangle(display_, window_, gc_, x2_ - 24, y1_ + 4, 18, 18);
 
@@ -220,7 +220,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(radio_background_color_));
 
         XFillArc(display_, window_, gc_, bx, by, 12, 12, 0, 360 * 64);
 
@@ -243,6 +243,24 @@ private:
         xf::draw_text_left(display_, window_, gc_, st, bx + 17, by - 2, by + 14, label);
 
     }
+
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb title_text_color_ = {255, 255, 255};
+
+    Srgb title_bar_color_ = {200, 60, 50};
+
+    Srgb radio_background_color_ = {255, 255, 255};
+
+    Srgb paper_background_color_ = {255, 255, 255};
+
+    Srgb text_area_color_ = {240, 244, 250};
+
+    Srgb preview_text_color_ = {170, 175, 185};
+
+    Srgb margin_guide_color_ = {60, 110, 220};
+
+    Srgb selected_text_color_ = {255, 255, 255};
 
 public:
 
@@ -374,6 +392,198 @@ public:
 
     }
 
+    Srgb get_title_text_color()
+
+    {
+
+        return title_text_color_;
+
+    }
+
+    void set_title_text_color(Srgb c)
+
+    {
+
+        title_text_color_ = c;
+
+    }
+
+    void set_title_text_color_rgb(int r, int g, int b)
+
+    {
+
+        title_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_title_bar_color()
+
+    {
+
+        return title_bar_color_;
+
+    }
+
+    void set_title_bar_color(Srgb c)
+
+    {
+
+        title_bar_color_ = c;
+
+    }
+
+    void set_title_bar_color_rgb(int r, int g, int b)
+
+    {
+
+        title_bar_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_radio_background_color()
+
+    {
+
+        return radio_background_color_;
+
+    }
+
+    void set_radio_background_color(Srgb c)
+
+    {
+
+        radio_background_color_ = c;
+
+    }
+
+    void set_radio_background_color_rgb(int r, int g, int b)
+
+    {
+
+        radio_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_paper_background_color()
+
+    {
+
+        return paper_background_color_;
+
+    }
+
+    void set_paper_background_color(Srgb c)
+
+    {
+
+        paper_background_color_ = c;
+
+    }
+
+    void set_paper_background_color_rgb(int r, int g, int b)
+
+    {
+
+        paper_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_text_area_color()
+
+    {
+
+        return text_area_color_;
+
+    }
+
+    void set_text_area_color(Srgb c)
+
+    {
+
+        text_area_color_ = c;
+
+    }
+
+    void set_text_area_color_rgb(int r, int g, int b)
+
+    {
+
+        text_area_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_preview_text_color()
+
+    {
+
+        return preview_text_color_;
+
+    }
+
+    void set_preview_text_color(Srgb c)
+
+    {
+
+        preview_text_color_ = c;
+
+    }
+
+    void set_preview_text_color_rgb(int r, int g, int b)
+
+    {
+
+        preview_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_margin_guide_color()
+
+    {
+
+        return margin_guide_color_;
+
+    }
+
+    void set_margin_guide_color(Srgb c)
+
+    {
+
+        margin_guide_color_ = c;
+
+    }
+
+    void set_margin_guide_color_rgb(int r, int g, int b)
+
+    {
+
+        margin_guide_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_text_color()
+
+    {
+
+        return selected_text_color_;
+
+    }
+
+    void set_selected_text_color(Srgb c)
+
+    {
+
+        selected_text_color_ = c;
+
+    }
+
+    void set_selected_text_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_text_color_ = Srgb{r, g, b};
+
+    }
+
     SStyle style()
 
     {
@@ -490,7 +700,7 @@ public:
 
         paper_rect(rx1, ry1, rx2, ry2, scale);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(paper_background_color_));
 
         XFillRectangle(display_, window_, gc_, rx1, ry1, rx2 - rx1, ry2 - ry1);
 
@@ -510,13 +720,13 @@ public:
 
         // Text area shading inside the margins
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(240, 244, 250));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(text_area_color_));
 
         XFillRectangle(display_, window_, gc_, gl, gt, gr - gl, gb - gt);
 
         // Fake text lines inside the text area
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(170, 175, 185));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(preview_text_color_));
 
         for (int ly = gt + 8; ly < gb - 4; ly += 7)
 
@@ -528,7 +738,7 @@ public:
 
         // Margin guides in blue, thicker while one is being dragged
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(60, 110, 220));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(margin_guide_color_));
 
         xf::set_line_width(display_, gc_, dragging_ == 1 ? 2 : 1);
 
@@ -574,7 +784,7 @@ public:
 
                 SStyle rst = st;
 
-                rst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                rst.text_color_ = styles_->get_color_Srgb(selected_text_color_);
 
                 xf::draw_text_left(display_, window_, gc_, rst, cx, ry, ry + 18, papers_[i].name);
 

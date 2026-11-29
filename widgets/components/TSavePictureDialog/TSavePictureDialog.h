@@ -92,11 +92,11 @@ private:
 
         SStyle tst = st;
 
-        tst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        tst.text_color_ = styles_->get_color_Srgb(title_text_color_);
 
         xf::draw_text_left(display_, window_, gc_, tst, x1_ + 8, y1_ + 2, y1_ + 24, text_);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(200, 60, 50));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(title_bar_color_));
 
         XFillRectangle(display_, window_, gc_, x2_ - 24, y1_ + 4, 18, 18);
 
@@ -134,7 +134,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(edit_background_color_));
 
         XFillRectangle(display_, window_, gc_, ex1, ey1, ex2 - ex1, ey2 - ey1);
 
@@ -284,13 +284,13 @@ private:
 
         int sun_x = px1 + w / 6 + (seed % 4) * (w / 6);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(250, 215, 60));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(preview_sun_color_));
 
         XFillArc(display_, window_, gc_, sun_x, py1 + h / 8, sun_d, sun_d, 0, 360 * 64);
 
         int base = py1 + h * 62 / 100;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(110, 130, 160));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(preview_mountain_color_));
 
         for (int r = 0; r < h / 3; ++r)
 
@@ -308,7 +308,7 @@ private:
 
         XFillRectangle(display_, window_, gc_, px1, base, w, py2 - base);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(60, 130, 70));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(preview_hill_color_));
 
         int hx = px1 + w * 2 / 3;
 
@@ -325,6 +325,30 @@ private:
         }
 
     }
+
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb title_text_color_ = {255, 255, 255};
+
+    Srgb title_bar_color_ = {200, 60, 50};
+
+    Srgb edit_background_color_ = {255, 255, 255};
+
+    Srgb preview_sun_color_ = {250, 215, 60};
+
+    Srgb preview_mountain_color_ = {110, 130, 160};
+
+    Srgb preview_hill_color_ = {60, 130, 70};
+
+    Srgb list_background_color_ = {255, 255, 255};
+
+    Srgb selected_text_color_ = {255, 255, 255};
+
+    Srgb picture_icon_sky_color_ = {150, 195, 235};
+
+    Srgb picture_icon_grass_color_ = {90, 165, 90};
+
+    Srgb preview_background_color_ = {255, 255, 255};
 
 public:
 
@@ -468,6 +492,286 @@ public:
 
     }
 
+    Srgb get_title_text_color()
+
+    {
+
+        return title_text_color_;
+
+    }
+
+    void set_title_text_color(Srgb c)
+
+    {
+
+        title_text_color_ = c;
+
+    }
+
+    void set_title_text_color_rgb(int r, int g, int b)
+
+    {
+
+        title_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_title_bar_color()
+
+    {
+
+        return title_bar_color_;
+
+    }
+
+    void set_title_bar_color(Srgb c)
+
+    {
+
+        title_bar_color_ = c;
+
+    }
+
+    void set_title_bar_color_rgb(int r, int g, int b)
+
+    {
+
+        title_bar_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_edit_background_color()
+
+    {
+
+        return edit_background_color_;
+
+    }
+
+    void set_edit_background_color(Srgb c)
+
+    {
+
+        edit_background_color_ = c;
+
+    }
+
+    void set_edit_background_color_rgb(int r, int g, int b)
+
+    {
+
+        edit_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_preview_sun_color()
+
+    {
+
+        return preview_sun_color_;
+
+    }
+
+    void set_preview_sun_color(Srgb c)
+
+    {
+
+        preview_sun_color_ = c;
+
+    }
+
+    void set_preview_sun_color_rgb(int r, int g, int b)
+
+    {
+
+        preview_sun_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_preview_mountain_color()
+
+    {
+
+        return preview_mountain_color_;
+
+    }
+
+    void set_preview_mountain_color(Srgb c)
+
+    {
+
+        preview_mountain_color_ = c;
+
+    }
+
+    void set_preview_mountain_color_rgb(int r, int g, int b)
+
+    {
+
+        preview_mountain_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_preview_hill_color()
+
+    {
+
+        return preview_hill_color_;
+
+    }
+
+    void set_preview_hill_color(Srgb c)
+
+    {
+
+        preview_hill_color_ = c;
+
+    }
+
+    void set_preview_hill_color_rgb(int r, int g, int b)
+
+    {
+
+        preview_hill_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_list_background_color()
+
+    {
+
+        return list_background_color_;
+
+    }
+
+    void set_list_background_color(Srgb c)
+
+    {
+
+        list_background_color_ = c;
+
+    }
+
+    void set_list_background_color_rgb(int r, int g, int b)
+
+    {
+
+        list_background_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_selected_text_color()
+
+    {
+
+        return selected_text_color_;
+
+    }
+
+    void set_selected_text_color(Srgb c)
+
+    {
+
+        selected_text_color_ = c;
+
+    }
+
+    void set_selected_text_color_rgb(int r, int g, int b)
+
+    {
+
+        selected_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_picture_icon_sky_color()
+
+    {
+
+        return picture_icon_sky_color_;
+
+    }
+
+    void set_picture_icon_sky_color(Srgb c)
+
+    {
+
+        picture_icon_sky_color_ = c;
+
+    }
+
+    void set_picture_icon_sky_color_rgb(int r, int g, int b)
+
+    {
+
+        picture_icon_sky_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_picture_icon_grass_color()
+
+    {
+
+        return picture_icon_grass_color_;
+
+    }
+
+    void set_picture_icon_grass_color(Srgb c)
+
+    {
+
+        picture_icon_grass_color_ = c;
+
+    }
+
+    void set_picture_icon_grass_color_rgb(int r, int g, int b)
+
+    {
+
+        picture_icon_grass_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_preview_background_color()
+
+    {
+
+        return preview_background_color_;
+
+    }
+
+    void set_preview_background_color(Srgb c)
+
+    {
+
+        preview_background_color_ = c;
+
+    }
+
+    void set_preview_background_color_rgb(int r, int g, int b)
+
+    {
+
+        preview_background_color_ = Srgb{r, g, b};
+
+    }
+
+    std::string get_directory()
+
+    {
+
+        return directory_;
+
+    }
+
+    void set_directory(std::string v)
+
+    {
+
+        directory_ = v;
+
+    }
+
     SStyle style()
 
     {
@@ -554,7 +858,7 @@ public:
 
         int ly2 = y2_ - 76;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(list_background_color_));
 
         XFillRectangle(display_, window_, gc_, lx1, ly1, lx2 - lx1, ly2 - ly1);
 
@@ -580,15 +884,15 @@ public:
 
                 XFillRectangle(display_, window_, gc_, lx1 + 1, ry, lx2 - lx1 - 2, 18);
 
-                rst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                rst.text_color_ = styles_->get_color_Srgb(selected_text_color_);
 
             }
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(150, 195, 235));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(picture_icon_sky_color_));
 
             XFillRectangle(display_, window_, gc_, lx1 + 4, ry + 4, 12, 10);
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(90, 165, 90));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(picture_icon_grass_color_));
 
             XFillRectangle(display_, window_, gc_, lx1 + 4, ry + 10, 12, 4);
 
@@ -608,7 +912,7 @@ public:
 
         int py2 = ly2 - 22;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(preview_background_color_));
 
         XFillRectangle(display_, window_, gc_, px1, py1, px2 - px1, py2 - py1);
 

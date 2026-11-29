@@ -292,11 +292,11 @@ private:
 
         SStyle tst = st;
 
-        tst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        tst.text_color_ = styles_->get_color_Srgb(title_text_color_);
 
         xf::draw_text_left(display_, window_, gc_, tst, x1_ + 8, y1_ + 2, y1_ + 24, text_);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(200, 60, 50));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(title_bar_color_));
 
         XFillRectangle(display_, window_, gc_, x2_ - 24, y1_ + 4, 18, 18);
 
@@ -336,19 +336,19 @@ private:
 
         SStyle wst = st;
 
-        wst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        wst.text_color_ = styles_->get_color_Srgb(icon_text_color_);
 
         if (icon_ == tdiInformation || icon_ == tdiQuestion || icon_ == tdiError)
 
         {
 
-            unsigned long fill = styles_->get_color_rgb(50, 110, 200);
+            unsigned long fill = styles_->get_color_Srgb(icon_fill_color_);
 
             if (icon_ == tdiError)
 
             {
 
-                fill = styles_->get_color_rgb(205, 45, 45);
+                fill = styles_->get_color_Srgb(icon_error_color_);
 
             }
 
@@ -384,7 +384,7 @@ private:
 
                 int m = size / 4;
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+                XSetForeground(display_, gc_, styles_->get_color_Srgb(icon_mark_color_));
 
                 xf::set_line_width(display_, gc_, 3);
 
@@ -406,7 +406,7 @@ private:
 
             int cx = ix + size / 2;
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(245, 200, 40));
+            XSetForeground(display_, gc_, styles_->get_color_Srgb(icon_warning_color_));
 
             for (int r = 0; r < size; ++r)
 
@@ -428,7 +428,7 @@ private:
 
             SStyle bst = st;
 
-            bst.text_color_ = styles_->get_color_rgb(0, 0, 0);
+            bst.text_color_ = styles_->get_color_Srgb(icon_warning_text_color_);
 
             xf::draw_text_centered(display_, window_, gc_, bst, ix, iy + size / 3, ix + size, iy + size, "!");
 
@@ -442,7 +442,7 @@ private:
 
         SStyle st = style();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(radio_background_color_));
 
         XFillArc(display_, window_, gc_, bx, by, 12, 12, 0, 360 * 64);
 
@@ -465,6 +465,26 @@ private:
         xf::draw_text_left(display_, window_, gc_, st, bx + 17, by - 2, by + 14, label);
 
     }
+
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb title_text_color_ = {255, 255, 255};
+
+    Srgb title_bar_color_ = {200, 60, 50};
+
+    Srgb icon_text_color_ = {255, 255, 255};
+
+    Srgb icon_fill_color_ = {50, 110, 200};
+
+    Srgb icon_error_color_ = {205, 45, 45};
+
+    Srgb icon_mark_color_ = {255, 255, 255};
+
+    Srgb icon_warning_color_ = {245, 200, 40};
+
+    Srgb icon_warning_text_color_ = {0, 0, 0};
+
+    Srgb radio_background_color_ = {255, 255, 255};
 
 public:
 
@@ -599,6 +619,222 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_title_text_color()
+
+    {
+
+        return title_text_color_;
+
+    }
+
+    void set_title_text_color(Srgb c)
+
+    {
+
+        title_text_color_ = c;
+
+    }
+
+    void set_title_text_color_rgb(int r, int g, int b)
+
+    {
+
+        title_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_title_bar_color()
+
+    {
+
+        return title_bar_color_;
+
+    }
+
+    void set_title_bar_color(Srgb c)
+
+    {
+
+        title_bar_color_ = c;
+
+    }
+
+    void set_title_bar_color_rgb(int r, int g, int b)
+
+    {
+
+        title_bar_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_text_color()
+
+    {
+
+        return icon_text_color_;
+
+    }
+
+    void set_icon_text_color(Srgb c)
+
+    {
+
+        icon_text_color_ = c;
+
+    }
+
+    void set_icon_text_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_fill_color()
+
+    {
+
+        return icon_fill_color_;
+
+    }
+
+    void set_icon_fill_color(Srgb c)
+
+    {
+
+        icon_fill_color_ = c;
+
+    }
+
+    void set_icon_fill_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_fill_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_error_color()
+
+    {
+
+        return icon_error_color_;
+
+    }
+
+    void set_icon_error_color(Srgb c)
+
+    {
+
+        icon_error_color_ = c;
+
+    }
+
+    void set_icon_error_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_error_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_mark_color()
+
+    {
+
+        return icon_mark_color_;
+
+    }
+
+    void set_icon_mark_color(Srgb c)
+
+    {
+
+        icon_mark_color_ = c;
+
+    }
+
+    void set_icon_mark_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_mark_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_warning_color()
+
+    {
+
+        return icon_warning_color_;
+
+    }
+
+    void set_icon_warning_color(Srgb c)
+
+    {
+
+        icon_warning_color_ = c;
+
+    }
+
+    void set_icon_warning_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_warning_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_warning_text_color()
+
+    {
+
+        return icon_warning_text_color_;
+
+    }
+
+    void set_icon_warning_text_color(Srgb c)
+
+    {
+
+        icon_warning_text_color_ = c;
+
+    }
+
+    void set_icon_warning_text_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_warning_text_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_radio_background_color()
+
+    {
+
+        return radio_background_color_;
+
+    }
+
+    void set_radio_background_color(Srgb c)
+
+    {
+
+        radio_background_color_ = c;
+
+    }
+
+    void set_radio_background_color_rgb(int r, int g, int b)
+
+    {
+
+        radio_background_color_ = Srgb{r, g, b};
 
     }
 

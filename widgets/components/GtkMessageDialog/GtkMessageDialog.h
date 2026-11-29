@@ -303,6 +303,18 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb icon_warning_color_ = {237, 176, 32};
+
+    Srgb icon_error_color_ = {205, 35, 35};
+
+    Srgb icon_question_color_ = {40, 110, 200};
+
+    Srgb icon_info_color_ = {40, 140, 90};
+
+    Srgb icon_text_color_ = {255, 255, 255};
+
 public:
 
     std::function<void(int)> on_response;
@@ -432,6 +444,126 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_icon_warning_color()
+
+    {
+
+        return icon_warning_color_;
+
+    }
+
+    void set_icon_warning_color(Srgb c)
+
+    {
+
+        icon_warning_color_ = c;
+
+    }
+
+    void set_icon_warning_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_warning_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_error_color()
+
+    {
+
+        return icon_error_color_;
+
+    }
+
+    void set_icon_error_color(Srgb c)
+
+    {
+
+        icon_error_color_ = c;
+
+    }
+
+    void set_icon_error_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_error_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_question_color()
+
+    {
+
+        return icon_question_color_;
+
+    }
+
+    void set_icon_question_color(Srgb c)
+
+    {
+
+        icon_question_color_ = c;
+
+    }
+
+    void set_icon_question_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_question_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_info_color()
+
+    {
+
+        return icon_info_color_;
+
+    }
+
+    void set_icon_info_color(Srgb c)
+
+    {
+
+        icon_info_color_ = c;
+
+    }
+
+    void set_icon_info_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_info_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_icon_text_color()
+
+    {
+
+        return icon_text_color_;
+
+    }
+
+    void set_icon_text_color(Srgb c)
+
+    {
+
+        icon_text_color_ = c;
+
+    }
+
+    void set_icon_text_color_rgb(int r, int g, int b)
+
+    {
+
+        icon_text_color_ = Srgb{r, g, b};
 
     }
 
@@ -581,7 +713,7 @@ public:
 
         {
 
-            icon_color = styles_->get_color_rgb(237, 176, 32);
+            icon_color = styles_->get_color_Srgb(icon_warning_color_);
 
             glyph = "!";
 
@@ -591,7 +723,7 @@ public:
 
         {
 
-            icon_color = styles_->get_color_rgb(205, 35, 35);
+            icon_color = styles_->get_color_Srgb(icon_error_color_);
 
             glyph = "X";
 
@@ -601,7 +733,7 @@ public:
 
         {
 
-            icon_color = styles_->get_color_rgb(40, 110, 200);
+            icon_color = styles_->get_color_Srgb(icon_question_color_);
 
             glyph = "?";
 
@@ -611,7 +743,7 @@ public:
 
         {
 
-            icon_color = styles_->get_color_rgb(40, 140, 90);
+            icon_color = styles_->get_color_Srgb(icon_info_color_);
 
             glyph = "i";
 
@@ -627,7 +759,7 @@ public:
 
         SStyle gst = st;
 
-        gst.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        gst.text_color_ = styles_->get_color_Srgb(icon_text_color_);
 
         xf::draw_text_centered(display_, window_, gc_, gst, ix, iy, ix + 40, iy + 40, glyph);
 

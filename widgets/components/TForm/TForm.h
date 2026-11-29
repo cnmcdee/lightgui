@@ -114,6 +114,10 @@ private:
 
     }
 
+    // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
+
+    Srgb client_background_color_ = {245, 245, 245};
+
 public:
 
     std::function<void()> on_click;
@@ -255,6 +259,30 @@ public:
     {
 
         return text_;
+
+    }
+
+    Srgb get_client_background_color()
+
+    {
+
+        return client_background_color_;
+
+    }
+
+    void set_client_background_color(Srgb c)
+
+    {
+
+        client_background_color_ = c;
+
+    }
+
+    void set_client_background_color_rgb(int r, int g, int b)
+
+    {
+
+        client_background_color_ = Srgb{r, g, b};
 
     }
 
@@ -411,7 +439,7 @@ public:
 
         ClientRect cr = client_rect();
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(245, 245, 245));
+        XSetForeground(display_, gc_, styles_->get_color_Srgb(client_background_color_));
 
         XFillRectangle(display_, window_, gc_, cr.x, cr.y, cr.w, cr.h);
 
