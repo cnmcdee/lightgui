@@ -76,6 +76,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb edit_box_color_{255, 255, 255};
+    Srgb line_color_{0, 0, 0};
+
 public:
 
     TLabeledEditRect label_rect()
@@ -338,6 +343,18 @@ public:
 
     }
 
+    //region TLabeledEdit colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_edit_box_color(Srgb c) { edit_box_color_ = c; }
+    Srgb get_edit_box_color() { return edit_box_color_; }
+    void set_edit_box_color_rgb(int r, int g, int b) { edit_box_color_ = Srgb{r, g, b}; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_line_color_rgb(int r, int g, int b) { line_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -356,7 +373,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -392,7 +409,7 @@ public:
 
         // The edit box: white inset fill plus the style outline.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(edit_box_color_.r, edit_box_color_.g, edit_box_color_.b));
 
         XFillRectangle(display_, window_, gc_, er.x1, er.y1, er.x2 - er.x1, er.y2 - er.y1);
 
@@ -404,7 +421,7 @@ public:
 
         SStyle edit_style = st;
 
-        edit_style.text_color_ = enabled_ ? styles_->get_color_rgb(0, 0, 0) : styles_->get_color_rgb(140, 140, 140);
+        edit_style.text_color_ = enabled_ ? styles_->get_color_rgb(line_color_.r, line_color_.g, line_color_.b) : styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         xf::draw_text_left(display_, window_, gc_, edit_style, er.x1 + 4, er.y1, er.y2, text_);
 
@@ -416,7 +433,7 @@ public:
 
             int cursor_x = er.x1 + 4 + xf::text_width(edit_style, before);
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(0, 0, 0));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(line_color_.r, line_color_.g, line_color_.b));
 
             XDrawLine(display_, window_, gc_, cursor_x, er.y1 + 3, cursor_x, er.y2 - 3);
 

@@ -100,6 +100,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_inset_color_{255, 255, 255};
+    Srgb sunken_inset_color_{120, 120, 120};
+    Srgb text_color_{140, 140, 140};
+
 public:
 
     std::function<void()> on_change;
@@ -316,6 +321,22 @@ public:
 
     }
 
+    //region TEdit colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_inset_color(Srgb c) { white_inset_color_ = c; }
+    Srgb get_white_inset_color() { return white_inset_color_; }
+    void set_white_inset_color_rgb(int r, int g, int b) { white_inset_color_ = Srgb{r, g, b}; }
+    void set_sunken_inset_color(Srgb c) { sunken_inset_color_ = c; }
+    Srgb get_sunken_inset_color() { return sunken_inset_color_; }
+    void set_sunken_inset_color_rgb(int r, int g, int b) { sunken_inset_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TEdit properties (getter/setter pass)
+    void set_padding(int v) { padding_ = v; }
+    int get_padding() { return padding_; }
+    //endregion
+
     void draw()
 
     {
@@ -332,13 +353,13 @@ public:
 
         // White inset field.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(white_inset_color_.r, white_inset_color_.g, white_inset_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
         // Sunken inset edge: dark top/left, light bottom/right.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(120, 120, 120));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(sunken_inset_color_.r, sunken_inset_color_.g, sunken_inset_color_.b));
 
         XDrawLine(display_, window_, gc_, x1_, y1_, x2_ - 1, y1_);
 
@@ -352,7 +373,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 

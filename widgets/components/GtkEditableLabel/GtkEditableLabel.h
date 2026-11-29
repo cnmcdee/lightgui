@@ -45,6 +45,11 @@ private:
 
     int press_count_ = 0;      // consecutive presses -> double click
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb fill_color_{255, 255, 255};
+    Srgb border_color_{180, 180, 180};
+
 public:
 
     std::function<void()> on_editing_done;
@@ -267,6 +272,18 @@ public:
 
     //endregion
 
+    //region GtkEditableLabel colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_border_color(Srgb c) { border_color_ = c; }
+    Srgb get_border_color() { return border_color_; }
+    void set_border_color_rgb(int r, int g, int b) { border_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -285,7 +302,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -297,7 +314,7 @@ public:
 
             SStyle entry = st;
 
-            entry.fillColor_ = styles_->get_color_rgb(255, 255, 255);
+            entry.fillColor_ = styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b);
 
             xf::draw_polished(display_, window_, gc_, entry, x1_, y1_, x2_, y2_);
 
@@ -325,7 +342,7 @@ public:
 
             {
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(180, 180, 180));
+                XSetForeground(display_, gc_, styles_->get_color_rgb(border_color_.r, border_color_.g, border_color_.b));
 
                 XDrawRectangle(display_, window_, gc_, x1_, y1_, width() - 1, height() - 1);
 

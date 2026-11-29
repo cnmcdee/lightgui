@@ -242,6 +242,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_color_{255, 255, 255};
+    Srgb grey_color_{150, 150, 150};
+    Srgb fixed_text_color_{90, 90, 90};
+
 public:
 
     std::function<void()> on_click;
@@ -570,6 +575,22 @@ public:
 
     //endregion
 
+    //region TMaskEdit colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_white_color() { return white_color_; }
+    void set_white_color_rgb(int r, int g, int b) { white_color_ = Srgb{r, g, b}; }
+    void set_grey_color(Srgb c) { grey_color_ = c; }
+    Srgb get_grey_color() { return grey_color_; }
+    void set_grey_color_rgb(int r, int g, int b) { grey_color_ = Srgb{r, g, b}; }
+    void set_fixed_text_color(Srgb c) { fixed_text_color_ = c; }
+    Srgb get_fixed_text_color() { return fixed_text_color_; }
+    void set_fixed_text_color_rgb(int r, int g, int b) { fixed_text_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TMaskEdit properties (getter/setter pass)
+    void set_values(std::string v) { values_ = v; }
+    std::string get_values() { return values_; }
+    //endregion
+
     void draw()
 
     {
@@ -584,9 +605,9 @@ public:
 
         SStyle st = style();
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
 
-        unsigned long grey = styles_->get_color_rgb(150, 150, 150);
+        unsigned long grey = styles_->get_color_rgb(grey_color_.r, grey_color_.g, grey_color_.b);
 
         unsigned long dim = enabled_ ? st.text_color_ : grey;
 
@@ -642,7 +663,7 @@ public:
 
                 {
 
-                    col = styles_->get_color_rgb(90, 90, 90);
+                    col = styles_->get_color_rgb(fixed_text_color_.r, fixed_text_color_.g, fixed_text_color_.b);
 
                 }
 

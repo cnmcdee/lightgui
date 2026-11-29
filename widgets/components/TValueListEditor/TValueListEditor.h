@@ -146,6 +146,14 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_color_{255, 255, 255};
+    Srgb header_fill_color_{210, 210, 210};
+    Srgb selection_fill_color_{180, 205, 240};
+    Srgb grid_color_{170, 170, 170};
+    Srgb text_color_{140, 140, 140};
+    Srgb line_color_{0, 0, 0};
+
 public:
 
     std::function<void(int)> on_change;
@@ -294,6 +302,31 @@ public:
 
     }
 
+    //region TValueListEditor colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_white_color() { return white_color_; }
+    void set_white_color_rgb(int r, int g, int b) { white_color_ = Srgb{r, g, b}; }
+    void set_header_fill_color(Srgb c) { header_fill_color_ = c; }
+    Srgb get_header_fill_color() { return header_fill_color_; }
+    void set_header_fill_color_rgb(int r, int g, int b) { header_fill_color_ = Srgb{r, g, b}; }
+    void set_selection_fill_color(Srgb c) { selection_fill_color_ = c; }
+    Srgb get_selection_fill_color() { return selection_fill_color_; }
+    void set_selection_fill_color_rgb(int r, int g, int b) { selection_fill_color_ = Srgb{r, g, b}; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_grid_color_rgb(int r, int g, int b) { grid_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_line_color_rgb(int r, int g, int b) { line_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TValueListEditor properties (getter/setter pass)
+    void set_row_height(int v) { row_height_ = v; }
+    int get_row_height() { return row_height_; }
+    //endregion
+
     void draw()
 
     {
@@ -308,19 +341,19 @@ public:
 
         SStyle st = style();
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
 
-        unsigned long header_fill = styles_->get_color_rgb(210, 210, 210);
+        unsigned long header_fill = styles_->get_color_rgb(header_fill_color_.r, header_fill_color_.g, header_fill_color_.b);
 
-        unsigned long sel_fill = styles_->get_color_rgb(180, 205, 240);
+        unsigned long sel_fill = styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b);
 
-        unsigned long grid = styles_->get_color_rgb(170, 170, 170);
+        unsigned long grid = styles_->get_color_rgb(grid_color_.r, grid_color_.g, grid_color_.b);
 
         if (!enabled_)
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -390,7 +423,7 @@ public:
 
                     int cx = x1_ + key_width_ + 4 + xf::text_width(st, before);
 
-                    XSetForeground(display_, gc_, styles_->get_color_rgb(0, 0, 0));
+                    XSetForeground(display_, gc_, styles_->get_color_rgb(line_color_.r, line_color_.g, line_color_.b));
 
                     XDrawLine(display_, window_, gc_, cx, ry1 + 3, cx, ry2 - 3);
 

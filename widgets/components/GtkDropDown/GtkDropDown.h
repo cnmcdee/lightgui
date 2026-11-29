@@ -208,6 +208,14 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb fill_color_{255, 255, 255};
+    Srgb fill_2_color_{245, 245, 245};
+    Srgb grey_color_{110, 110, 110};
+    Srgb placeholder_text_color_{150, 150, 150};
+    Srgb selection_fill_color_{195, 215, 245};
+
 public:
 
     std::function<void()> on_changed;
@@ -528,6 +536,27 @@ public:
 
     //endregion
 
+    //region GtkDropDown colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_fill_2_color(Srgb c) { fill_2_color_ = c; }
+    Srgb get_fill_2_color() { return fill_2_color_; }
+    void set_fill_2_color_rgb(int r, int g, int b) { fill_2_color_ = Srgb{r, g, b}; }
+    void set_grey_color(Srgb c) { grey_color_ = c; }
+    Srgb get_grey_color() { return grey_color_; }
+    void set_grey_color_rgb(int r, int g, int b) { grey_color_ = Srgb{r, g, b}; }
+    void set_placeholder_text_color(Srgb c) { placeholder_text_color_ = c; }
+    Srgb get_placeholder_text_color() { return placeholder_text_color_; }
+    void set_placeholder_text_color_rgb(int r, int g, int b) { placeholder_text_color_ = Srgb{r, g, b}; }
+    void set_selection_fill_color(Srgb c) { selection_fill_color_ = c; }
+    Srgb get_selection_fill_color() { return selection_fill_color_; }
+    void set_selection_fill_color_rgb(int r, int g, int b) { selection_fill_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -546,7 +575,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -586,7 +615,7 @@ public:
 
             int total_h = search_height() + shown_rows() * row_height();
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
             XFillRectangle(display_, window_, gc_, x1_, ly, width(), total_h);
 
@@ -600,7 +629,7 @@ public:
 
             {
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(245, 245, 245));
+                XSetForeground(display_, gc_, styles_->get_color_rgb(fill_2_color_.r, fill_2_color_.g, fill_2_color_.b));
 
                 XFillRectangle(display_, window_, gc_, x1_ + 1, ly + 1, width() - 2, search_height() - 2);
 
@@ -610,7 +639,7 @@ public:
 
                 int cy = ly + search_height() / 2;
 
-                unsigned long grey = styles_->get_color_rgb(110, 110, 110);
+                unsigned long grey = styles_->get_color_rgb(grey_color_.r, grey_color_.g, grey_color_.b);
 
                 XSetForeground(display_, gc_, grey);
 
@@ -628,7 +657,7 @@ public:
 
                     SStyle ph = st;
 
-                    ph.text_color_ = styles_->get_color_rgb(150, 150, 150);
+                    ph.text_color_ = styles_->get_color_rgb(placeholder_text_color_.r, placeholder_text_color_.g, placeholder_text_color_.b);
 
                     xf::draw_text_left(display_, window_, gc_, ph, x1_ + 24, ly, ly + search_height(), "Search...");
 
@@ -658,7 +687,7 @@ public:
 
                 {
 
-                    XSetForeground(display_, gc_, styles_->get_color_rgb(195, 215, 245));
+                    XSetForeground(display_, gc_, styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b));
 
                     XFillRectangle(display_, window_, gc_, x1_ + 1, ry + 1, width() - 2, row_height() - 1);
 

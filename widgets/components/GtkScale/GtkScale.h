@@ -162,6 +162,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb trough_fill_color_{200, 200, 200};
+    Srgb fill_part_color_{70, 110, 180};
+
 public:
 
     std::function<void()> on_value_changed;
@@ -400,6 +405,24 @@ public:
 
     //endregion
 
+    //region GtkScale colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_trough_fill_color(Srgb c) { trough_fill_color_ = c; }
+    Srgb get_trough_fill_color() { return trough_fill_color_; }
+    void set_trough_fill_color_rgb(int r, int g, int b) { trough_fill_color_ = Srgb{r, g, b}; }
+    void set_fill_part_color(Srgb c) { fill_part_color_ = c; }
+    Srgb get_fill_part_color() { return fill_part_color_; }
+    void set_fill_part_color_rgb(int r, int g, int b) { fill_part_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkScale properties (getter/setter pass)
+    void set_marks(const std::vector<double>& v) { marks_ = v; }
+    const std::vector<double>& get_marks() { return marks_; }
+    void set_page_step(double v) { page_step_ = v; }
+    double get_page_step() { return page_step_; }
+    //endregion
+
     void draw()
 
     {
@@ -418,13 +441,13 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
-        unsigned long trough_fill = styles_->get_color_rgb(200, 200, 200);
+        unsigned long trough_fill = styles_->get_color_rgb(trough_fill_color_.r, trough_fill_color_.g, trough_fill_color_.b);
 
-        unsigned long fill_part = styles_->get_color_rgb(70, 110, 180);
+        unsigned long fill_part = styles_->get_color_rgb(fill_part_color_.r, fill_part_color_.g, fill_part_color_.b);
 
         int hp = handle_pos();
 

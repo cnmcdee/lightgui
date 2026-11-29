@@ -106,6 +106,15 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb fill_color_{255, 255, 255};
+    Srgb disabled_fill_color_{235, 235, 235};
+    Srgb focus_ring_color_{60, 120, 200};
+    Srgb grey_color_{110, 110, 110};
+    Srgb placeholder_text_color_{150, 150, 150};
+    Srgb text_color_{140, 140, 140};
+    Srgb caret_color_{20, 20, 20};
+
 public:
 
     std::function<void(const std::string&)> on_search_changed;
@@ -341,6 +350,30 @@ public:
 
     //endregion
 
+    //region GtkSearchBar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_disabled_fill_color(Srgb c) { disabled_fill_color_ = c; }
+    Srgb get_disabled_fill_color() { return disabled_fill_color_; }
+    void set_disabled_fill_color_rgb(int r, int g, int b) { disabled_fill_color_ = Srgb{r, g, b}; }
+    void set_focus_ring_color(Srgb c) { focus_ring_color_ = c; }
+    Srgb get_focus_ring_color() { return focus_ring_color_; }
+    void set_focus_ring_color_rgb(int r, int g, int b) { focus_ring_color_ = Srgb{r, g, b}; }
+    void set_grey_color(Srgb c) { grey_color_ = c; }
+    Srgb get_grey_color() { return grey_color_; }
+    void set_grey_color_rgb(int r, int g, int b) { grey_color_ = Srgb{r, g, b}; }
+    void set_placeholder_text_color(Srgb c) { placeholder_text_color_ = c; }
+    Srgb get_placeholder_text_color() { return placeholder_text_color_; }
+    void set_placeholder_text_color_rgb(int r, int g, int b) { placeholder_text_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_caret_color(Srgb c) { caret_color_ = c; }
+    Srgb get_caret_color() { return caret_color_; }
+    void set_caret_color_rgb(int r, int g, int b) { caret_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -363,13 +396,13 @@ public:
 
         SStyle body = st;
 
-        body.fillColor_ = styles_->get_color_rgb(255, 255, 255);
+        body.fillColor_ = styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b);
 
         if (!search_mode_enabled_ || !enabled_)
 
         {
 
-            body.fillColor_ = styles_->get_color_rgb(235, 235, 235);
+            body.fillColor_ = styles_->get_color_rgb(disabled_fill_color_.r, disabled_fill_color_.g, disabled_fill_color_.b);
 
         }
 
@@ -381,7 +414,7 @@ public:
 
             SStyle ring = st;
 
-            ring.lineColor_ = styles_->get_color_rgb(60, 120, 200);
+            ring.lineColor_ = styles_->get_color_rgb(focus_ring_color_.r, focus_ring_color_.g, focus_ring_color_.b);
 
             ring.lineWidth_ = 2;
 
@@ -401,7 +434,7 @@ public:
 
         // Magnifier glyph.
 
-        unsigned long grey = styles_->get_color_rgb(110, 110, 110);
+        unsigned long grey = styles_->get_color_rgb(grey_color_.r, grey_color_.g, grey_color_.b);
 
         XSetForeground(display_, gc_, grey);
 
@@ -419,7 +452,7 @@ public:
 
             SStyle ph = st;
 
-            ph.text_color_ = styles_->get_color_rgb(150, 150, 150);
+            ph.text_color_ = styles_->get_color_rgb(placeholder_text_color_.r, placeholder_text_color_.g, placeholder_text_color_.b);
 
             xf::draw_text_left(display_, window_, gc_, ph, entry_x1() + 26, entry_y1(), entry_y2(), "Search...");
 
@@ -435,7 +468,7 @@ public:
 
             {
 
-                ink.text_color_ = styles_->get_color_rgb(140, 140, 140);
+                ink.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             }
 
@@ -449,7 +482,7 @@ public:
 
             int cx = entry_x1() + 26 + xf::text_width(st, text_.substr(0, (size_t)cursor_));
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(20, 20, 20));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(caret_color_.r, caret_color_.g, caret_color_.b));
 
             XDrawLine(display_, window_, gc_, cx, entry_y1() + 5, cx, entry_y2() - 5);
 

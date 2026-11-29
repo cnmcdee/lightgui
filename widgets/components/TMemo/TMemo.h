@@ -204,6 +204,13 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_inset_color_{255, 255, 255};
+    Srgb line_color_{120, 120, 120};
+    Srgb text_color_{140, 140, 140};
+    Srgb fill_color_{225, 225, 225};
+    Srgb fill_2_color_{160, 160, 160};
+
 public:
 
     std::function<void()> on_change;
@@ -508,6 +515,28 @@ public:
 
     }
 
+    //region TMemo colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_inset_color(Srgb c) { white_inset_color_ = c; }
+    Srgb get_white_inset_color() { return white_inset_color_; }
+    void set_white_inset_color_rgb(int r, int g, int b) { white_inset_color_ = Srgb{r, g, b}; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_line_color_rgb(int r, int g, int b) { line_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_fill_2_color(Srgb c) { fill_2_color_ = c; }
+    Srgb get_fill_2_color() { return fill_2_color_; }
+    void set_fill_2_color_rgb(int r, int g, int b) { fill_2_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region TMemo properties (getter/setter pass)
+    void set_padding(int v) { padding_ = v; }
+    int get_padding() { return padding_; }
+    //endregion
+
     void draw()
 
     {
@@ -524,11 +553,11 @@ public:
 
         // White inset field, same as TEdit.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(white_inset_color_.r, white_inset_color_.g, white_inset_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(120, 120, 120));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(line_color_.r, line_color_.g, line_color_.b));
 
         XDrawLine(display_, window_, gc_, x1_, y1_, x2_ - 1, y1_);
 
@@ -542,7 +571,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -618,7 +647,7 @@ public:
 
             int track_x = x2_ - 9;
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(225, 225, 225));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
             XFillRectangle(display_, window_, gc_, track_x, y1_ + 2, 6, height() - 4);
 
@@ -634,7 +663,7 @@ public:
 
             int thumb_y = y1_ + 2 + (height() - 4 - thumb_h) * top_line_ / std::max(1, (int)lines_.size() - count);
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(160, 160, 160));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(fill_2_color_.r, fill_2_color_.g, fill_2_color_.b));
 
             XFillRectangle(display_, window_, gc_, track_x, thumb_y, 6, thumb_h);
 

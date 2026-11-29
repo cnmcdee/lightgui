@@ -285,6 +285,13 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb fill_color_{255, 255, 255};
+    Srgb disabled_fill_color_{235, 235, 235};
+    Srgb focus_ring_color_{60, 120, 200};
+    Srgb text_color_{140, 140, 140};
+    Srgb caret_color_{20, 20, 20};
+
 public:
 
     std::function<void()> on_changed;
@@ -573,6 +580,24 @@ public:
 
     //endregion
 
+    //region GtkTextView colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_disabled_fill_color(Srgb c) { disabled_fill_color_ = c; }
+    Srgb get_disabled_fill_color() { return disabled_fill_color_; }
+    void set_disabled_fill_color_rgb(int r, int g, int b) { disabled_fill_color_ = Srgb{r, g, b}; }
+    void set_focus_ring_color(Srgb c) { focus_ring_color_ = c; }
+    Srgb get_focus_ring_color() { return focus_ring_color_; }
+    void set_focus_ring_color_rgb(int r, int g, int b) { focus_ring_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_caret_color(Srgb c) { caret_color_ = c; }
+    Srgb get_caret_color() { return caret_color_; }
+    void set_caret_color_rgb(int r, int g, int b) { caret_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -589,13 +614,13 @@ public:
 
         SStyle body = st;
 
-        body.fillColor_ = styles_->get_color_rgb(255, 255, 255);
+        body.fillColor_ = styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b);
 
         if (!enabled_)
 
         {
 
-            body.fillColor_ = styles_->get_color_rgb(235, 235, 235);
+            body.fillColor_ = styles_->get_color_rgb(disabled_fill_color_.r, disabled_fill_color_.g, disabled_fill_color_.b);
 
         }
 
@@ -607,7 +632,7 @@ public:
 
             SStyle ring = st;
 
-            ring.lineColor_ = styles_->get_color_rgb(60, 120, 200);
+            ring.lineColor_ = styles_->get_color_rgb(focus_ring_color_.r, focus_ring_color_.g, focus_ring_color_.b);
 
             ring.lineWidth_ = 2;
 
@@ -637,7 +662,7 @@ public:
 
         {
 
-            ink.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            ink.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -687,7 +712,7 @@ public:
 
                 int ty = y1_ + pad_ + row * lh;
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(20, 20, 20));
+                XSetForeground(display_, gc_, styles_->get_color_rgb(caret_color_.r, caret_color_.g, caret_color_.b));
 
                 XDrawLine(display_, window_, gc_, cx, ty + 1, cx, ty + lh - 3);
 
