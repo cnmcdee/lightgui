@@ -2806,6 +2806,14 @@ static GtkWidget* g_codeview = nullptr;
 
 static void refresh_code_view() {
     if (!g_codeview) return;
+    // Round 4: the code view is editable — never reload generated code
+    // over the user's unsaved edits. The view keeps showing the edited
+    // buffer until it is saved (or the window is closed).
+    if (codeview_is_dirty(g_codeview)) {
+        status("Code view — " + codeview_file_path(g_codeview) +
+               " (unsaved changes kept)");
+        return;
+    }
     Project p = snapshot_project();
     GenResult r = generate_project(p, p.widgets, "/tmp/lightgui_codeview");
     std::string path, text;
@@ -2882,6 +2890,9 @@ static void codewin_dump_snapshot(DbgState st) {
     out += "\n";
     out += "scope=" + codeview_inspection_scope(g_codeview) + "\n";
     out += "file=" + codeview_file_path(g_codeview) + "\n";
+    out += "dirty=" + std::string(codeview_is_dirty(g_codeview) ? "1"
+                                                                 : "0") +
+           "\n";
     out += "paused_line=" +
            std::to_string(codeview_paused_line(g_codeview)) + "\n";
     out += "current_line=" +
@@ -2916,8 +2927,12 @@ static void codewin_sync_from_debugger(bool force) {
         case DbgState::Stopped: {
             debugger_refresh_on_stop();
             stop = debugger_last_stop();
+            // Round 4: do not clobber unsaved edits in the code view
+            // by auto-loading the stopped file; the view keeps the
+            // edited buffer until it is saved.
             if (!stop.frame.file.empty() &&
-                stop.frame.file != codeview_file_path(g_codeview)) {
+                stop.frame.file != codeview_file_path(g_codeview) &&
+                !codeview_is_dirty(g_codeview)) {
                 gchar* c = nullptr;
                 if (g_file_get_contents(stop.frame.file.c_str(), &c,
                                         nullptr, nullptr) &&
@@ -2980,6 +2995,11 @@ static void codewin_sync_from_debugger(bool force) {
 
 static gboolean on_codewin_poll(gpointer) {
     codewin_sync_from_debugger(false);
+    // Round 4: keep the test snapshot fresh even when nothing
+    // debugger-side changed — typing in the code view changes the
+    // dirty flag, which the dump now reports. No-op when the
+    // LIGHTGUI_CODEWIN_DUMP hook is not set.
+    codewin_dump_snapshot(debugger_session_state());
     return G_SOURCE_CONTINUE;
 }
 
@@ -4316,6 +4336,33 @@ static gboolean selftest_step(gpointer) {
               col->green / 257 == 0x9c && col->blue / 257 == 0xd6);
         if (col) g_boxed_free(g_type_from_name("GdkColor"), col);
         gtk_widget_destroy(cv);
+        // Round 4: the code view is editable — typing marks it dirty
+        // and codeview_save() writes the buffer back to the shown file.
+        // Generated code: the next Generate overwrites hand edits.
+        GtkWidget* cv2 = codeview_new();
+        codeview_set_text(cv2, ftext, "/tmp/lightgui_codeview_test.cpp");
+        check(!codeview_is_dirty(cv2));
+        GtkTextBuffer* b2 = gtk_text_view_get_buffer(
+            GTK_TEXT_VIEW(codeview_text_view(cv2)));
+        GtkTextIter ei;
+        gtk_text_buffer_get_end_iter(b2, &ei);
+        gtk_text_buffer_place_cursor(b2, &ei);
+        gtk_text_buffer_insert_at_cursor(b2, "// typed in the editor\n",
+                                         -1);
+        check(codeview_is_dirty(cv2));
+        check(codeview_save(cv2));
+        check(!codeview_is_dirty(cv2));
+        gchar* fc = nullptr;
+        check(g_file_get_contents("/tmp/lightgui_codeview_test.cpp", &fc,
+                                  nullptr, nullptr) &&
+              fc != nullptr);
+        check(fc && std::string(fc).find("// typed in the editor") !=
+                      std::string::npos);
+        g_free(fc);
+        // Loading fresh text clears the dirty flag again.
+        codeview_set_text(cv2, ftext, "/tmp/lightgui_codeview_test.cpp");
+        check(!codeview_is_dirty(cv2));
+        gtk_widget_destroy(cv2);
         // Breakpoint staging through the real backend (temp file only).
         GdbSession bsess;
         check(bsess.stage_breakpoint("foo.cpp:42"));

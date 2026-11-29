@@ -69,6 +69,14 @@ GtkWidget* codeview_text_view(GtkWidget* cv);  // inner GtkTextView
 void codeview_set_text(GtkWidget* cv, const std::string& text,
                        const std::string& file_path);
 std::string codeview_file_path(GtkWidget* cv);
+// Editing (round 4): the code view is editable — the user can type in
+// it. Typing marks the view dirty (status line + Save button); Ctrl+S
+// (or the Save button) writes the buffer back to the file the view is
+// showing. LIMIT: the file is generated code, so the next Generate
+// overwrites it and wipes hand edits — there is no merge-back into the
+// designer model. The status line says so after every save.
+bool codeview_is_dirty(GtkWidget* cv);
+bool codeview_save(GtkWidget* cv);  // false when no file path is set
 int codeview_line_count(GtkWidget* cv);
 void codeview_set_theme(GtkWidget* cv, const CodeTheme& theme);
 CodeTheme codeview_theme(GtkWidget* cv);

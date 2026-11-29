@@ -5,6 +5,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <map>
 
 namespace {
@@ -300,6 +301,15 @@ struct CodeViewData {
     GtkWidget* inspect_frame = nullptr;
     GtkWidget* scope_label = nullptr;
     GtkListStore* vars_store = nullptr;
+    // Editing (round 4): typing in the view marks it dirty; Ctrl+S /
+    // the Save button writes the buffer back to file_path. The file is
+    // generated code — the next Generate overwrites hand edits; the
+    // status line says so after every save. No merge-back exists.
+    bool dirty = false;
+    bool suppress_dirty = false;  // set while set_text loads the buffer
+    bool saved_note = false;      // show the post-save note in the status
+    GtkWidget* save_button = nullptr;
+    GtkWidget* status_label = nullptr;
 };
 
 CodeViewData* data_of(GtkWidget* cv) {
@@ -599,6 +609,69 @@ void on_scroll_changed(GtkAdjustment*, gpointer user) {
 
 }  // namespace
 
+// ------------------------------------------------------- editing (round 4)
+// Status line at the bottom of the code window: dirty indicator + what
+// Ctrl+S / Save will do. The generated-code limit is stated in the
+// post-save note, not hidden.
+static std::string edit_basename(const std::string& path) {
+    size_t slash = path.find_last_of('/');
+    return slash == std::string::npos ? path : path.substr(slash + 1);
+}
+
+static void update_edit_status(CodeViewData* d) {
+    if (!d->status_label) return;
+    if (d->file_path.empty()) {
+        gtk_label_set_text(GTK_LABEL(d->status_label), "No file loaded");
+        if (d->save_button)
+            gtk_widget_set_sensitive(d->save_button, FALSE);
+        return;
+    }
+    std::string base = edit_basename(d->file_path);
+    if (d->dirty) {
+        gtk_label_set_text(GTK_LABEL(d->status_label),
+                           (base + " — modified, Ctrl+S to save").c_str());
+        if (d->save_button)
+            gtk_widget_set_sensitive(d->save_button, TRUE);
+    } else if (d->saved_note) {
+        gtk_label_set_text(GTK_LABEL(d->status_label),
+                           (base + " — saved (will be overwritten on next "
+                            "Generate)").c_str());
+        if (d->save_button)
+            gtk_widget_set_sensitive(d->save_button, FALSE);
+    } else {
+        gtk_label_set_text(GTK_LABEL(d->status_label),
+                           (base + " — no unsaved changes").c_str());
+        if (d->save_button)
+            gtk_widget_set_sensitive(d->save_button, FALSE);
+    }
+}
+
+static void on_buffer_changed(GtkTextBuffer*, gpointer user) {
+    CodeViewData* d = (CodeViewData*)user;
+    if (d->suppress_dirty) return;
+    if (!d->dirty) {
+        d->dirty = true;
+        d->saved_note = false;
+        update_edit_status(d);
+    }
+}
+
+static void on_save_clicked(GtkButton*, gpointer user) {
+    CodeViewData* d = (CodeViewData*)user;
+    codeview_save(d->box);
+}
+
+static gboolean on_codeview_key_press(GtkWidget*, GdkEventKey* ev,
+                                      gpointer user) {
+    CodeViewData* d = (CodeViewData*)user;
+    if ((ev->state & GDK_CONTROL_MASK) &&
+        (ev->keyval == GDK_KEY_s || ev->keyval == GDK_KEY_S)) {
+        codeview_save(d->box);
+        return TRUE;
+    }
+    return FALSE;
+}
+
 // ------------------------------------------------------------ public API
 
 GtkWidget* codeview_new() {
@@ -618,8 +691,11 @@ GtkWidget* codeview_new() {
     g_signal_connect(d->gutter, "button-press-event",
                      G_CALLBACK(on_gutter_press), d);
     d->view = gtk_text_view_new();
-    gtk_text_view_set_editable(GTK_TEXT_VIEW(d->view), FALSE);
-    gtk_text_view_set_cursor_visible(GTK_TEXT_VIEW(d->view), FALSE);
+    // Round 4: the code view is editable — the user can type in it.
+    // (It was deliberately read-only before: a generated-code viewer
+    // with no cursor and no typing. Saving is wired up below.)
+    gtk_text_view_set_editable(GTK_TEXT_VIEW(d->view), TRUE);
+    gtk_text_view_set_cursor_visible(GTK_TEXT_VIEW(d->view), TRUE);
     gtk_text_view_set_monospace(GTK_TEXT_VIEW(d->view), TRUE);
     gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(d->view), GTK_WRAP_NONE);
     gtk_text_view_set_left_margin(GTK_TEXT_VIEW(d->view), 8);
@@ -667,6 +743,31 @@ GtkWidget* codeview_new() {
     gtk_box_pack_start(GTK_BOX(ivbox), vscroll, TRUE, TRUE, 0);
     gtk_container_add(GTK_CONTAINER(d->inspect_frame), ivbox);
     gtk_box_pack_start(GTK_BOX(box), d->inspect_frame, FALSE, FALSE, 0);
+    // Editing status bar (round 4): Save button + dirty indicator.
+    // The code view is editable — typing marks the buffer dirty and
+    // Ctrl+S (or this button) writes it back to the shown file.
+    GtkWidget* sbar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+    gtk_container_set_border_width(GTK_CONTAINER(sbar), 6);
+    d->save_button = gtk_button_new_with_label("Save (Ctrl+S)");
+    gtk_widget_set_sensitive(d->save_button, FALSE);
+    g_signal_connect(d->save_button, "clicked",
+                     G_CALLBACK(on_save_clicked), d);
+    gtk_box_pack_start(GTK_BOX(sbar), d->save_button, FALSE, FALSE, 0);
+    d->status_label = gtk_label_new("");
+    gtk_label_set_xalign(GTK_LABEL(d->status_label), 0.0);
+    gtk_label_set_ellipsize(GTK_LABEL(d->status_label),
+                            PANGO_ELLIPSIZE_END);
+    gtk_box_pack_start(GTK_BOX(sbar), d->status_label, TRUE, TRUE, 0);
+    gtk_box_pack_start(GTK_BOX(box), sbar, FALSE, FALSE, 0);
+    // Typing marks the buffer dirty; Ctrl+S saves it. Key events bubble
+    // up from the focused widget to this box, so the shortcut works
+    // whether the text view or the variables list has focus.
+    GtkTextBuffer* buf0 =
+        gtk_text_view_get_buffer(GTK_TEXT_VIEW(d->view));
+    g_signal_connect(buf0, "changed", G_CALLBACK(on_buffer_changed), d);
+    g_signal_connect(box, "key-press-event",
+                     G_CALLBACK(on_codeview_key_press), d);
+    update_edit_status(d);
     g_signal_connect(d->view, "size-allocate",
                      G_CALLBACK(on_view_size_allocate), d);
     GtkAdjustment* vadj = gtk_scrolled_window_get_vadjustment(
@@ -694,7 +795,12 @@ void codeview_set_text(GtkWidget* cv, const std::string& text,
     d->paused_line = 0;  // new file: no paused line until the next stop
     GtkTextBuffer* buf =
         gtk_text_view_get_buffer(GTK_TEXT_VIEW(d->view));
+    // Loading a file is not an edit: keep the dirty flag clear.
+    d->suppress_dirty = true;
     gtk_text_buffer_set_text(buf, text.c_str(), -1);
+    d->suppress_dirty = false;
+    d->dirty = false;
+    d->saved_note = false;
     GtkTextTagTable* table = gtk_text_buffer_get_tag_table(buf);
     d->fold_tag = gtk_text_tag_table_lookup(table, "theme-fold-hidden");
     if (!d->fold_tag)
@@ -712,12 +818,69 @@ void codeview_set_text(GtkWidget* cv, const std::string& text,
     theme_highlight_buffer(buf, d->theme);
     theme_apply_to_view(d->view, d->theme);
     apply_folds(d);
+    update_edit_status(d);
     queue_redraw(d);
 }
 
 std::string codeview_file_path(GtkWidget* cv) {
     CodeViewData* d = data_of(cv);
     return d ? d->file_path : "";
+}
+
+bool codeview_is_dirty(GtkWidget* cv) {
+    CodeViewData* d = data_of(cv);
+    return d ? d->dirty : false;
+}
+
+bool codeview_save(GtkWidget* cv) {
+    CodeViewData* d = data_of(cv);
+    if (!d || d->file_path.empty()) return false;
+    GtkTextBuffer* buf =
+        gtk_text_view_get_buffer(GTK_TEXT_VIEW(d->view));
+    GtkTextIter a, b;
+    gtk_text_buffer_get_bounds(buf, &a, &b);
+    // include_hidden_chars=TRUE: folded lines are hidden with the
+    // invisible tag — saving with FALSE would silently drop them.
+    gchar* text = gtk_text_buffer_get_text(buf, &a, &b, TRUE);
+    std::string saved = text ? text : "";
+    g_free(text);
+    // Write atomically (tmp file + rename), as elsewhere in the app:
+    // a crash mid-save must not leave a half-written source file.
+    std::string tmp = d->file_path + ".tmp";
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        if (!f) return false;
+        f << saved;
+        f.close();
+        if (!f) {
+            std::remove(tmp.c_str());
+            return false;
+        }
+    }
+    if (std::rename(tmp.c_str(), d->file_path.c_str()) != 0) {
+        std::remove(tmp.c_str());
+        return false;
+    }
+    // The text may have changed brace/region structure since it was
+    // loaded: re-scan folds and highlighting from the saved text, and
+    // keep only folds whose region still starts on the same line.
+    // LIMIT (honest): this file is generated code — the next Generate
+    // overwrites it and wipes hand edits. There is no merge-back into
+    // the designer model; the status line says so after every save.
+    d->lines = codeview_split_lines(saved);
+    d->regions = codeview_find_regions(d->lines);
+    std::set<int> kept;
+    for (int s : d->folded)
+        if (region_starts_at(d, s)) kept.insert(s);
+    d->folded = kept;
+    apply_folds(d);
+    theme_highlight_buffer(buf, d->theme);
+    apply_line_marks(d);
+    d->dirty = false;
+    d->saved_note = true;
+    update_edit_status(d);
+    queue_redraw(d);
+    return true;
 }
 
 int codeview_line_count(GtkWidget* cv) {
