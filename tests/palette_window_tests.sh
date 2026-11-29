@@ -123,6 +123,8 @@ if [ -n "$PAL" ] && [ -n "$MAIN" ]; then
     import -window root -crop 500x220+${CX}+${CY} /tmp/palette_after.png
     DIFF=$(compare -metric AE -fuzz 5% /tmp/palette_before.png \
         /tmp/palette_after.png /tmp/palette_diff.png 2>&1 || true)
+    # Newer ImageMagick prints "1526 (0.0138727)"; keep the bare count.
+    DIFF=${DIFF%% *}
     echo "canvas pixel diff: $DIFF"
     if [ "${DIFF:-0}" -gt 1000 ] 2>/dev/null; then ok palette-places-widgets;
     else bad palette-places-widgets; fi

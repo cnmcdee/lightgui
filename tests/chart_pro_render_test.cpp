@@ -113,7 +113,13 @@ int main(int argc, char** argv) {
     gtk_widget_set_size_request(gtk_widget_get_parent(chart.widget()),
                                 620, 460);
     gtk_window_resize(GTK_WINDOW(win), 660, 520);
-    pump();
+    // The configure event can arrive after one pump() drains the queue
+    // (flaky under Xvfb); wait for the allocation to shrink, bounded.
+    for (int i = 0; i < 40 &&
+         gtk_widget_get_allocated_width(chart.widget()) >= 700; ++i) {
+        g_usleep(50000);
+        pump();
+    }
     check(gtk_widget_get_allocated_width(chart.widget()) < 700,
           "chart widget actually resized");
     Counts s = render(chart, 640, 480);

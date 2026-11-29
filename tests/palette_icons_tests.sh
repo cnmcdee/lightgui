@@ -101,6 +101,8 @@ if [ -n "$PAL" ] && [ -n "$MAIN" ]; then
     import -window root -crop 500x220+${CX}+${CY} /tmp/icons_after.png
     DIFF=$(compare -metric AE -fuzz 5% /tmp/icons_before.png \
         /tmp/icons_after.png /tmp/icons_diff.png 2>&1 || true)
+    # Newer ImageMagick prints "1526 (0.0138727)"; keep the bare count.
+    DIFF=${DIFF%% *}
     echo "canvas pixel diff: $DIFF"
     if [ "${DIFF:-0}" -gt 1000 ] 2>/dev/null; then ok palette-click-places;
     else bad palette-click-places; fi

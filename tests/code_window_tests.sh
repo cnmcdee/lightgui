@@ -281,17 +281,18 @@ else
     fail "close-code-window-keeps-app-alive"
 fi
 [ -z "$(codewin_id)" ] && pass "code-window-actually-closed" || fail "code-window-actually-closed"
-DISPLAY="$XDISP" xdotool windowfocus --sync "$MW" key F10 Right Right Down Return 2>/dev/null
+# Reopen from View -> Code View by clicking: F10 menubar activation does
+# not fire under bare Xvfb here, and the old fallback coordinates were
+# wrong for this menubar (130,12 hits Debug, not View). Measured on this
+# display: View spans x 80-128, its submenu opens at x 80, first item
+# (Code View) centred near (162, 37) relative to the main window.
+DISPLAY="$XDISP" xdotool windowraise "$MW" mousemove --window "$MW" 108 12 click 1 2>/dev/null
+sleep 0.7
+DISPLAY="$XDISP" xdotool mousemove --window "$MW" 162 37 click 1 2>/dev/null
 if wait_win codewin 10; then
     pass "view-menu-reopens-code-window"
 else
-    # Fallback: click the View menu, then its first item.
-    GEOM=$(DISPLAY="$XDISP" xdotool getwindowgeometry --shell "$MW" 2>/dev/null)
-    WX=$(echo "$GEOM" | sed -n 's/^X=//p'); WY=$(echo "$GEOM" | sed -n 's/^Y=//p')
-    DISPLAY="$XDISP" xdotool windowraise "$MW" mousemove --window "$MW" 130 12 click 1 2>/dev/null
-    sleep 0.7
-    DISPLAY="$XDISP" xdotool mousemove --window "$MW" 140 55 click 1 2>/dev/null
-    if wait_win codewin 10; then pass "view-menu-reopens-code-window (click fallback)"; else fail "view-menu-reopens-code-window"; fi
+    fail "view-menu-reopens-code-window"
 fi
 kill_app
 

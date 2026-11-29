@@ -207,7 +207,7 @@ inline std::vector<double> adx_v(const OHLCVSeries& s, int p) {
 }  // namespace detail_vortex
 
 struct VortexResult { std::vector<double> plus; std::vector<double> minus; };
-VortexResult ind_vortex(const OHLCVSeries& series, int period) { VortexResult r; r.plus.assign(series.size(), detail_vortex::nan_v()); r.minus.assign(series.size(), detail_vortex::nan_v()); if (period < 1) period = 1; std::vector<double> tr = detail_vortex::tr_v(series); for (size_t i = 0; i < series.size(); ++i) { if (i + 1 < (size_t)period || i == 0) continue; double vmp = 0.0, vmm = 0.0, trs = 0.0; for (int j = 0; j < period; ++j) { size_t k = i - (size_t)j; vmp += std::fabs(series[k].high - series[k - 1].low); vmm += std::fabs(series[k].low - series[k - 1].high); trs += tr[k]; } if (trs > 0.0) { r.plus[i] = vmp / trs; r.minus[i] = vmm / trs; } } return r; }
+VortexResult ind_vortex(const OHLCVSeries& series, int period) { VortexResult r; r.plus.assign(series.size(), detail_vortex::nan_v()); r.minus.assign(series.size(), detail_vortex::nan_v()); if (period < 1) period = 1; std::vector<double> tr = detail_vortex::tr_v(series); for (size_t i = 0; i < series.size(); ++i) { if (i < (size_t)period) continue; /* need k>=1 so series[k-1] is valid */ double vmp = 0.0, vmm = 0.0, trs = 0.0; for (int j = 0; j < period; ++j) { size_t k = i - (size_t)j; vmp += std::fabs(series[k].high - series[k - 1].low); vmm += std::fabs(series[k].low - series[k - 1].high); trs += tr[k]; } if (trs > 0.0) { r.plus[i] = vmp / trs; r.minus[i] = vmm / trs; } } return r; }
 class IndVortex {
 private:
     Display* display_; int screen_; Window window_; GC gc_;
