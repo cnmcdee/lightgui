@@ -2517,6 +2517,16 @@ static std::string xframe_selection_path() {
     return "/tmp/lightgui-selection.txt";
 }
 
+// Place-request file the layout window polls (widgets/common/ipc.h
+// place_path()). The designer canvas writes "x y" here when the user
+// clicks the designer canvas while an XFrame widget is selected, so the
+// click still places the widget in the layout window.
+static std::string xframe_place_path() {
+    const char* env = std::getenv("LIGHTGUI_PLACE");
+    if (env && *env) return env;
+    return "/tmp/lightgui-place.txt";
+}
+
 static void on_xframe_palette_clicked(GtkButton*, gpointer data) {
     const XFramePaletteEntry* e = (const XFramePaletteEntry*)data;
     FILE* f = std::fopen(xframe_selection_path().c_str(), "w");
@@ -2773,12 +2783,47 @@ static void on_view_inspector_toggled(GtkCheckMenuItem* item, gpointer) {
     else inspector_window_hide();
 }
 
-static gboolean on_canvas_press(GtkWidget*, GdkEventButton* e, gpointer) {
+static gboolean on_canvas_press(GtkWidget* w, GdkEventButton* e, gpointer) {
+    if (e->button == 1 && !g_xframe_selected.empty()) {
+        // An XFrame widget is selected: the user expects this click to
+        // place it. XFrame widgets live in the separate layout window, so
+        // forward the click there via the place-request file (the layout
+        // polls it and places the widget). Map the viewport click into
+        // layout-window coordinates (layout is 1024x720) and clamp.
+        int vw = gtk_widget_get_allocated_width(w);
+        int vh = gtk_widget_get_allocated_height(w);
+        int lx = 0, ly = 0;
+        if (vw > 0) lx = (int)(e->x * 1024.0 / vw);
+        if (vh > 0) ly = (int)(e->y * 720.0 / vh);
+        if (lx < 0) lx = 0;
+        if (ly < 0) ly = 0;
+        if (lx > 1024) lx = 1024;
+        if (ly > 720) ly = 720;
+        FILE* f = std::fopen(xframe_place_path().c_str(), "w");
+        if (f) {
+            std::fprintf(f, "%d %d\n", lx, ly);
+            std::fclose(f);
+        }
+        std::string name = g_xframe_selected;
+        g_xframe_selected.clear();
+        status("Placing " + name + " in the LightGUI Layout window");
+        return TRUE;
+    }
     if (e->button == 1) select_item(nullptr);  // clicked empty canvas
     return FALSE;
 }
 
+// Forward declaration: defined with the code view below.
+static void toggle_code_view();
+
 static gboolean on_key_press(GtkWidget*, GdkEventKey* e, gpointer) {
+    // Ctrl+E toggles the Code window. The menu bar lives in the Code
+    // window now, so this is the way back in when it is hidden.
+    if ((e->state & GDK_CONTROL_MASK) &&
+        (e->keyval == GDK_KEY_e || e->keyval == GDK_KEY_E)) {
+        toggle_code_view();
+        return TRUE;
+    }
     if ((e->keyval == GDK_KEY_Delete || e->keyval == GDK_KEY_KP_Delete) &&
         g_selected) {
         // Don't eat Delete while typing in a property entry.
@@ -2811,8 +2856,209 @@ static bool cmake_build_dir(const std::string& dir);
 // CodeView (line numbers, breakpoint dots, folding, themed highlighting).
 // View -> Color Theme opens the theme picker; applying repaints this view.
 
+// The menu bar lives in the Code window, not the main designer window
+// (user request): it is taken out of the main window's root_box in
+// main() and packed into the Code window by open_code_view(), so the
+// layout/designer window is just the layout manager.
+static GtkWidget* g_menubar = nullptr;
+// Git commit baked in at build time by the Makefile
+// (-DLIGHTGUI_GIT_HASH='"<short-hash>"'); "unknown" for a non-git build.
+#ifndef LIGHTGUI_GIT_HASH
+#define LIGHTGUI_GIT_HASH "unknown"
+#endif
+
 static GtkWidget* g_codeview_window = nullptr;
-static GtkWidget* g_codeview = nullptr;
+static GtkWidget* g_codeview = nullptr;  // the ACTIVE tab's codeview
+static GtkWidget* g_code_notebook = nullptr;  // tabs in the Code window
+
+// Help -> About: app name, git commit hash, build date.
+static void on_about() {
+    GtkWidget* dlg = gtk_about_dialog_new();
+    gtk_about_dialog_set_program_name(GTK_ABOUT_DIALOG(dlg), "LightGUI");
+    gtk_about_dialog_set_version(GTK_ABOUT_DIALOG(dlg), LIGHTGUI_GIT_HASH);
+    std::string comments =
+        "A visual GUI designer for C++/GTK.\nBuild date: " +
+        std::string(__DATE__);
+    gtk_about_dialog_set_comments(GTK_ABOUT_DIALOG(dlg), comments.c_str());
+    gtk_about_dialog_set_website(GTK_ABOUT_DIALOG(dlg),
+                                 "https://www.lightgui.com");
+    gtk_about_dialog_set_website_label(GTK_ABOUT_DIALOG(dlg),
+                                       "www.lightgui.com");
+    gtk_about_dialog_set_copyright(GTK_ABOUT_DIALOG(dlg),
+                                   "Copyright (c) 2026 XFrame");
+    GtkWindow* parent = nullptr;
+    if (g_codeview_window)
+        parent = GTK_WINDOW(g_codeview_window);
+    else if (g_window)
+        parent = GTK_WINDOW(g_window);
+    if (parent) gtk_window_set_transient_for(GTK_WINDOW(dlg), parent);
+    gtk_dialog_run(GTK_DIALOG(dlg));
+    gtk_widget_destroy(dlg);
+}
+
+// ---- Tabbed code editor (Code window) ----------------------------------
+// One codeview per tab. g_codeview always points at the ACTIVE tab's
+// codeview (kept in step by the notebook's switch-page signal), so the
+// existing debugger/theme/refresh code that uses g_codeview keeps
+// working and simply operates on the visible tab. Each tab keeps its
+// own file path, dirty flag, breakpoints, folding and Variables pane
+// (all per-codeview state in src/codeview.cpp).
+static std::string codewin_basename(const std::string& path) {
+    size_t slash = path.find_last_of('/');
+    return slash == std::string::npos ? path : path.substr(slash + 1);
+}
+
+// Codeview widget of notebook page `page_num` (nullptr when out of range).
+static GtkWidget* codewin_page_codeview(int page_num) {
+    if (!g_code_notebook) return nullptr;
+    GtkWidget* page = gtk_notebook_get_nth_page(GTK_NOTEBOOK(g_code_notebook),
+                                                page_num);
+    return page;  // the page child IS the codeview
+}
+
+// Page number of the tab showing `path`, or -1 when no tab has it.
+static int codewin_find_tab(const std::string& path) {
+    if (!g_code_notebook) return -1;
+    int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(g_code_notebook));
+    for (int i = 0; i < n; ++i) {
+        GtkWidget* cv = codewin_page_codeview(i);
+        if (cv && codeview_file_path(cv) == path) return i;
+    }
+    return -1;
+}
+
+// Apply a theme to every open tab (not just the active one).
+static void codewin_apply_theme_to_all(const CodeTheme& theme) {
+    if (!g_code_notebook) {
+        if (g_codeview) codeview_set_theme(g_codeview, theme);
+        return;
+    }
+    int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(g_code_notebook));
+    for (int i = 0; i < n; ++i) {
+        GtkWidget* cv = codewin_page_codeview(i);
+        if (cv) codeview_set_theme(cv, theme);
+    }
+}
+
+// Close-button handler for a tab: the button carries the page child
+// (codeview) as data. Refuses to drop unsaved edits without asking.
+static void on_code_tab_close(GtkButton* btn, gpointer) {
+    if (!g_code_notebook) return;
+    GtkWidget* cv = GTK_WIDGET(
+        g_object_get_data(G_OBJECT(btn), "lightgui-codeview"));
+    if (!cv) return;
+    int page = gtk_notebook_page_num(GTK_NOTEBOOK(g_code_notebook), cv);
+    if (page < 0) return;
+    if (codeview_is_dirty(cv)) {
+        GtkWidget* dlg = gtk_message_dialog_new(
+            g_codeview_window ? GTK_WINDOW(g_codeview_window) : nullptr,
+            GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION, GTK_BUTTONS_YES_NO,
+            "Close %s without saving? Unsaved changes will be lost.",
+            codewin_basename(codeview_file_path(cv)).c_str());
+        int resp = gtk_dialog_run(GTK_DIALOG(dlg));
+        gtk_widget_destroy(dlg);
+        if (resp != GTK_RESPONSE_YES) return;
+    }
+    int n = gtk_notebook_get_n_pages(GTK_NOTEBOOK(g_code_notebook));
+    if (n <= 1) {
+        // Keep at least one tab: clear it to an empty view instead.
+        codeview_set_text(cv, "", "");
+        gtk_notebook_set_tab_label_text(GTK_NOTEBOOK(g_code_notebook), cv,
+                                        "Code");
+        g_codeview = cv;
+        return;
+    }
+    gtk_notebook_remove_page(GTK_NOTEBOOK(g_code_notebook), page);
+}
+
+// Append a codeview as a new tab (label + close button) and switch to it.
+static void codewin_add_tab_widget(GtkWidget* cv, const std::string& label) {
+    if (!g_code_notebook) {
+        g_codeview = cv;
+        return;
+    }
+    // The page child must be shown or the new tab stays invisible.
+    gtk_widget_show_all(cv);
+    GtkWidget* hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+    GtkWidget* lab = gtk_label_new(label.c_str());
+    gtk_box_pack_start(GTK_BOX(hbox), lab, FALSE, FALSE, 0);
+    GtkWidget* close = gtk_button_new_with_label("\u00d7");
+    gtk_button_set_relief(GTK_BUTTON(close), GTK_RELIEF_NONE);
+    gtk_widget_set_tooltip_text(close, "Close tab");
+    g_object_set_data(G_OBJECT(close), "lightgui-codeview", cv);
+    g_signal_connect(close, "clicked", G_CALLBACK(on_code_tab_close),
+                     nullptr);
+    gtk_box_pack_start(GTK_BOX(hbox), close, FALSE, FALSE, 0);
+    gtk_widget_show_all(hbox);
+    int page = gtk_notebook_append_page(GTK_NOTEBOOK(g_code_notebook), cv,
+                                        hbox);
+    gtk_notebook_set_current_page(GTK_NOTEBOOK(g_code_notebook), page);
+    g_codeview = cv;
+}
+
+// Open `path` in a tab: switch to its tab when already open, else read
+// the file into a fresh tab. Never reloads a dirty tab. Returns the
+// tab's codeview, or nullptr when the file cannot be read.
+static GtkWidget* codewin_open_file(const std::string& path) {
+    if (path.empty()) return nullptr;
+    int page = codewin_find_tab(path);
+    if (page >= 0) {
+        gtk_notebook_set_current_page(GTK_NOTEBOOK(g_code_notebook), page);
+        g_codeview = codewin_page_codeview(page);
+        return g_codeview;
+    }
+    gchar* c = nullptr;
+    if (!g_file_get_contents(path.c_str(), &c, nullptr, nullptr) || !c)
+        return nullptr;
+    std::string text = c;
+    g_free(c);
+    GtkWidget* cv = codeview_new();
+    codeview_set_theme(cv, theme_current());
+    codeview_set_breakpoint_callback(cv, debugger_toggle_breakpoint);
+    codeview_set_text(cv, text, path);
+    std::set<int> bps;
+    for (int ln : debugger_breakpoint_lines(path)) bps.insert(ln);
+    codeview_set_breakpoint_lines(cv, bps);
+    codewin_add_tab_widget(cv, codewin_basename(path));
+    return cv;
+}
+
+// File -> Open File in Code...: pick a file and open it in a new tab.
+static void on_open_code_file(GtkMenuItem*, gpointer) {
+    GtkWidget* dlg = gtk_file_chooser_dialog_new(
+        "Open File in Code", g_codeview_window
+                                 ? GTK_WINDOW(g_codeview_window)
+                                 : GTK_WINDOW(g_window),
+        GTK_FILE_CHOOSER_ACTION_OPEN, "_Cancel", GTK_RESPONSE_CANCEL,
+        "_Open", GTK_RESPONSE_ACCEPT, nullptr);
+    if (gtk_dialog_run(GTK_DIALOG(dlg)) != GTK_RESPONSE_ACCEPT) {
+        gtk_widget_destroy(dlg);
+        return;
+    }
+    gchar* fname = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(dlg));
+    gtk_widget_destroy(dlg);
+    if (!fname) return;
+    std::string path = fname;
+    g_free(fname);
+    if (!codewin_open_file(path))
+        status("Could not open " + path);
+    else
+        status("Code - " + path);
+}
+
+// Set a tab's label text. The tab label is an HBox [GtkLabel, close
+// button]; this updates the label without destroying the button
+// (gtk_notebook_set_tab_label_text would replace the whole label).
+static void codewin_set_tab_label(GtkWidget* cv, const std::string& label) {
+    if (!g_code_notebook || !cv) return;
+    GtkWidget* tab =
+        gtk_notebook_get_tab_label(GTK_NOTEBOOK(g_code_notebook), cv);
+    if (!tab) return;
+    GList* children = gtk_container_get_children(GTK_CONTAINER(tab));
+    if (children && GTK_IS_LABEL(children->data))
+        gtk_label_set_text(GTK_LABEL(children->data), label.c_str());
+    if (children) g_list_free(children);
+}
 
 static void refresh_code_view() {
     if (!g_codeview) return;
@@ -2853,10 +3099,31 @@ static void refresh_code_view() {
         path = "/tmp/lightgui_codeview/MyWindow.cpp";
         text = "// Generate a design first: File -> Generate C++/GTK...\n";
     }
-    codeview_set_text(g_codeview, text, path);
-    std::set<int> bps;
-    for (int ln : debugger_breakpoint_lines(path)) bps.insert(ln);
-    codeview_set_breakpoint_lines(g_codeview, bps);
+    // Show the generated file in its own tab (or the tab already
+    // showing it) so a refresh never clobbers a user-opened file.
+    GtkWidget* target = nullptr;
+    int tab_page = codewin_find_tab(path);
+    if (tab_page >= 0) {
+        target = codewin_page_codeview(tab_page);
+        gtk_notebook_set_current_page(GTK_NOTEBOOK(g_code_notebook),
+                                      tab_page);
+        g_codeview = target;
+    } else if (codeview_file_path(g_codeview).empty() ||
+               codeview_file_path(g_codeview) == path ||
+               codeview_file_path(g_codeview).find(
+                   "/tmp/lightgui_codeview/") == 0) {
+        target = g_codeview;
+    } else {
+        target = codewin_open_file(path);
+        if (!target) target = g_codeview;
+    }
+    if (target && !codeview_is_dirty(target)) {
+        codeview_set_text(target, text, path);
+        codewin_set_tab_label(target, codewin_basename(path));
+        std::set<int> bps;
+        for (int ln : debugger_breakpoint_lines(path)) bps.insert(ln);
+        codeview_set_breakpoint_lines(target, bps);
+    }
     status("Code view - " + path);
 }
 
@@ -2946,17 +3213,15 @@ static void codewin_sync_from_debugger(bool force) {
             if (!stop.frame.file.empty() &&
                 stop.frame.file != codeview_file_path(g_codeview) &&
                 !codeview_is_dirty(g_codeview)) {
-                gchar* c = nullptr;
-                if (g_file_get_contents(stop.frame.file.c_str(), &c,
-                                        nullptr, nullptr) &&
-                    c) {
-                    codeview_set_text(g_codeview, c, stop.frame.file);
-                    g_free(c);
+                // Open the stopped file in its own tab (or switch to
+                // it) instead of overwriting the current tab.
+                GtkWidget* cv = codewin_open_file(stop.frame.file);
+                if (cv) {
                     std::set<int> bps;
                     for (int ln :
                          debugger_breakpoint_lines(stop.frame.file))
                         bps.insert(ln);
-                    codeview_set_breakpoint_lines(g_codeview, bps);
+                    codeview_set_breakpoint_lines(cv, bps);
                 }
             }
             std::string scope =
@@ -3025,11 +3290,28 @@ static void open_code_view() {
                                     700);
         // Deliberately NOT transient for the designer: this is its own
         // top-level window, listed separately by the window manager.
+        // The window holds a vertical box: the menu bar (moved here
+        // from the main designer window) on top, then the tabbed code
+        // editor (GtkNotebook, one codeview per tab).
+        GtkWidget* vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+        gtk_container_add(GTK_CONTAINER(g_codeview_window), vbox);
+        if (g_menubar)
+            gtk_box_pack_start(GTK_BOX(vbox), g_menubar, FALSE, FALSE, 0);
+        g_code_notebook = gtk_notebook_new();
+        gtk_notebook_set_scrollable(GTK_NOTEBOOK(g_code_notebook), TRUE);
+        gtk_box_pack_start(GTK_BOX(vbox), g_code_notebook, TRUE, TRUE, 0);
+        // Keep g_codeview pointing at the ACTIVE tab's codeview.
+        g_signal_connect(g_code_notebook, "switch-page",
+                         G_CALLBACK(+[](GtkNotebook*, GtkWidget* page,
+                                        guint, gpointer) {
+                             g_codeview = page;
+                         }),
+                         nullptr);
         g_codeview = codeview_new();
         codeview_set_theme(g_codeview, theme_current());
         codeview_set_breakpoint_callback(g_codeview,
                                          debugger_toggle_breakpoint);
-        gtk_container_add(GTK_CONTAINER(g_codeview_window), g_codeview);
+        codewin_add_tab_widget(g_codeview, "Code");
         // Closing the window hides it (the app keeps running);
         // reopening from View -> Code View restores it, refreshed.
         g_signal_connect(
@@ -3044,6 +3326,9 @@ static void open_code_view() {
             G_CALLBACK(+[](GtkWidget*, gpointer) {
                 g_codeview_window = nullptr;
                 g_codeview = nullptr;
+                g_code_notebook = nullptr;
+                // The menu bar was destroyed with this window.
+                g_menubar = nullptr;
             }),
             nullptr);
         gtk_widget_show_all(g_codeview_window);
@@ -3104,9 +3389,10 @@ static void open_code_view() {
 
 // View -> Code View toggles the separate top-level code window.
 static void toggle_code_view() {
-    if (g_codeview_window && gtk_widget_get_visible(g_codeview_window))
+    if (g_codeview_window && gtk_widget_get_visible(g_codeview_window)) {
         gtk_widget_hide(g_codeview_window);
-    else
+        status("Code window hidden — Ctrl+E to show it again");
+    } else
         open_code_view();
 }
 static void on_generate(GtkMenuItem*, gpointer) {
@@ -4548,6 +4834,14 @@ int main(int argc, char** argv) {
     GObject* mi_save = gtk_builder_get_object(builder, "mi_save");
     if (mi_save)
         g_signal_connect(mi_save, "activate", G_CALLBACK(on_save), nullptr);
+    GObject* mi_ocf = gtk_builder_get_object(builder, "mi_open_code_file");
+    if (mi_ocf)
+        g_signal_connect(mi_ocf, "activate",
+                         G_CALLBACK(on_open_code_file), nullptr);
+    GObject* mi_about = gtk_builder_get_object(builder, "mi_about");
+    if (mi_about)
+        g_signal_connect(mi_about, "activate", G_CALLBACK(on_about),
+                         nullptr);
 
     // [font-settings] Edit -> Preferences... opens the font
     // settings dialog (src/preferences.cpp).
@@ -4588,9 +4882,8 @@ int main(int argc, char** argv) {
                          G_CALLBACK(+[](GtkMenuItem*, gpointer) {
                              theme_picker_open(g_window,
                                                +[](const CodeTheme& t) {
-                                                   if (g_codeview)
-                                                       codeview_set_theme(
-                                                           g_codeview, t);
+                                                   codewin_apply_theme_to_all(
+                                                       t);
                                                    apply_canvas_background();
                                                });
                          }),
@@ -4677,6 +4970,19 @@ int main(int argc, char** argv) {
     build_colour_ui();
     refresh_props();  // window properties until something is selected
     status("Phase 2 — pick a widget from the palette to place it");
+    // The menu bar lives in the Code window, not the main designer
+    // window: take it out of the main window now (before it is shown)
+    // so the layout window is just the layout manager. It is packed
+    // into the Code window by open_code_view().
+    {
+        GObject* mb = gtk_builder_get_object(builder, "menubar");
+        GObject* rb = gtk_builder_get_object(builder, "root_box");
+        if (mb && rb) {
+            g_menubar = GTK_WIDGET(mb);
+            g_object_ref(g_menubar);
+            gtk_container_remove(GTK_CONTAINER(rb), g_menubar);
+        }
+    }
     gtk_widget_show_all(g_window);
 
     // Palette window: its own top-level window, opened together with the

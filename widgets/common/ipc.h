@@ -18,6 +18,12 @@ inline std::string selection_path() {
     return "/tmp/lightgui-selection.txt";
 }
 
+inline std::string place_path() {
+    const char* e = getenv("LIGHTGUI_PLACE");
+    if (e && *e) return e;
+    return "/tmp/lightgui-place.txt";
+}
+
 inline std::string layout_state_path() {
     const char* e = getenv("LIGHTGUI_LAYOUT_STATE");
     if (e && *e) return e;

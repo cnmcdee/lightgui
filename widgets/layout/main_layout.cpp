@@ -85,7 +85,10 @@ static long now_ms() {
 
 // --- handles ------------------------------------------------------------
 enum { H_NW = 0, H_N, H_NE, H_E, H_SE, H_S, H_SW, H_W };
-static const int kHandleSize = 12;
+// Handles are drawn 16px and the hit test pads them by 8px on every side
+// (a 32x32 grab target): 12px proved too small to grab reliably.
+static const int kHandleSize = 16;
+static const int kHandleHitPad = 8;
 
 static Placed* find_placed(int id) {
     for (auto& p : placed)
@@ -110,8 +113,8 @@ static int handle_at(int mx, int my) {
     for (int h = 0; h < 8; ++h) {
         int hx, hy;
         handle_rect(*p, h, hx, hy);
-        if (mx >= hx - 4 && mx <= hx + kHandleSize + 4 && my >= hy - 4 &&
-            my <= hy + kHandleSize + 4)
+        if (mx >= hx - kHandleHitPad && mx <= hx + kHandleSize + kHandleHitPad &&
+            my >= hy - kHandleHitPad && my <= hy + kHandleSize + kHandleHitPad)
             return h;
     }
     return -1;
@@ -285,7 +288,74 @@ static int load_layout(const std::string& path) {
     return n;
 }
 
+// Bring this window to the front on a real window manager. A bare
+// XRaiseWindow only restacks; many WMs (focus-stealing prevention) ignore
+// or undo it, so the layout stays behind the designer's canvas and the
+// user's click lands on the canvas, placing nothing. The EWMH
+// _NET_ACTIVE_WINDOW client message is the standard activation request
+// and is honoured when it follows user input (the palette click that
+// wrote the selection). Belt and suspenders: raise + EWMH activate +
+// input focus.
+static void activate_layout_window() {
+    XRaiseWindow(dpy, win);
+    Atom net_active = XInternAtom(dpy, "_NET_ACTIVE_WINDOW", False);
+    if (net_active != None) {
+        XEvent ev;
+        std::memset(&ev, 0, sizeof(ev));
+        ev.xclient.type = ClientMessage;
+        ev.xclient.display = dpy;
+        ev.xclient.window = win;
+        ev.xclient.message_type = net_active;
+        ev.xclient.format = 32;
+        ev.xclient.data.l[0] = 1;  // source: application
+        ev.xclient.data.l[1] = CurrentTime;
+        ev.xclient.data.l[2] = 0;  // currently active window: none known
+        ev.xclient.data.l[3] = 0;
+        ev.xclient.data.l[4] = 0;
+        XSendEvent(dpy, DefaultRootWindow(dpy), False,
+                   SubstructureRedirectMask | SubstructureNotifyMask, &ev);
+    }
+    XSetInputFocus(dpy, win, RevertToParent, CurrentTime);
+    XFlush(dpy);
+}
+
+// Place-request file: the designer's canvas writes "x y" here when the
+// user clicks the designer canvas while an XFrame widget is selected, so
+// the click still places the widget even if the user clicked the designer
+// canvas instead of this window. Coordinates are in layout-window space.
+static void poll_place_request() {
+    FILE* f = std::fopen(lg::place_path().c_str(), "r");
+    if (!f) return;
+    int x = -1, y = -1;
+    if (std::fscanf(f, "%d %d", &x, &y) != 2) {
+        std::fclose(f);
+        return;
+    }
+    std::fclose(f);
+    std::remove(lg::place_path().c_str());
+    if (sel_type < 0) {
+        // Selection not read yet (race) — re-read it now.
+        std::string name;
+        int idx = -1;
+        if (lg::read_selection(name, idx) && idx >= 0) {
+            sel_type = idx;
+            sel_name = name;
+        }
+    }
+    if (sel_type < 0 || x < 0 || y < 0) return;
+    int w = lg::kWidgetDefaultW[sel_type];
+    int hh = lg::kWidgetDefaultH[sel_type];
+    int id = place_widget(sel_type, x - w / 2, y - hh / 2, w, hh);
+    if (id >= 0) {
+        activate_layout_window();
+        redraw();
+    }
+}
+
 static void poll_selection() {
+    // The place-request file is polled on every call, not only when the
+    // selection changes — a canvas click can arrive with no new selection.
+    poll_place_request();
     long mt = lg::file_mtime(lg::selection_path());
     if (mt < 0 || mt == sel_mtime) return;
     sel_mtime = mt;
@@ -300,7 +370,7 @@ static void poll_selection() {
         // the user to "click in the layout window to place it", so the
         // window must be visible — otherwise it sits behind the designer
         // and the click lands on the designer's canvas, placing nothing.
-        XRaiseWindow(dpy, win);
+        activate_layout_window();
         redraw();
     }
 }

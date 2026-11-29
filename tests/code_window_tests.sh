@@ -271,7 +271,10 @@ dump_has "^paused_line=0" && pass "runC-no-paused-line" || fail "runC-no-paused-
 if grep -q "^var=" "$WORK/dump.txt" 2>/dev/null; then fail "runC-no-stale-values"; else pass "runC-no-stale-values"; fi
 note "dump run C:"; sed 's/^/  dump: /' "$WORK/dump.txt" 2>/dev/null
 
-# (f) close the code window: app must survive; View -> Code View reopens.
+# (f) close the code window: app must survive; Ctrl+E reopens it.
+# The menu bar lives in the Code window now, so View -> Code View cannot
+# reopen it once it is hidden; Ctrl+E on the main window is the way back
+# in (and the status bar says so when the window is hidden).
 CW=$(codewin_id); MW=$(mainwin_id)
 DISPLAY="$XDISP" xdotool windowclose "$CW" 2>/dev/null
 sleep 1
@@ -281,18 +284,11 @@ else
     fail "close-code-window-keeps-app-alive"
 fi
 [ -z "$(codewin_id)" ] && pass "code-window-actually-closed" || fail "code-window-actually-closed"
-# Reopen from View -> Code View by clicking: F10 menubar activation does
-# not fire under bare Xvfb here, and the old fallback coordinates were
-# wrong for this menubar (130,12 hits Debug, not View). Measured on this
-# display: View spans x 80-128, its submenu opens at x 80, first item
-# (Code View) centred near (162, 37) relative to the main window.
-DISPLAY="$XDISP" xdotool windowraise "$MW" mousemove --window "$MW" 108 12 click 1 2>/dev/null
-sleep 0.7
-DISPLAY="$XDISP" xdotool mousemove --window "$MW" 162 37 click 1 2>/dev/null
+DISPLAY="$XDISP" xdotool windowfocus --sync "$MW" key ctrl+e 2>/dev/null
 if wait_win codewin 10; then
-    pass "view-menu-reopens-code-window"
+    pass "ctrl-e-reopens-code-window"
 else
-    fail "view-menu-reopens-code-window"
+    fail "ctrl-e-reopens-code-window"
 fi
 kill_app
 
