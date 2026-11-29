@@ -174,6 +174,13 @@ private:
     }
     char cur_ = ' ';
 
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb bg_color_ = {12, 12, 14};
+    Srgb bezel_color_ = {58, 58, 62};
+    Srgb lit_color_ = {255, 176, 0};
+    Srgb dim_color_ = {60, 42, 8};
+    Srgb label_color_ = {170, 170, 170};
 public:
     static constexpr int kDigits = 4;
     static constexpr int kSegments = 16;
@@ -251,14 +258,25 @@ public:
     static std::string cannot_repertoire() { return ";,?!@#$%&*()[]{}<>\\|^`~"; }
     static const char* default_value() { return "MWMW"; }
 
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_bg_color() const { return bg_color_; }
+    void set_bg_color(Srgb c) { bg_color_ = c; }
+    Srgb get_bezel_color() const { return bezel_color_; }
+    void set_bezel_color(Srgb c) { bezel_color_ = c; }
+    Srgb get_lit_color() const { return lit_color_; }
+    void set_lit_color(Srgb c) { lit_color_ = c; }
+    Srgb get_dim_color() const { return dim_color_; }
+    void set_dim_color(Srgb c) { dim_color_ = c; }
+    Srgb get_label_color() const { return label_color_; }
+    void set_label_color(Srgb c) { label_color_ = c; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long bg = styles_->get_color_rgb(12, 12, 14);
-        unsigned long bezel = styles_->get_color_rgb(58, 58, 62);
-        unsigned long lit = styles_->get_color_rgb(255, 176, 0);
-        unsigned long dim = styles_->get_color_rgb(60, 42, 8);
-        unsigned long label_col = styles_->get_color_rgb(170, 170, 170);
+        unsigned long bg = styles_->get_color_rgb(bg_color_.r, bg_color_.g, bg_color_.b);
+        unsigned long bezel = styles_->get_color_rgb(bezel_color_.r, bezel_color_.g, bezel_color_.b);
+        unsigned long lit = styles_->get_color_rgb(lit_color_.r, lit_color_.g, lit_color_.b);
+        unsigned long dim = styles_->get_color_rgb(dim_color_.r, dim_color_.g, dim_color_.b);
+        unsigned long label_col = styles_->get_color_rgb(label_color_.r, label_color_.g, label_color_.b);
         XSetForeground(display_, gc_, bg);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         XSetForeground(display_, gc_, bezel);
