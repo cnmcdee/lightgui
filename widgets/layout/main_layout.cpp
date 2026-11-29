@@ -85,7 +85,7 @@ static long now_ms() {
 
 // --- handles ------------------------------------------------------------
 enum { H_NW = 0, H_N, H_NE, H_E, H_SE, H_S, H_SW, H_W };
-static const int kHandleSize = 9;
+static const int kHandleSize = 12;
 
 static Placed* find_placed(int id) {
     for (auto& p : placed)
@@ -110,8 +110,8 @@ static int handle_at(int mx, int my) {
     for (int h = 0; h < 8; ++h) {
         int hx, hy;
         handle_rect(*p, h, hx, hy);
-        if (mx >= hx - 2 && mx <= hx + kHandleSize + 2 && my >= hy - 2 &&
-            my <= hy + kHandleSize + 2)
+        if (mx >= hx - 4 && mx <= hx + kHandleSize + 4 && my >= hy - 4 &&
+            my <= hy + kHandleSize + 4)
             return h;
     }
     return -1;
@@ -296,6 +296,11 @@ static void poll_selection() {
         sel_name = name;
         std::string title = std::string("LightGUI Layout — place: ") + name;
         XStoreName(dpy, win, title.c_str());
+        // Bring the layout window to the front: the palette status tells
+        // the user to "click in the layout window to place it", so the
+        // window must be visible — otherwise it sits behind the designer
+        // and the click lands on the designer's canvas, placing nothing.
+        XRaiseWindow(dpy, win);
         redraw();
     }
 }
@@ -573,6 +578,8 @@ int main(int argc, char** argv) {
     bool running = true;
     bool dragging = false, handle_drag = false;
     int drag_handle = -1, grab_dx = 0, grab_dy = 0;
+    int press_x = 0, press_y = 0;  // press point for the drag threshold
+    bool drag_active = false;      // true once the pointer moved > 3 px
     int drag_start_x = 0, drag_start_y = 0;
     long last_press_ms = 0;
     int last_press_id = -1;
@@ -635,6 +642,9 @@ int main(int argc, char** argv) {
                         selected_id = hit->id;
                         handles_on = false;
                         dragging = true;
+                        drag_active = false;
+                        press_x = mx;
+                        press_y = my;
                         grab_dx = mx - hit->x;
                         grab_dy = my - hit->y;
                         write_state();
@@ -673,6 +683,15 @@ int main(int argc, char** argv) {
                     } else if (dragging && selected_id >= 0) {
                         Placed* p = find_placed(selected_id);
                         if (p) {
+                            // Drag threshold: ignore sub-3px jitter so a
+                            // double-click does not shift the widget out
+                            // from under the second press.
+                            if (!drag_active) {
+                                if (abs(mx - press_x) <= 3 &&
+                                    abs(my - press_y) <= 3)
+                                    break;
+                                drag_active = true;
+                            }
                             p->x = mx - grab_dx;
                             p->y = my - grab_dy;
                             if (p->x < 0) p->x = 0;

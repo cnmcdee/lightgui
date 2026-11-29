@@ -1800,7 +1800,7 @@ static std::string emit_widget_cpp(const Widget& w) {
         std::string resizable =
             prop_or(w, "resizable", "true") == "true" ? "TRUE" : "FALSE";
         o << w.name << "::" << w.name << "() {\n"
-          << "    // #region " << w.name << "\n"
+          << "    //region " << w.name << "\n"
           << "    widget_ = gtk_window_new(GTK_WINDOW_TOPLEVEL);\n"
           << "    if (!widget_) {\n"
           << "        util_error_print(\"" << w.name
@@ -1820,7 +1820,7 @@ static std::string emit_widget_cpp(const Widget& w) {
           << colour_lines(w, M)
           << connect_mouse(w.name, M, kWidgetStubs, 4)
           << event_connect_lines(w, M)
-          << "    // #endregion\n"
+          << "    //endregion\n"
           << "}\n";
     } else {
         std::string place_target = M;
@@ -2014,7 +2014,7 @@ static std::string emit_widget_cpp(const Widget& w) {
         }
 
         o << w.name << "::" << w.name << "(GtkWidget* fixed) {\n"
-          << "    // #region " << w.name << "\n"
+          << "    //region " << w.name << "\n"
           << creation
           << "    if (!" << M << ") {\n"
           << "        util_error_print(\"" << w.name
@@ -2168,7 +2168,7 @@ static std::string emit_widget_cpp(const Widget& w) {
           << colour_lines(w, M)
           << connect_mouse(w.name, M, kWidgetStubs, 4)
           << event_connect_lines(w, M)
-          << "    // #endregion\n"
+          << "    //endregion\n"
           << "}\n";
     }
 
@@ -2237,7 +2237,7 @@ static std::string emit_window_header(const std::string& cls,
 static std::string emit_menubar_code(const std::string& cls,
                                      const std::vector<MenuDef>& menus) {
     std::ostringstream o;
-    o << "\n    // #region menu bar\n"
+    o << "\n    //region menu bar\n"
       << "    menubar_ = gtk_menu_bar_new();\n";
     for (const MenuDef& m : menus) {
         std::string top = "menu_" + menu_id_part(m.label);
@@ -2270,7 +2270,7 @@ static std::string emit_menubar_code(const std::string& cls,
     }
     o << "    gtk_box_pack_start(GTK_BOX(vbox), menubar_, FALSE, FALSE, 0);\n"
       << "    gtk_box_reorder_child(GTK_BOX(vbox), menubar_, 0);\n"
-      << "    // #endregion\n";
+      << "    //endregion\n";
     return o.str();
 }
 
@@ -2282,7 +2282,7 @@ static std::string emit_window_cpp(const std::string& cls, const Project& p,
       << "#include \"" << cls << ".h\"\n\n"
       << "#include <cstdio>\n\n"
       << cls << "::" << cls << "() {\n"
-      << "    // #region root setup\n"
+      << "    //region root setup\n"
       << "    window_ = gtk_window_new(GTK_WINDOW_TOPLEVEL);\n"
       << "    gtk_widget_set_name(window_, \"main_window\");\n"
       << "    gtk_window_set_title(GTK_WINDOW(window_), \""
@@ -2301,17 +2301,17 @@ static std::string emit_window_cpp(const std::string& cls, const Project& p,
     o << connect_mouse(cls, "window_", kRootStubs, 4)
       << "    g_signal_connect(window_, \"destroy\", "
          "G_CALLBACK(gtk_main_quit), nullptr);\n"
-      << "    // #endregion\n";
+      << "    //endregion\n";
     if (!menus.empty()) o << emit_menubar_code(cls, menus);
     for (const Widget& w : widgets) {
-        o << "\n    // #region " << w.name << "\n"
+        o << "\n    //region " << w.name << "\n"
           << "    " << w.name << "_ = new " << w.name << "(";
         if (w.type != "Toplevel") o << "fixed_";
         o << ");\n"
-          << "    // #endregion\n";
+          << "    //endregion\n";
     }
     if (!p.background.empty()) {
-        o << "\n    // #region colours\n"
+        o << "\n    //region colours\n"
           << "    GtkCssProvider* css = gtk_css_provider_new();\n"
           << "    gtk_css_provider_load_from_data(css,\n"
           << "        \"#main_window { background: " << p.background
@@ -2320,7 +2320,7 @@ static std::string emit_window_cpp(const std::string& cls, const Project& p,
           << "    gtk_style_context_add_provider_for_screen(\n"
           << "        gdk_screen_get_default(), GTK_STYLE_PROVIDER(css),\n"
           << "        GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);\n"
-          << "    // #endregion\n";
+          << "    //endregion\n";
     }
     o << "}\n\n"
       << cls << "::~" << cls << "() {\n";

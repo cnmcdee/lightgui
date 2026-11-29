@@ -2897,6 +2897,9 @@ static void codewin_dump_snapshot(DbgState st) {
            std::to_string(codeview_paused_line(g_codeview)) + "\n";
     out += "current_line=" +
            std::to_string(codeview_current_line(g_codeview)) + "\n";
+    out += "split_pos=" +
+           std::to_string(codeview_inspection_split_position(g_codeview)) +
+           "\n";
     for (const auto& v : codeview_inspection_vars(g_codeview))
         out += "var=" + v.name + "|" + v.type + "|" + v.value + "\n";
     std::string tmp = std::string(path) + ".tmp";
@@ -4471,6 +4474,21 @@ int main(int argc, char** argv) {
     }
     g_status_ctx = gtk_statusbar_get_context_id(GTK_STATUSBAR(g_statusbar),
                                                 "main");
+
+    // Palette window: fixed width, resizable height. The palette is a
+    // 250px column of buttons; letting the user drag its left/right
+    // edges wider only wastes space and breaks the tight 2-column grid,
+    // but the height must stay adjustable (the XFrame sections scroll).
+    {
+        GdkGeometry geom;
+        geom.min_width = 250;
+        geom.max_width = 250;
+        geom.min_height = 200;
+        geom.max_height = 10000;
+        gtk_window_set_geometry_hints(
+            GTK_WINDOW(g_palette_window), nullptr, &geom,
+            (GdkWindowHints)(GDK_HINT_MIN_SIZE | GDK_HINT_MAX_SIZE));
+    }
 
     // Palette buttons -> add_widget(type)
     for (const TypeInfo& t : kTypes) {

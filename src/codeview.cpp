@@ -98,13 +98,45 @@ std::vector<FoldRegion> codeview_find_regions(
         }
         if (line_start && (c == ' ' || c == '\t' || c == '\r')) { ++i; continue; }
         if (line_start && c == '/' && i + 1 < n && text[i + 1] == '/') {
-            // Comment-style directive (`// #region` / `// #endregion`,
-            // the form the generator emits): parse it as a directive.
+            // Comment-style directive: `// #region` / `// #endregion`
+            // (the form the generator used to emit) and `//region` /
+            // `//endregion` (C++ comment style, the current form).
+            // Either way, parse the directive word as a foldable region.
             size_t j = i + 2;
             while (j < n && (text[j] == ' ' || text[j] == '\t')) ++j;
             if (j < n && text[j] == '#') {
                 i = j;
                 c = '#';
+            } else if (j < n) {
+                // Bare `//region` / `//endregion`: parse the word here
+                // and push/pop the region stack exactly as the '#'
+                // directive path does below.
+                size_t ws = j;
+                while (j < n && std::isalpha((unsigned char)text[j])) ++j;
+                std::string word = text.substr(ws, j - ws);
+                if (word == "region" || word == "endregion") {
+                    size_t eol = text.find('\n', j);
+                    std::string rest = trim2(text.substr(
+                        j, (eol == std::string::npos ? n : eol) - j));
+                    if (rest.size() > 48) rest = rest.substr(0, 48);
+                    if (word == "region") {
+                        region_stack.push_back(
+                            {line, rest.empty() ? std::string("//region")
+                                                : "//region " + rest});
+                    } else if (!region_stack.empty()) {
+                        auto st = region_stack.back();
+                        region_stack.pop_back();
+                        if (line > st.first)
+                            out.push_back({st.first, line, "region",
+                                           (int)(brace_stack.size() +
+                                                 region_stack.size() +
+                                                 if_stack.size()),
+                                           st.second});
+                    }
+                    // Skip to end of line.
+                    while (i < n && text[i] != '\n') ++i;
+                    continue;
+                }
             }
         }
         if (line_start && c == '#') {
@@ -299,6 +331,7 @@ struct CodeViewData {
     std::string inspect_scope;
     std::vector<Variable> inspect_vars;
     GtkWidget* inspect_frame = nullptr;
+    GtkWidget* inspect_paned = nullptr;  // horizontal splitter (code / vars)
     GtkWidget* scope_label = nullptr;
     GtkListStore* vars_store = nullptr;
     // Editing (round 4): typing in the view marks it dirty; Ctrl+S /
@@ -682,7 +715,6 @@ GtkWidget* codeview_new() {
     // gutter + text view layout.
     GtkWidget* box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     GtkWidget* code_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    gtk_box_pack_start(GTK_BOX(box), code_box, TRUE, TRUE, 0);
     d->box = box;
     d->gutter = gtk_drawing_area_new();
     gtk_widget_set_size_request(d->gutter, 76, 100);
@@ -742,7 +774,15 @@ GtkWidget* codeview_new() {
     gtk_container_add(GTK_CONTAINER(vscroll), vars_view);
     gtk_box_pack_start(GTK_BOX(ivbox), vscroll, TRUE, TRUE, 0);
     gtk_container_add(GTK_CONTAINER(d->inspect_frame), ivbox);
-    gtk_box_pack_start(GTK_BOX(box), d->inspect_frame, FALSE, FALSE, 0);
+    // Horizontal splitter between the code area (top) and the Variables
+    // in scope pane (bottom): a GtkPaned whose divider is a horizontal
+    // bar the user drags up/down to resize the pane. The code area takes
+    // extra space on window resize; the Variables pane keeps its size.
+    d->inspect_paned = gtk_paned_new(GTK_ORIENTATION_VERTICAL);
+    gtk_paned_pack1(GTK_PANED(d->inspect_paned), code_box, TRUE, FALSE);
+    gtk_paned_pack2(GTK_PANED(d->inspect_paned), d->inspect_frame, FALSE,
+                    FALSE);
+    gtk_box_pack_start(GTK_BOX(box), d->inspect_paned, TRUE, TRUE, 0);
     // Editing status bar (round 4): Save button + dirty indicator.
     // The code view is editable — typing marks the buffer dirty and
     // Ctrl+S (or this button) writes it back to the shown file.
@@ -962,6 +1002,12 @@ void codeview_set_inspection(GtkWidget* cv, CodeViewInspectState state,
 CodeViewInspectState codeview_inspection_state(GtkWidget* cv) {
     CodeViewData* d = data_of(cv);
     return d ? d->inspect_state : CodeViewInspectState::NoTarget;
+}
+
+int codeview_inspection_split_position(GtkWidget* cv) {
+    CodeViewData* d = data_of(cv);
+    if (!d || !d->inspect_paned) return -1;
+    return gtk_paned_get_position(GTK_PANED(d->inspect_paned));
 }
 
 std::string codeview_inspection_scope(GtkWidget* cv) {

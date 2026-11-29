@@ -114,6 +114,10 @@ std::set<int> codeview_breakpoint_lines(GtkWidget* cv);
 //             (reason)") and vars are the locals of that frame
 //   Exited:   target exited — scope_label carries the exit code
 enum class CodeViewInspectState { NoTarget, Running, Stopped, Exited };
+// Splitter position (px from the top of the code area to the divider
+// between the code area and the Variables in scope pane). -1 when the
+// code view has no splitter.
+int codeview_inspection_split_position(GtkWidget* cv);
 void codeview_set_inspection(GtkWidget* cv, CodeViewInspectState state,
                              const std::string& scope_label,
                              const std::vector<Variable>& vars);
