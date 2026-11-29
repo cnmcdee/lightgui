@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -41,6 +42,15 @@ static const Spec kSpecs[] = {
     {"TreeView", "items", "Root/Leaf;Other", "gtk_tree_store_new"},
     {"StringGrid", "rows", "3", "gtk_list_store_new"},
     {"Plot", "title", "Sine", "sin("},
+    {"Combobox", "items", "Red|Green|Blue", "Red"},
+    {"Combobox", "active", "1", "Item 1"},
+    {"Listbox", "items", "Alpha|Beta|Gamma", "Alpha"},
+    {"Listbox", "selection-mode", "1", "Item 1"},
+    {"Scrollbar", "upper", "200", "200.0"},
+    {"Scrollbar", "step-increment", "5", "5.0"},
+    {"Text", "text", "Hello from the designer", "Hello from the designer"},
+    {"Memo", "text", "Memo content here", "Memo content here"},
+    {"Button", "border-radius", "10", "border-radius: 10px"},
 };
 
 static std::string read_file(const std::string& path) {
@@ -55,10 +65,17 @@ int main(int argc, char** argv) {
     Project p;
     p.title = "Widget Test";
     p.class_name = "MyWindow";
+    // Unique name per spec, so two specs for one type (e.g. a
+    // custom-items ComboBox and a default-items ComboBox) do not collide.
+    std::map<std::string, int> seen;
+    std::vector<std::string> spec_names;
     int i = 0;
     for (const Spec& s : kSpecs) {
         Widget w;
-        w.name = std::string(s.type) + "_001";
+        char buf[16];
+        std::snprintf(buf, sizeof buf, "_%03d", ++seen[s.type]);
+        w.name = std::string(s.type) + buf;
+        spec_names.push_back(w.name);
         w.type = s.type;
         w.x = 10 + (i % 4) * 210;
         w.y = 10 + (i / 4) * 150;
@@ -80,8 +97,9 @@ int main(int argc, char** argv) {
         return 1;
     }
     int pass = 0, fail = 0;
-    for (const Spec& s : kSpecs) {
-        std::string name = std::string(s.type) + "_001";
+    for (size_t k = 0; k < sizeof(kSpecs) / sizeof(kSpecs[0]); ++k) {
+        const Spec& s = kSpecs[k];
+        std::string name = spec_names[k];
         std::string code = read_file(out + "/" + name + ".cpp");
         bool ok = !code.empty() &&
                   code.find(s.marker) != std::string::npos;
@@ -90,8 +108,9 @@ int main(int argc, char** argv) {
         if (ok) ++pass; else ++fail;
     }
     // Every widget class file must exist, plus window + main + Makefile.
-    for (const Spec& s : kSpecs) {
-        std::string h = out + "/" + std::string(s.type) + "_001.h";
+    for (size_t k = 0; k < sizeof(kSpecs) / sizeof(kSpecs[0]); ++k) {
+        const Spec& s = kSpecs[k];
+        std::string h = out + "/" + spec_names[k] + ".h";
         if (!std::filesystem::exists(h)) {
             std::printf("FAIL %-16s missing %s\n", s.type, h.c_str());
             ++fail;

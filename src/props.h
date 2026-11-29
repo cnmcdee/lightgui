@@ -39,6 +39,9 @@ inline const std::vector<PropDef>& common_props() {
     static const std::vector<PropDef> v = {
         {"background", PropKind::Color, ""},
         {"foreground", PropKind::Color, ""},
+        {"border-width", PropKind::Int, "0", 0, 100},
+        {"border-color", PropKind::Color, ""},
+        {"border-radius", PropKind::Int, "0", 0, 1000},
         {"tooltip-text", PropKind::Str, ""},
     };
     return v;
@@ -81,9 +84,11 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
          kShadowValues},
     };
     static const std::vector<PropDef> combobox = {
+        {"items", K::Str, "Item 1|Item 2|Item 3"},
         {"active", K::Int, "0", -1, 1000},
     };
     static const std::vector<PropDef> listbox = {
+        {"items", K::Str, "Item 1|Item 2|Item 3"},
         {"selection-mode", K::Enum, "1", 0, 0, "None|Single|Browse|Multiple",
          kSelModeValues},
     };
@@ -100,9 +105,15 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
     };
     static const std::vector<PropDef> scrollbar = {
         {"value", K::Double, "0", 0, 100},
+        {"lower", K::Double, "0", -1000000, 1000000},
+        {"upper", K::Double, "100", -1000000, 1000000},
+        {"step-increment", K::Double, "1", 0, 1000000},
+        {"page-increment", K::Double, "10", 0, 1000000},
+        {"page-size", K::Double, "10", 0, 1000000},
         {"inverted", K::Bool, "false"},
     };
     static const std::vector<PropDef> text = {
+        {"text", K::Str, ""},
         {"editable", K::Bool, "true"},
         {"cursor-visible", K::Bool, "true"},
         {"wrap-mode", K::Enum, "0", 0, 0, "None|Char|Word|Word-char",
@@ -111,6 +122,7 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
     static const std::vector<PropDef> memo = {
         {"text", K::Str, ""},
         {"editable", K::Bool, "true"},
+        {"cursor-visible", K::Bool, "true"},
         {"wrap-mode", K::Enum, "0", 0, 0, "None|Char|Word|Word-char",
          kWrapValues},
     };

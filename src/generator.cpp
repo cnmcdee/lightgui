@@ -546,7 +546,11 @@ static std::string prop_lines(const Widget& w, const std::string& target,
                               const std::set<std::string>& skip) {
     std::ostringstream o;
     for (const auto& [name, value] : w.props) {
-        if (name == "background" || name == "foreground") continue;
+        // background/foreground/border are consumed by colour_lines
+        // (CSS); they are not real GObject properties.
+        if (name == "background" || name == "foreground" ||
+            name == "border-width" || name == "border-color" ||
+            name == "border-radius") continue;
         if (skip.count(name)) continue;
         const PropDef* def = find_prop(w.type, name);
         if (!def) continue;
@@ -579,10 +583,25 @@ static std::string prop_lines(const Widget& w, const std::string& target,
 static std::string colour_lines(const Widget& w, const std::string& target) {
     auto bg = w.props.find("background");
     auto fg = w.props.find("foreground");
-    if (bg == w.props.end() && fg == w.props.end()) return "";
+    auto bw = w.props.find("border-width");
+    auto bc = w.props.find("border-color");
+    auto br = w.props.find("border-radius");
+    int bwidth = 0, bradius = 0;
+    std::string bcolor;
+    if (bw != w.props.end()) bwidth = std::atoi(bw->second.c_str());
+    if (br != w.props.end()) bradius = std::atoi(br->second.c_str());
+    if (bc != w.props.end()) bcolor = bc->second;
+    // A border line needs both a width and a colour; a radius alone
+    // still rounds the corners. Width/radius 0 = no border (default).
+    bool has_border = (bwidth > 0 && !bcolor.empty()) || bradius > 0;
+    if (bg == w.props.end() && fg == w.props.end() && !has_border) return "";
     std::string body;
     if (bg != w.props.end()) body += "background: " + bg->second + "; ";
     if (fg != w.props.end()) body += "color: " + fg->second + "; ";
+    if (bwidth > 0 && !bcolor.empty())
+        body += "border: " + std::to_string(bwidth) + "px solid " + bcolor + "; ";
+    if (bradius > 0)
+        body += "border-radius: " + std::to_string(bradius) + "px; ";
     std::ostringstream o;
     o << "    GtkCssProvider* css = gtk_css_provider_new();\n"
       << "    gtk_css_provider_load_from_data(css, \"* { " << body
@@ -1849,7 +1868,7 @@ static std::string emit_widget_cpp(const Widget& w) {
             skip = {"label"};
         } else if (t == "Combobox") {
             creation = "    " + M + " = gtk_combo_box_text_new();\n";
-            skip = {"active"};
+            skip = {"active", "items"};
         } else if (t == "Menubutton") {
             creation = "    " + M + " = gtk_menu_button_new();\n";
             skip = {"label"};
@@ -1925,9 +1944,14 @@ static std::string emit_widget_cpp(const Widget& w) {
             creation = M +
                        " = gtk_scrollbar_new(GTK_ORIENTATION_HORIZONTAL,\n"
                        "                            gtk_adjustment_new(" +
-                       fmt_double(prop_or(w, "value", "0")) +
-                       ", 0, 100, 1, 10, 10));\n";
-            skip = {"value"};
+                       fmt_double(prop_or(w, "value", "0")) + ", " +
+                       fmt_double(prop_or(w, "lower", "0")) + ", " +
+                       fmt_double(prop_or(w, "upper", "100")) + ", " +
+                       fmt_double(prop_or(w, "step-increment", "1")) + ", " +
+                       fmt_double(prop_or(w, "page-increment", "10")) + ", " +
+                       fmt_double(prop_or(w, "page-size", "10")) + "));\n";
+            skip = {"value", "lower", "upper", "step-increment",
+                    "page-increment", "page-size"};
         } else if (t == "Shape" || t == "Plot") {
             creation =
                 "    GtkWidget* frame = gtk_frame_new(nullptr);\n"
@@ -1991,8 +2015,13 @@ static std::string emit_widget_cpp(const Widget& w) {
                         "max-candles", "indicators", "scale-mode",
                         "compare-files", "drawings"};
             }
-            else if (t == "Listbox") inner = "gtk_list_box_new()";
-            else if (t == "Text") inner = "gtk_text_view_new()";
+            else if (t == "Listbox") {
+                inner = "gtk_list_box_new()";
+                skip = {"items"};
+            } else if (t == "Text") {
+                inner = "gtk_text_view_new()";
+                skip = {"text"};
+            }
             else if (t == "Spreadsheet") {
                 inner = "gtk_grid_new()";
                 skip = {"rows", "columns"};
@@ -2025,22 +2054,26 @@ static std::string emit_widget_cpp(const Widget& w) {
 
         // Creation-time extras that need the live widget.
         if (t == "Combobox") {
-            for (int i = 1; i <= 3; ++i)
+            for (const std::string& name :
+                 split_on('|', prop_or(w, "items", "Item 1|Item 2|Item 3")))
                 o << "    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT("
-                  << M << "), \"Item " << i << "\");\n";
+                  << M << "), \"" << esc_c(name) << "\");\n";
             o << "    gtk_combo_box_set_active(GTK_COMBO_BOX(" << M << "), "
               << prop_or(w, "active", "0") << ");\n";
         } else if (t == "Menubutton") {
             o << "    gtk_button_set_label(GTK_BUTTON(" << M << "), \""
               << esc_c(label) << "\");\n";
         } else if (t == "Listbox") {
-            for (int i = 1; i <= 3; ++i)
+            for (const std::string& name :
+                 split_on('|', prop_or(w, "items", "Item 1|Item 2|Item 3")))
                 o << "    gtk_list_box_insert(GTK_LIST_BOX(" << M
-                  << "), gtk_label_new(\"Item " << i << "\"), -1);\n";
+                  << "), gtk_label_new(\"" << esc_c(name) << "\"), -1);\n";
         } else if (t == "Text") {
+            std::string txt = prop_or(w, "text", "");
+            if (txt.empty()) txt = w.name;
             o << "    gtk_text_buffer_set_text(gtk_text_view_get_buffer("
                  "GTK_TEXT_VIEW("
-              << M << ")), \"" << esc_c(w.name) << "\", -1);\n";
+              << M << ")), \"" << esc_c(txt) << "\", -1);\n";
         } else if (t == "Spreadsheet") {
             int rows = std::atoi(prop_or(w, "rows", "5").c_str());
             int cols = std::atoi(prop_or(w, "columns", "4").c_str());
