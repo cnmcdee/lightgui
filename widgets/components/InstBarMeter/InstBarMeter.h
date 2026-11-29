@@ -33,6 +33,15 @@ private:
     double value_ = 55.0;
     bool horizontal_ = false;
 
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb white_color_ = {255, 255, 255};
+    Srgb face_color_ = {245, 245, 240};
+    Srgb ink_color_ = {40, 40, 40};
+    Srgb red_color_ = {200, 30, 30};
+    Srgb amber_color_ = {255, 176, 0};
+    Srgb green_color_ = {0, 150, 0};
+    int marker_line_width_ = 3;
 public:
     InstBarMeter(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
         int x, int y, int width, int height, double value = 55.0, bool horizontal = false) {
@@ -70,21 +79,30 @@ public:
         std::ostringstream oss; oss.precision(prec); oss << std::fixed << v;
         return oss.str();
     }
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_white_color() const { return white_color_; }
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_face_color() const { return face_color_; }
+    void set_face_color(Srgb c) { face_color_ = c; }
+    Srgb get_ink_color() const { return ink_color_; }
+    void set_ink_color(Srgb c) { ink_color_ = c; }
+    Srgb get_red_color() const { return red_color_; }
+    void set_red_color(Srgb c) { red_color_ = c; }
+    Srgb get_amber_color() const { return amber_color_; }
+    void set_amber_color(Srgb c) { amber_color_ = c; }
+    Srgb get_green_color() const { return green_color_; }
+    void set_green_color(Srgb c) { green_color_ = c; }
+    int get_marker_line_width() const { return marker_line_width_; }
+    void set_marker_line_width(int w) { marker_line_width_ = w; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long face = styles_->get_color_rgb(245, 245, 240);
-        unsigned long ink = styles_->get_color_rgb(40, 40, 40);
-        unsigned long grey = styles_->get_color_rgb(150, 150, 150);
-        unsigned long red = styles_->get_color_rgb(200, 30, 30);
-        unsigned long amber = styles_->get_color_rgb(255, 176, 0);
-        unsigned long green = styles_->get_color_rgb(0, 150, 0);
-        unsigned long blue = styles_->get_color_rgb(30, 120, 200);
-        unsigned long dark = styles_->get_color_rgb(30, 30, 30);
-        unsigned long panel = styles_->get_color_rgb(210, 210, 205);
-        (void)white; (void)face; (void)ink; (void)grey; (void)red; (void)amber;
-        (void)green; (void)blue; (void)dark; (void)panel;
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
+        unsigned long face = styles_->get_color_rgb(face_color_.r, face_color_.g, face_color_.b);
+        unsigned long ink = styles_->get_color_rgb(ink_color_.r, ink_color_.g, ink_color_.b);
+        unsigned long red = styles_->get_color_rgb(red_color_.r, red_color_.g, red_color_.b);
+        unsigned long amber = styles_->get_color_rgb(amber_color_.r, amber_color_.g, amber_color_.b);
+        unsigned long green = styles_->get_color_rgb(green_color_.r, green_color_.g, green_color_.b);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         int bx = x1_ + 24, by = y1_ + 24, bw = width() - 48, bh = height() - 48;
@@ -97,7 +115,7 @@ public:
         XSetForeground(display_, gc_, bc);
         if (horizontal_) XFillRectangle(display_, window_, gc_, bx, by, std::max(0, fill), bh);
         else XFillRectangle(display_, window_, gc_, bx, by + bh - fill, bw, std::max(0, fill));
-        XSetLineAttributes(display_, gc_, 3, LineSolid, CapButt, JoinMiter);
+        XSetLineAttributes(display_, gc_, marker_line_width_, LineSolid, CapButt, JoinMiter);
         XSetForeground(display_, gc_, ink);
         if (horizontal_) {
             int mx = bx + fill;

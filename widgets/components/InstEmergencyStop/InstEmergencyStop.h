@@ -27,6 +27,14 @@ private:
     bool pressed_ = false;
     bool latched_ = false;
 
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb white_color_ = {255, 255, 255};
+    Srgb dark_color_ = {40, 40, 40};
+    Srgb amber_color_ = {255, 176, 0};
+    Srgb red_color_ = {200, 30, 30};
+    Srgb redlit_color_ = {255, 70, 60};
+    Srgb surround_color_ = {255, 220, 0};
 public:
     std::function<void()> on_click;
     InstEmergencyStop(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
@@ -52,31 +60,35 @@ public:
     bool is_on() { return latched_; }
     xframe::InstSwitchState get_state() { return latched_ ? xframe::InstSwitchState::Tripped : xframe::InstSwitchState::Off; }
 
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_white_color() const { return white_color_; }
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_dark_color() const { return dark_color_; }
+    void set_dark_color(Srgb c) { dark_color_ = c; }
+    Srgb get_amber_color() const { return amber_color_; }
+    void set_amber_color(Srgb c) { amber_color_ = c; }
+    Srgb get_red_color() const { return red_color_; }
+    void set_red_color(Srgb c) { red_color_ = c; }
+    Srgb get_redlit_color() const { return redlit_color_; }
+    void set_redlit_color(Srgb c) { redlit_color_ = c; }
+    Srgb get_surround_color() const { return surround_color_; }
+    void set_surround_color(Srgb c) { surround_color_ = c; }
+    void set_on(bool v) { latched_ = v; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long panel = styles_->get_color_rgb(58, 58, 62);
-        unsigned long bezel = styles_->get_color_rgb(38, 38, 42);
-        unsigned long plate = styles_->get_color_rgb(210, 210, 210);
-        unsigned long rocker = styles_->get_color_rgb(190, 190, 195);
-        unsigned long dark = styles_->get_color_rgb(40, 40, 40);
-        unsigned long amber = styles_->get_color_rgb(255, 176, 0);
-        unsigned long green = styles_->get_color_rgb(0, 180, 0);
-        unsigned long greenlit = styles_->get_color_rgb(60, 255, 90);
-        unsigned long red = styles_->get_color_rgb(200, 30, 30);
-        unsigned long redlit = styles_->get_color_rgb(255, 70, 60);
-        unsigned long dimred = styles_->get_color_rgb(120, 30, 30);
-        unsigned long outline = styles_->get_color_rgb(120, 120, 120);
-        (void)white; (void)panel; (void)bezel; (void)plate; (void)rocker; (void)dark;
-        (void)amber; (void)green; (void)greenlit; (void)red; (void)redlit; (void)dimred; (void)outline;
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
+        unsigned long dark = styles_->get_color_rgb(dark_color_.r, dark_color_.g, dark_color_.b);
+        unsigned long amber = styles_->get_color_rgb(amber_color_.r, amber_color_.g, amber_color_.b);
+        unsigned long red = styles_->get_color_rgb(red_color_.r, red_color_.g, red_color_.b);
+        unsigned long redlit = styles_->get_color_rgb(redlit_color_.r, redlit_color_.g, redlit_color_.b);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         int cx = (x1_ + x2_) / 2;
         int cy = (y1_ + y2_) / 2;
         int r = 110;
         int dy = latched_ ? 22 : 0;
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 220, 0));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(surround_color_.r, surround_color_.g, surround_color_.b));
         XFillRectangle(display_, window_, gc_, cx - r - 26, cy - r - 26 + dy, 2 * r + 52, 2 * r + 52);
         XSetForeground(display_, gc_, dark);
         XDrawRectangle(display_, window_, gc_, cx - r - 26, cy - r - 26 + dy, 2 * r + 52, 2 * r + 52);

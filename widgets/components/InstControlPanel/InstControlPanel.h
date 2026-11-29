@@ -34,6 +34,15 @@ private:
     int sel_row_ = -1;
     int sel_col_ = -1;
 
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb screw_color_ = {150, 150, 150};
+    Srgb screw_ring_color_ = {40, 40, 40};
+    Srgb white_color_ = {255, 255, 255};
+    Srgb face_color_ = {245, 245, 240};
+    Srgb ink_color_ = {40, 40, 40};
+    Srgb amber_color_ = {255, 176, 0};
+    Srgb panel_color_ = {210, 210, 205};
 public:
     InstControlPanel(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
         int x, int y, int width, int height) {
@@ -77,8 +86,8 @@ public:
     int selected_col() const { return sel_col_; }
     std::string selected_label() const { return cell_label(sel_row_, sel_col_); }
     void draw_screw(int cx, int cy) {
-        unsigned long g = styles_->get_color_rgb(150, 150, 150);
-        unsigned long ik = styles_->get_color_rgb(40, 40, 40);
+        unsigned long g = styles_->get_color_rgb(screw_color_.r, screw_color_.g, screw_color_.b);
+        unsigned long ik = styles_->get_color_rgb(screw_ring_color_.r, screw_ring_color_.g, screw_ring_color_.b);
         XSetForeground(display_, gc_, g);
         XFillArc(display_, window_, gc_, cx - 6, cy - 6, 12, 12, 0, 360 * 64);
         XSetForeground(display_, gc_, ik);
@@ -90,21 +99,29 @@ public:
         std::ostringstream oss; oss.precision(prec); oss << std::fixed << v;
         return oss.str();
     }
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_screw_color() const { return screw_color_; }
+    void set_screw_color(Srgb c) { screw_color_ = c; }
+    Srgb get_screw_ring_color() const { return screw_ring_color_; }
+    void set_screw_ring_color(Srgb c) { screw_ring_color_ = c; }
+    Srgb get_white_color() const { return white_color_; }
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_face_color() const { return face_color_; }
+    void set_face_color(Srgb c) { face_color_ = c; }
+    Srgb get_ink_color() const { return ink_color_; }
+    void set_ink_color(Srgb c) { ink_color_ = c; }
+    Srgb get_amber_color() const { return amber_color_; }
+    void set_amber_color(Srgb c) { amber_color_ = c; }
+    Srgb get_panel_color() const { return panel_color_; }
+    void set_panel_color(Srgb c) { panel_color_ = c; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long face = styles_->get_color_rgb(245, 245, 240);
-        unsigned long ink = styles_->get_color_rgb(40, 40, 40);
-        unsigned long grey = styles_->get_color_rgb(150, 150, 150);
-        unsigned long red = styles_->get_color_rgb(200, 30, 30);
-        unsigned long amber = styles_->get_color_rgb(255, 176, 0);
-        unsigned long green = styles_->get_color_rgb(0, 150, 0);
-        unsigned long blue = styles_->get_color_rgb(30, 120, 200);
-        unsigned long dark = styles_->get_color_rgb(30, 30, 30);
-        unsigned long panel = styles_->get_color_rgb(210, 210, 205);
-        (void)white; (void)face; (void)ink; (void)grey; (void)red; (void)amber;
-        (void)green; (void)blue; (void)dark; (void)panel;
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
+        unsigned long face = styles_->get_color_rgb(face_color_.r, face_color_.g, face_color_.b);
+        unsigned long ink = styles_->get_color_rgb(ink_color_.r, ink_color_.g, ink_color_.b);
+        unsigned long amber = styles_->get_color_rgb(amber_color_.r, amber_color_.g, amber_color_.b);
+        unsigned long panel = styles_->get_color_rgb(panel_color_.r, panel_color_.g, panel_color_.b);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         XSetForeground(display_, gc_, panel);
