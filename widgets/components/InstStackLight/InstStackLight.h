@@ -31,6 +31,15 @@ private:
     xframe::InstLamp red_;
     xframe::InstLamp amber_;
     xframe::InstLamp green_;
+    // Getter/setter pass (Group D): draw colours/state exposed as properties.
+    // Defaults preserve the original rendering.
+    Srgb white_color_ = {255, 255, 255};
+    Srgb dark_color_ = {40, 40, 40};
+    Srgb hover_color_ = {0, 120, 200};
+    Srgb tier_outline_color_ = {60, 60, 60};
+    Srgb red_color_ = {220, 30, 30};
+    Srgb amber_color_ = {230, 160, 20};
+    Srgb green_color_ = {30, 200, 60};
 public:
     std::function<void()> on_click;
 
@@ -81,26 +90,41 @@ public:
         unsigned long c = styles_->get_color_rgb((unsigned char)(r * f), (unsigned char)(g * f), (unsigned char)(b * f));
         XSetForeground(display_, gc_, c);
         XFillRectangle(display_, window_, gc_, x, y, w, h);
-        XSetForeground(display_, gc_, styles_->get_color_rgb(60, 60, 60));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(tier_outline_color_.r, tier_outline_color_.g, tier_outline_color_.b));
         XDrawRectangle(display_, window_, gc_, x, y, w, h);
         SStyle st = style();
         int tw = xf::text_width(st, lab);
         xf::draw_text_at(display_, window_, gc_, st, x + (w - tw) / 2, y + h / 2 + 5, lab);
     }
 
+    // Exposed draw colours/state (Group D getter/setter pass).
+    Srgb get_white_color() const { return white_color_; }
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_dark_color() const { return dark_color_; }
+    void set_dark_color(Srgb c) { dark_color_ = c; }
+    Srgb get_hover_color() const { return hover_color_; }
+    void set_hover_color(Srgb c) { hover_color_ = c; }
+    Srgb get_tier_outline_color() const { return tier_outline_color_; }
+    void set_tier_outline_color(Srgb c) { tier_outline_color_ = c; }
+    Srgb get_red_color() const { return red_color_; }
+    void set_red_color(Srgb c) { red_color_ = c; }
+    Srgb get_amber_color() const { return amber_color_; }
+    void set_amber_color(Srgb c) { amber_color_ = c; }
+    Srgb get_green_color() const { return green_color_; }
+    void set_green_color(Srgb c) { green_color_ = c; }
     void draw() {
         if (!visible_) return;
         SStyle st = style();
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
-        unsigned long dark = styles_->get_color_rgb(40, 40, 40);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
+        unsigned long dark = styles_->get_color_rgb(dark_color_.r, dark_color_.g, dark_color_.b);
         XSetForeground(display_, gc_, white);
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
         int cx = (x1_ + x2_) / 2;
         int tw2 = 70;
         int th = tier_h();
-        draw_tier(cx - tw2 / 2, tier_y(0), tw2, th, red_, 220, 30, 30, "R");
-        draw_tier(cx - tw2 / 2, tier_y(1), tw2, th, amber_, 230, 160, 20, "A");
-        draw_tier(cx - tw2 / 2, tier_y(2), tw2, th, green_, 30, 200, 60, "G");
+        draw_tier(cx - tw2 / 2, tier_y(0), tw2, th, red_, red_color_.r, red_color_.g, red_color_.b, "R");
+        draw_tier(cx - tw2 / 2, tier_y(1), tw2, th, amber_, amber_color_.r, amber_color_.g, amber_color_.b, "A");
+        draw_tier(cx - tw2 / 2, tier_y(2), tw2, th, green_, green_color_.r, green_color_.g, green_color_.b, "G");
         int pole_top = tier_y(2) + th + 4;
         int pole_bot = std::max(pole_top + 1, y2_ - 30);
         XSetForeground(display_, gc_, dark);
@@ -109,7 +133,7 @@ public:
         int tw = xf::text_width(st, text_);
         xf::draw_text_at(display_, window_, gc_, st, cx - tw / 2, y2_ - 6, text_);
         if (hovered_ || focused_) {
-            XSetForeground(display_, gc_, styles_->get_color_rgb(0, 120, 200));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(hover_color_.r, hover_color_.g, hover_color_.b));
             XDrawRectangle(display_, window_, gc_, x1_ + 1, y1_ + 1, width() - 2, height() - 2);
         }
         XSetForeground(display_, gc_, st.lineColor_);
