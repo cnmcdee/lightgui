@@ -2,8 +2,9 @@
 # ./ide -- start the combined IDE.
 # Starts the designer, the XFrame palette and the XFrame layout window as
 # separate top-level windows on one X display:
-#   LightGUI -- C++/GTK -- <name>    designer canvas + property editor
+#   LightGUI -- C++/GTK -- <name>    designer canvas (layout surface)
 #   LightGUI -- Widgets              designer palette (36 tight buttons)
+#   LightGUI -- Object Inspector    object inspector (properties, its own window)
 #   LightGUI -- Code                 code inspector (code + auto variables)
 #   LightGUI Palette - 547 widgets   XFrame selector palette
 #   LightGUI Layout                  XFrame live layout surface

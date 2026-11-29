@@ -185,6 +185,7 @@ struct Item {
 static Project g_project;
 static GtkWidget* g_window = nullptr;
 static GtkWidget* g_palette_window = nullptr;  // top-level palette window
+static GtkWidget* g_inspector_window = nullptr;  // top-level object inspector
 static GtkWidget* g_palette_scroll = nullptr;  // its GtkScrolledWindow
 static int g_palette_icons_attached = 0;  // palette buttons given a glyph
 static std::vector<GtkWidget*> g_palette_fd_buttons;  // 36 LightGUI buttons, kTypes order
@@ -193,6 +194,7 @@ static int g_xframe_icons_attached = 0;  // XFrame buttons given their .ico
 static std::string g_xframe_selected;  // last XFrame entry selected
 static int g_palette_selftest_rc = 1;  // set to 0 by the palette self-test
 static GtkWidget* g_palette_menu_item = nullptr;  // View -> Widget Palette
+static GtkWidget* g_inspector_menu_item = nullptr;  // View -> Object Inspector
 static GtkWidget* g_canvas = nullptr;      // GtkFixed
 static GtkWidget* g_viewport = nullptr;    // canvas parent (window background)
 static GtkWidget* g_statusbar = nullptr;
@@ -2676,7 +2678,8 @@ static gboolean palette_test_step(gpointer) {
             if (f) {
                 if (std::fgets(name, sizeof name, f))
                     name[std::strcspn(name, "\r\n")] = 0;
-                (void)std::fscanf(f, "%d", &idx);
+                int scanned = std::fscanf(f, "%d", &idx);
+                (void)scanned;
                 std::fclose(f);
             }
             if (std::strcmp(name, e.name) == 0 && idx == e.index) {
@@ -2727,6 +2730,37 @@ static gboolean on_palette_window_delete(GtkWidget*, GdkEvent*,
 static void on_view_palette_toggled(GtkCheckMenuItem* item, gpointer) {
     if (gtk_check_menu_item_get_active(item)) palette_window_show();
     else palette_window_hide();
+}
+
+// ------------------------------------------------------- object inspector
+// The object inspector (property editor) lives in its own top-level
+// window ("LightGUI -- Object Inspector"), separate from the designer
+// canvas/layout window: it never shares space with the layout window.
+// Closing it only hides it; View -> Object Inspector brings it back.
+static void inspector_window_show() {
+    if (!g_inspector_window) return;
+    gtk_widget_show_all(g_inspector_window);
+    gtk_window_present(GTK_WINDOW(g_inspector_window));
+}
+
+static void inspector_window_hide() {
+    if (g_inspector_window) gtk_widget_hide(g_inspector_window);
+}
+
+static gboolean on_inspector_window_delete(GtkWidget*, GdkEvent*,
+                                           gpointer) {
+    // Close button hides the inspector instead of destroying it, so the
+    // app keeps running and the inspector can be reopened.
+    if (g_inspector_menu_item)
+        gtk_check_menu_item_set_active(
+            GTK_CHECK_MENU_ITEM(g_inspector_menu_item), FALSE);
+    gtk_widget_hide(g_inspector_window);
+    return TRUE;  // do not destroy
+}
+
+static void on_view_inspector_toggled(GtkCheckMenuItem* item, gpointer) {
+    if (gtk_check_menu_item_get_active(item)) inspector_window_show();
+    else inspector_window_hide();
 }
 
 static gboolean on_canvas_press(GtkWidget*, GdkEventButton* e, gpointer) {
@@ -3006,6 +3040,15 @@ static void open_code_view() {
                 gtk_window_get_size(GTK_WINDOW(g_palette_window), &ppw,
                                     nullptr);
                 if (ppx + ppw > right) right = ppx + ppw;
+            }
+            if (g_inspector_window &&
+                gtk_widget_get_visible(g_inspector_window)) {
+                gint ipx = 0, ipw = 0;
+                gtk_window_get_position(GTK_WINDOW(g_inspector_window),
+                                        &ipx, nullptr);
+                gtk_window_get_size(GTK_WINDOW(g_inspector_window), &ipw,
+                                    nullptr);
+                if (ipx + ipw > right) right = ipx + ipw;
             }
             const gint cw = 1000, ch = 700;
             gint cx = mx + 48, cy = my + 48;  // cascade fallback
@@ -4039,8 +4082,9 @@ static gboolean selftest_step(gpointer) {
                   "add_executable(app") != std::string::npos);
         check(!cmake_project_exists("/tmp/lightgui_cmake_nodir_xyz"));
         // Hand-written console CMake project: configure + build + run.
-        std::system("rm -rf /tmp/lightgui_cmake_console && mkdir -p "
+        int sysrc_console = std::system("rm -rf /tmp/lightgui_cmake_console && mkdir -p "
                     "/tmp/lightgui_cmake_console");
+        (void)sysrc_console;
         {
             std::ofstream f("/tmp/lightgui_cmake_console/CMakeLists.txt");
             f << "cmake_minimum_required(VERSION 3.10)\n"
@@ -4061,8 +4105,9 @@ static gboolean selftest_step(gpointer) {
                           "> /tmp/lightgui_cmake_console/run.log 2>&1") ==
               0);
         // A broken CMakeLists.txt must fail cleanly, not claim success.
-        std::system("rm -rf /tmp/lightgui_cmake_broken && mkdir -p "
+        int sysrc_broken = std::system("rm -rf /tmp/lightgui_cmake_broken && mkdir -p "
                     "/tmp/lightgui_cmake_broken");
+        (void)sysrc_broken;
         {
             std::ofstream f("/tmp/lightgui_cmake_broken/CMakeLists.txt");
             f << "this is not valid cmake (\n";
@@ -4369,8 +4414,11 @@ int main(int argc, char** argv) {
         GTK_WIDGET(gtk_builder_get_object(builder, "selected_label"));
     g_palette_window =
         GTK_WIDGET(gtk_builder_get_object(builder, "palette_window"));
+    g_inspector_window =
+        GTK_WIDGET(gtk_builder_get_object(builder, "inspector_window"));
     if (!g_window || !g_canvas || !g_statusbar || !g_props_grid ||
-        !g_props_box || !g_selected_label || !g_palette_window) {
+        !g_props_box || !g_selected_label || !g_palette_window ||
+        !g_inspector_window) {
         std::fprintf(stderr, "lightgui: designer.ui is missing core objects\n");
         return 1;
     }
@@ -4475,6 +4523,15 @@ int main(int argc, char** argv) {
     }
     g_signal_connect(g_palette_window, "delete-event",
                      G_CALLBACK(on_palette_window_delete), nullptr);
+    // View menu -> object inspector window (show/hide toggle).
+    GObject* mi_insp = gtk_builder_get_object(builder, "mi_view_inspector");
+    if (mi_insp) {
+        g_inspector_menu_item = GTK_WIDGET(mi_insp);
+        g_signal_connect(mi_insp, "toggled",
+                         G_CALLBACK(on_view_inspector_toggled), nullptr);
+    }
+    g_signal_connect(g_inspector_window, "delete-event",
+                     G_CALLBACK(on_inspector_window_delete), nullptr);
 
     // Debug menu -> stepping debugger window / settings.
     GObject* mi_dbg = gtk_builder_get_object(builder, "mi_debug_open");
@@ -4580,6 +4637,38 @@ int main(int argc, char** argv) {
         if (px + pw > sw) px = sw - pw - 4;
         if (px < 0) px = 0;
         gtk_window_move(GTK_WINDOW(g_palette_window), px, my);
+    }
+
+    // Inspector window: its own top-level window, opened together with
+    // the designer and parked to the right of the design window (left if
+    // there is no room on the right). Plain top-level, not transient or
+    // modal, so it never shares space with the layout window.
+    if (g_inspector_window) {
+        gtk_widget_show_all(g_inspector_window);
+        while (gtk_events_pending()) gtk_main_iteration();
+        gint mx2 = 0, my2 = 0, mw2 = 0;
+        gtk_window_get_position(GTK_WINDOW(g_window), &mx2, &my2);
+        gtk_window_get_size(GTK_WINDOW(g_window), &mw2, nullptr);
+        gint iw = 0;
+        gtk_window_get_size(GTK_WINDOW(g_inspector_window), &iw, nullptr);
+        GdkRectangle mgeo2 = {0, 0, 1920, 1080};
+        GdkMonitor* mon2 = gdk_display_get_primary_monitor(
+            gdk_screen_get_display(gdk_screen_get_default()));
+        if (mon2) gdk_monitor_get_geometry(mon2, &mgeo2);
+        gint sw2 = mgeo2.width;
+        // Park right of the palette when it is visible (cascade:
+        // main -> palette -> inspector -> code), else right of main.
+        gint ix = mx2 + mw2 + 12;
+        if (g_palette_window && gtk_widget_get_visible(g_palette_window)) {
+            gint ppx2 = 0, ppw2 = 0;
+            gtk_window_get_position(GTK_WINDOW(g_palette_window), &ppx2,
+                                    nullptr);
+            gtk_window_get_size(GTK_WINDOW(g_palette_window), &ppw2, nullptr);
+            if (ppx2 + ppw2 > mx2 + mw2) ix = ppx2 + ppw2 + 12;
+        }
+        if (ix + iw > sw2) ix = mx2 - iw - 12;
+        if (ix < 0) ix = 0;
+        gtk_window_move(GTK_WINDOW(g_inspector_window), ix, my2);
     }
 
     // The code window is a separate top-level window that opens

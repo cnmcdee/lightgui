@@ -453,7 +453,8 @@ void GdbSession::shutdown() {
     if (gdb_pid_ > 0) {
         if (gdb_stdin_ >= 0) {
             std::string bye = "-gdb-exit\n";
-            (void)::write(gdb_stdin_, bye.data(), bye.size());
+            ssize_t written = ::write(gdb_stdin_, bye.data(), bye.size());
+            (void)written;
         }
         // Give gdb a moment, then SIGKILL the group if it lingers.
         for (int i = 0; i < 10; ++i) {
