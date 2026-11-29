@@ -45,6 +45,9 @@ private:
 
     double xalign_ = 0.0;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+
 public:
 
     GtkInscription(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -269,6 +272,12 @@ public:
 
     //endregion
 
+    //region GtkInscription colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -287,7 +296,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 

@@ -76,9 +76,9 @@ private:
 
     {
 
-        unsigned long highlight = styles_->get_color_rgb(240, 240, 240);
+        unsigned long highlight = styles_->get_color_rgb(highlight_color_.r, highlight_color_.g, highlight_color_.b);
 
-        unsigned long shadow = styles_->get_color_rgb(105, 105, 105);
+        unsigned long shadow = styles_->get_color_rgb(shadow_color_.r, shadow_color_.g, shadow_color_.b);
 
         unsigned long top_left = (bevel_style_ == bsLowered) ? shadow : highlight;
 
@@ -106,9 +106,9 @@ private:
 
     {
 
-        unsigned long highlight = styles_->get_color_rgb(240, 240, 240);
+        unsigned long highlight = styles_->get_color_rgb(highlight_color_.r, highlight_color_.g, highlight_color_.b);
 
-        unsigned long shadow = styles_->get_color_rgb(105, 105, 105);
+        unsigned long shadow = styles_->get_color_rgb(shadow_color_.r, shadow_color_.g, shadow_color_.b);
 
         unsigned long first = (bevel_style_ == bsLowered) ? shadow : highlight;
 
@@ -149,6 +149,10 @@ private:
         }
 
     }
+
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb highlight_color_{240, 240, 240};
+    Srgb shadow_color_{105, 105, 105};
 
 public:
 
@@ -315,6 +319,15 @@ public:
         return bevel_shape_;
 
     }
+
+    //region TBevel colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_highlight_color(Srgb c) { highlight_color_ = c; }
+    Srgb get_highlight_color() { return highlight_color_; }
+    void set_highlight_color_rgb(int r, int g, int b) { highlight_color_ = Srgb{r, g, b}; }
+    void set_shadow_color(Srgb c) { shadow_color_ = c; }
+    Srgb get_shadow_color() { return shadow_color_; }
+    void set_shadow_color_rgb(int r, int g, int b) { shadow_color_ = Srgb{r, g, b}; }
+    //endregion
 
     void draw()
 

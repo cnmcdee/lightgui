@@ -54,6 +54,11 @@ private:
 
     bool inverted_ = false;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb trough_color_{225, 225, 225};
+    Srgb bar_color_{52, 101, 164};
+    Srgb disabled_fill_color_{150, 150, 150};
+
 public:
 
     GtkProgressBar(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -310,6 +315,18 @@ public:
 
     //endregion
 
+    //region GtkProgressBar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_trough_color(Srgb c) { trough_color_ = c; }
+    Srgb get_trough_color() { return trough_color_; }
+    void set_trough_color_rgb(int r, int g, int b) { trough_color_ = Srgb{r, g, b}; }
+    void set_bar_color(Srgb c) { bar_color_ = c; }
+    Srgb get_bar_color() { return bar_color_; }
+    void set_bar_color_rgb(int r, int g, int b) { bar_color_ = Srgb{r, g, b}; }
+    void set_disabled_fill_color(Srgb c) { disabled_fill_color_ = c; }
+    Srgb get_disabled_fill_color() { return disabled_fill_color_; }
+    void set_disabled_fill_color_rgb(int r, int g, int b) { disabled_fill_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -328,11 +345,11 @@ public:
 
         SStyle trough = st;
 
-        trough.fillColor_ = styles_->get_color_rgb(225, 225, 225);
+        trough.fillColor_ = styles_->get_color_rgb(trough_color_.r, trough_color_.g, trough_color_.b);
 
         xf::draw_polished(display_, window_, gc_, trough, x1_, y1_, x2_, y2_);
 
-        unsigned long fill = enabled_ ? styles_->get_color_rgb(52, 101, 164) : styles_->get_color_rgb(150, 150, 150);
+        unsigned long fill = enabled_ ? styles_->get_color_rgb(bar_color_.r, bar_color_.g, bar_color_.b) : styles_->get_color_rgb(disabled_fill_color_.r, disabled_fill_color_.g, disabled_fill_color_.b);
 
         int inner_w = width() - 4;
 

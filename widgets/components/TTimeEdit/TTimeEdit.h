@@ -176,6 +176,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb fill_color_{255, 255, 255};
+    Srgb fill_2_color_{200, 220, 255};
+
 public:
 
     std::function<void()> on_click;
@@ -420,6 +425,18 @@ public:
 
     }
 
+    //region TTimeEdit colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_fill_2_color(Srgb c) { fill_2_color_ = c; }
+    Srgb get_fill_2_color() { return fill_2_color_; }
+    void set_fill_2_color_rgb(int r, int g, int b) { fill_2_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -438,11 +455,11 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
@@ -476,7 +493,7 @@ public:
 
             int sw = xf::text_width(st, "00");
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(200, 220, 255));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(fill_2_color_.r, fill_2_color_.g, fill_2_color_.b));
 
             XFillRectangle(display_, window_, gc_, sx - 1, y1_ + 2, sw + 2, height() - 4);
 

@@ -55,6 +55,16 @@ private:
 
     double rotation_ = 30.0;   // demo scene angle, degrees
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb viewport_dark_color_{24, 26, 32};
+    Srgb grid_color_{52, 58, 70};
+    Srgb x_axis_color_{200, 60, 60};
+    Srgb y_axis_color_{60, 190, 80};
+    Srgb z_axis_color_{70, 110, 220};
+    Srgb sun_color_{230, 200, 90};
+    Srgb caption_text_color_{200, 205, 215};
+    Srgb border_color_{130, 130, 140};
+
 public:
 
     std::function<bool()> on_render;   // return false to stop
@@ -315,6 +325,33 @@ public:
 
     //endregion
 
+    //region GtkGLArea colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_viewport_dark_color(Srgb c) { viewport_dark_color_ = c; }
+    Srgb get_viewport_dark_color() { return viewport_dark_color_; }
+    void set_viewport_dark_color_rgb(int r, int g, int b) { viewport_dark_color_ = Srgb{r, g, b}; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_grid_color_rgb(int r, int g, int b) { grid_color_ = Srgb{r, g, b}; }
+    void set_x_axis_color(Srgb c) { x_axis_color_ = c; }
+    Srgb get_x_axis_color() { return x_axis_color_; }
+    void set_x_axis_color_rgb(int r, int g, int b) { x_axis_color_ = Srgb{r, g, b}; }
+    void set_y_axis_color(Srgb c) { y_axis_color_ = c; }
+    Srgb get_y_axis_color() { return y_axis_color_; }
+    void set_y_axis_color_rgb(int r, int g, int b) { y_axis_color_ = Srgb{r, g, b}; }
+    void set_z_axis_color(Srgb c) { z_axis_color_ = c; }
+    Srgb get_z_axis_color() { return z_axis_color_; }
+    void set_z_axis_color_rgb(int r, int g, int b) { z_axis_color_ = Srgb{r, g, b}; }
+    void set_sun_color(Srgb c) { sun_color_ = c; }
+    Srgb get_sun_color() { return sun_color_; }
+    void set_sun_color_rgb(int r, int g, int b) { sun_color_ = Srgb{r, g, b}; }
+    void set_caption_text_color(Srgb c) { caption_text_color_ = c; }
+    Srgb get_caption_text_color() { return caption_text_color_; }
+    void set_caption_text_color_rgb(int r, int g, int b) { caption_text_color_ = Srgb{r, g, b}; }
+    void set_border_color(Srgb c) { border_color_ = c; }
+    Srgb get_border_color() { return border_color_; }
+    void set_border_color_rgb(int r, int g, int b) { border_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -331,7 +368,7 @@ public:
 
         // Viewport: dark blue-grey.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(24, 26, 32));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(viewport_dark_color_.r, viewport_dark_color_.g, viewport_dark_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
@@ -342,7 +379,7 @@ public:
         // Grid: verticals converge slightly toward a horizon feel,
         // horizontals bunch toward the bottom — a floor plane.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(52, 58, 70));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(grid_color_.r, grid_color_.g, grid_color_.b));
 
         for (int i = -4; i <= 4; ++i)
 
@@ -374,15 +411,15 @@ public:
 
         xf::set_line_width(display_, gc_, 2);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(200, 60, 60));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(x_axis_color_.r, x_axis_color_.g, x_axis_color_.b));
 
         XDrawLine(display_, window_, gc_, cx, cy, cx + width() / 4, cy);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(60, 190, 80));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(y_axis_color_.r, y_axis_color_.g, y_axis_color_.b));
 
         XDrawLine(display_, window_, gc_, cx, cy, cx, cy - height() / 4);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(70, 110, 220));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(z_axis_color_.r, z_axis_color_.g, z_axis_color_.b));
 
         XDrawLine(display_, window_, gc_, cx, cy, cx - width() / 6, cy + height() / 6);
 
@@ -410,7 +447,7 @@ public:
 
         }
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(230, 200, 90));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(sun_color_.r, sun_color_.g, sun_color_.b));
 
         for (int i = 0; i < 4; ++i)
 
@@ -426,7 +463,7 @@ public:
 
         SStyle cap = st;
 
-        cap.text_color_ = styles_->get_color_rgb(200, 205, 215);
+        cap.text_color_ = styles_->get_color_rgb(caption_text_color_.r, caption_text_color_.g, caption_text_color_.b);
 
         xf::draw_text_at(display_, window_, gc_, cap, x1_ + 6, y1_ + 15, text_);
 
@@ -434,7 +471,7 @@ public:
 
         {
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(130, 130, 140));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(border_color_.r, border_color_.g, border_color_.b));
 
             XDrawRectangle(display_, window_, gc_, x1_, y1_, width() - 1, height() - 1);
 

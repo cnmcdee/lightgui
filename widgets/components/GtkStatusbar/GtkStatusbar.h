@@ -42,6 +42,12 @@ private:
 
     int next_id_ = 1;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb sunken_frame_color_{120, 120, 120};
+    Srgb line_color_{245, 245, 245};
+    Srgb text_color_{140, 140, 140};
+    Srgb resize_grip_color_{150, 150, 150};
+
 public:
 
     GtkStatusbar(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -246,6 +252,25 @@ public:
 
     //endregion
 
+    //region GtkStatusbar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_sunken_frame_color(Srgb c) { sunken_frame_color_ = c; }
+    Srgb get_sunken_frame_color() { return sunken_frame_color_; }
+    void set_sunken_frame_color_rgb(int r, int g, int b) { sunken_frame_color_ = Srgb{r, g, b}; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_line_color_rgb(int r, int g, int b) { line_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_resize_grip_color(Srgb c) { resize_grip_color_ = c; }
+    Srgb get_resize_grip_color() { return resize_grip_color_; }
+    void set_resize_grip_color_rgb(int r, int g, int b) { resize_grip_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkStatusbar properties (getter/setter pass)
+    void set_messages(const std::vector<std::string>& v) { messages_ = v; }
+    const std::vector<std::string>& get_messages() { return messages_; }
+    //endregion
+
     void draw()
 
     {
@@ -268,13 +293,13 @@ public:
 
         // Sunken frame: dark line top/left, light line bottom/right.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(120, 120, 120));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(sunken_frame_color_.r, sunken_frame_color_.g, sunken_frame_color_.b));
 
         XDrawLine(display_, window_, gc_, x1_, y1_, x2_ - 1, y1_);
 
         XDrawLine(display_, window_, gc_, x1_, y1_, x1_, y2_ - 1);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(245, 245, 245));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(line_color_.r, line_color_.g, line_color_.b));
 
         XDrawLine(display_, window_, gc_, x1_, y2_ - 1, x2_ - 1, y2_ - 1);
 
@@ -298,7 +323,7 @@ public:
 
         {
 
-            lab.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            lab.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -306,7 +331,7 @@ public:
 
         // Resize grip: three diagonal lines in the bottom-right.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(150, 150, 150));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(resize_grip_color_.r, resize_grip_color_.g, resize_grip_color_.b));
 
         for (int i = 0; i < 3; ++i)
 

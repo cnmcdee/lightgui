@@ -50,6 +50,16 @@ private:
 
     bool autoplay_ = false;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb picture_area_color_{16, 16, 20};
+    Srgb fill_color_{28, 34, 48};
+    Srgb text_color_{200, 200, 205};
+    Srgb big_play_color_{220, 220, 220};
+    Srgb pause_bars_color_{235, 235, 235};
+    Srgb progress_line_color_{70, 70, 76};
+    Srgb record_color_{230, 60, 60};
+    Srgb border_color_{120, 120, 130};
+
 public:
 
     std::function<void()> on_play;
@@ -356,6 +366,33 @@ public:
 
     //endregion
 
+    //region GtkVideo colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_picture_area_color(Srgb c) { picture_area_color_ = c; }
+    Srgb get_picture_area_color() { return picture_area_color_; }
+    void set_picture_area_color_rgb(int r, int g, int b) { picture_area_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_big_play_color(Srgb c) { big_play_color_ = c; }
+    Srgb get_big_play_color() { return big_play_color_; }
+    void set_big_play_color_rgb(int r, int g, int b) { big_play_color_ = Srgb{r, g, b}; }
+    void set_pause_bars_color(Srgb c) { pause_bars_color_ = c; }
+    Srgb get_pause_bars_color() { return pause_bars_color_; }
+    void set_pause_bars_color_rgb(int r, int g, int b) { pause_bars_color_ = Srgb{r, g, b}; }
+    void set_progress_line_color(Srgb c) { progress_line_color_ = c; }
+    Srgb get_progress_line_color() { return progress_line_color_; }
+    void set_progress_line_color_rgb(int r, int g, int b) { progress_line_color_ = Srgb{r, g, b}; }
+    void set_record_color(Srgb c) { record_color_ = c; }
+    Srgb get_record_color() { return record_color_; }
+    void set_record_color_rgb(int r, int g, int b) { record_color_ = Srgb{r, g, b}; }
+    void set_border_color(Srgb c) { border_color_ = c; }
+    Srgb get_border_color() { return border_color_; }
+    void set_border_color_rgb(int r, int g, int b) { border_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -372,11 +409,11 @@ public:
 
         // Picture area: near black with a faint scene gradient.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(16, 16, 20));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(picture_area_color_.r, picture_area_color_.g, picture_area_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(28, 34, 48));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height() / 2);
 
@@ -384,7 +421,7 @@ public:
 
         SStyle cap = st;
 
-        cap.text_color_ = styles_->get_color_rgb(200, 200, 205);
+        cap.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         xf::draw_text_at(display_, window_, gc_, cap, x1_ + 6, y1_ + 16, text_);
 
@@ -398,11 +435,11 @@ public:
 
             // Big play triangle in a ring.
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(220, 220, 220));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(big_play_color_.r, big_play_color_.g, big_play_color_.b));
 
             XDrawArc(display_, window_, gc_, cx - 26, cy - 26, 52, 52, 0, 360 * 64);
 
-            xf::draw_triangle_right(display_, window_, gc_, styles_->get_color_rgb(235, 235, 235), cx - 8, cy, 16);
+            xf::draw_triangle_right(display_, window_, gc_, styles_->get_color_rgb(pause_bars_color_.r, pause_bars_color_.g, pause_bars_color_.b), cx - 8, cy, 16);
 
         }
 
@@ -412,7 +449,7 @@ public:
 
             // Pause bars.
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(235, 235, 235));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(pause_bars_color_.r, pause_bars_color_.g, pause_bars_color_.b));
 
             XFillRectangle(display_, window_, gc_, cx - 12, cy - 14, 8, 28);
 
@@ -424,11 +461,11 @@ public:
 
         int bar_y = y2_ - 6;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(70, 70, 76));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(progress_line_color_.r, progress_line_color_.g, progress_line_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_ + 4, bar_y, width() - 8, 3);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(230, 60, 60));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(record_color_.r, record_color_.g, record_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_ + 4, bar_y, (int)((width() - 8) * position_), 3);
 
@@ -436,7 +473,7 @@ public:
 
         {
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(120, 120, 130));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(border_color_.r, border_color_.g, border_color_.b));
 
             XDrawRectangle(display_, window_, gc_, x1_, y1_, width() - 1, height() - 1);
 

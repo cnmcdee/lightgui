@@ -58,6 +58,12 @@ private:
 
     std::vector<GtkLevelOffset> offsets_;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb disabled_level_color_{150, 150, 150};
+    Srgb low_level_color_{230, 130, 40};
+    Srgb level_color_{76, 160, 80};
+    Srgb fill_color_{215, 215, 215};
+
 public:
 
     GtkLevelBar(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -353,7 +359,7 @@ public:
 
         {
 
-            return styles_->get_color_rgb(150, 150, 150);
+            return styles_->get_color_rgb(disabled_level_color_.r, disabled_level_color_.g, disabled_level_color_.b);
 
         }
 
@@ -363,14 +369,33 @@ public:
 
         {
 
-            return styles_->get_color_rgb(230, 130, 40);
+            return styles_->get_color_rgb(low_level_color_.r, low_level_color_.g, low_level_color_.b);
 
         }
 
-        return styles_->get_color_rgb(76, 160, 80);
+        return styles_->get_color_rgb(level_color_.r, level_color_.g, level_color_.b);
 
     }
 
+    //endregion
+
+    //region GtkLevelBar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_disabled_level_color(Srgb c) { disabled_level_color_ = c; }
+    Srgb get_disabled_level_color() { return disabled_level_color_; }
+    void set_disabled_level_color_rgb(int r, int g, int b) { disabled_level_color_ = Srgb{r, g, b}; }
+    void set_low_level_color(Srgb c) { low_level_color_ = c; }
+    Srgb get_low_level_color() { return low_level_color_; }
+    void set_low_level_color_rgb(int r, int g, int b) { low_level_color_ = Srgb{r, g, b}; }
+    void set_level_color(Srgb c) { level_color_ = c; }
+    Srgb get_level_color() { return level_color_; }
+    void set_level_color_rgb(int r, int g, int b) { level_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkLevelBar properties (getter/setter pass)
+    void set_offsets(const std::vector<GtkLevelOffset>& v) { offsets_ = v; }
+    const std::vector<GtkLevelOffset>& get_offsets() { return offsets_; }
     //endregion
 
     void draw()
@@ -433,7 +458,7 @@ public:
 
                 {
 
-                    XSetForeground(display_, gc_, styles_->get_color_rgb(215, 215, 215));
+                    XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
                     XFillRectangle(display_, window_, gc_, bx, y1_ + 2, bw, height() - 4);
 
@@ -451,7 +476,7 @@ public:
 
         {
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(215, 215, 215));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
             XFillRectangle(display_, window_, gc_, x1_, y1_ + 2, width(), height() - 4);
 

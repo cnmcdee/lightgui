@@ -198,6 +198,12 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb panel_body_color_{255, 255, 255};
+    Srgb line_color_{200, 200, 200};
+    Srgb fill_color_{255, 220, 220};
+
 public:
 
     std::function<void()> on_change;
@@ -426,6 +432,21 @@ public:
 
     }
 
+    //region TCalendar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_panel_body_color(Srgb c) { panel_body_color_ = c; }
+    Srgb get_panel_body_color() { return panel_body_color_; }
+    void set_panel_body_color_rgb(int r, int g, int b) { panel_body_color_ = Srgb{r, g, b}; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_line_color_rgb(int r, int g, int b) { line_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -444,7 +465,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -454,7 +475,7 @@ public:
 
         // Panel body.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(255, 255, 255));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(panel_body_color_.r, panel_body_color_.g, panel_body_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
@@ -506,7 +527,7 @@ public:
 
         }
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(200, 200, 200));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(line_color_.r, line_color_.g, line_color_.b));
 
         XDrawLine(display_, window_, gc_, x1_ + 2, grid_y, x2_ - 2, grid_y);
 
@@ -549,7 +570,7 @@ public:
 
             {
 
-                XSetForeground(display_, gc_, styles_->get_color_rgb(255, 220, 220));
+                XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
                 XFillRectangle(display_, window_, gc_, cx1 + 1, cy1 + 1, cw - 2, ch - 2);
 
@@ -565,7 +586,7 @@ public:
 
             {
 
-                cell_style.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                cell_style.text_color_ = styles_->get_color_rgb(panel_body_color_.r, panel_body_color_.g, panel_body_color_.b);
 
             }
 

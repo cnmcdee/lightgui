@@ -48,6 +48,13 @@ private:
 
     int content_h_ = 400;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb letterbox_area_color_{40, 40, 44};
+    Srgb picture_itself_color_{135, 190, 235};
+    Srgb fill_color_{250, 215, 60};
+    Srgb fill_2_color_{80, 140, 80};
+    Srgb text_color_{230, 230, 230};
+
 public:
 
     GtkPicture(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -304,6 +311,24 @@ public:
 
     //endregion
 
+    //region GtkPicture colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_letterbox_area_color(Srgb c) { letterbox_area_color_ = c; }
+    Srgb get_letterbox_area_color() { return letterbox_area_color_; }
+    void set_letterbox_area_color_rgb(int r, int g, int b) { letterbox_area_color_ = Srgb{r, g, b}; }
+    void set_picture_itself_color(Srgb c) { picture_itself_color_ = c; }
+    Srgb get_picture_itself_color() { return picture_itself_color_; }
+    void set_picture_itself_color_rgb(int r, int g, int b) { picture_itself_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_fill_2_color(Srgb c) { fill_2_color_ = c; }
+    Srgb get_fill_2_color() { return fill_2_color_; }
+    void set_fill_2_color_rgb(int r, int g, int b) { fill_2_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -320,7 +345,7 @@ public:
 
         // Letterbox area behind the picture.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(40, 40, 44));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(letterbox_area_color_.r, letterbox_area_color_.g, letterbox_area_color_.b));
 
         XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
@@ -330,13 +355,13 @@ public:
 
         // The picture itself: a little landscape scene, scaled.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(135, 190, 235));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(picture_itself_color_.r, picture_itself_color_.g, picture_itself_color_.b));
 
         XFillRectangle(display_, window_, gc_, rx, ry, rw, rh);
 
         int sun_r = std::max(3, rw / 9);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(250, 215, 60));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
         XFillArc(display_, window_, gc_, rx + rw / 8, ry + rh / 8, 2 * sun_r, 2 * sun_r, 0, 360 * 64);
 
@@ -364,7 +389,7 @@ public:
 
         };
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(80, 140, 80));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(fill_2_color_.r, fill_2_color_.g, fill_2_color_.b));
 
         XFillPolygon(display_, window_, gc_, hill, 6, Nonconvex, CoordModeOrigin);
 
@@ -378,7 +403,7 @@ public:
 
             SStyle cap = st;
 
-            cap.text_color_ = styles_->get_color_rgb(230, 230, 230);
+            cap.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
             std::string base = filename_;
 

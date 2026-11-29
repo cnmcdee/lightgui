@@ -60,6 +60,13 @@ private:
 
     bool show_accel_char_ = true;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb light_color_{255, 255, 255};
+    Srgb dark_color_{90, 90, 90};
+    Srgb mid_light_color_{210, 210, 210};
+    Srgb mid_dark_color_{150, 150, 150};
+
 public:
 
     std::function<void()> on_click;
@@ -262,6 +269,24 @@ public:
 
     }
 
+    //region TStaticText colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_light_color(Srgb c) { light_color_ = c; }
+    Srgb get_light_color() { return light_color_; }
+    void set_light_color_rgb(int r, int g, int b) { light_color_ = Srgb{r, g, b}; }
+    void set_dark_color(Srgb c) { dark_color_ = c; }
+    Srgb get_dark_color() { return dark_color_; }
+    void set_dark_color_rgb(int r, int g, int b) { dark_color_ = Srgb{r, g, b}; }
+    void set_mid_light_color(Srgb c) { mid_light_color_ = c; }
+    Srgb get_mid_light_color() { return mid_light_color_; }
+    void set_mid_light_color_rgb(int r, int g, int b) { mid_light_color_ = Srgb{r, g, b}; }
+    void set_mid_dark_color(Srgb c) { mid_dark_color_ = c; }
+    Srgb get_mid_dark_color() { return mid_dark_color_; }
+    void set_mid_dark_color_rgb(int r, int g, int b) { mid_dark_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -280,7 +305,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -320,13 +345,13 @@ public:
 
             XFillRectangle(display_, window_, gc_, x1_, y1_, width(), height());
 
-            unsigned long light = styles_->get_color_rgb(255, 255, 255);
+            unsigned long light = styles_->get_color_rgb(light_color_.r, light_color_.g, light_color_.b);
 
-            unsigned long dark = styles_->get_color_rgb(90, 90, 90);
+            unsigned long dark = styles_->get_color_rgb(dark_color_.r, dark_color_.g, dark_color_.b);
 
-            unsigned long mid_light = styles_->get_color_rgb(210, 210, 210);
+            unsigned long mid_light = styles_->get_color_rgb(mid_light_color_.r, mid_light_color_.g, mid_light_color_.b);
 
-            unsigned long mid_dark = styles_->get_color_rgb(150, 150, 150);
+            unsigned long mid_dark = styles_->get_color_rgb(mid_dark_color_.r, mid_dark_color_.g, mid_dark_color_.b);
 
             // Sunken: dark outside top/left, light outside
             // bottom/right, reversed on the inner line.

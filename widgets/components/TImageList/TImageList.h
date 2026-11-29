@@ -44,6 +44,9 @@ private:
 
     std::vector<std::string> names_;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb glyph_color_{90, 140, 90};
+
 public:
 
     TImageList(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -292,6 +295,12 @@ public:
 
     }
 
+    //region TImageList colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_glyph_color(Srgb c) { glyph_color_ = c; }
+    Srgb get_glyph_color() { return glyph_color_; }
+    void set_glyph_color_rgb(int r, int g, int b) { glyph_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -331,7 +340,7 @@ public:
 
             // A tiny mountain-and-sun glyph stands in for the image.
 
-            unsigned long glyph = styles_->get_color_rgb(90, 140, 90);
+            unsigned long glyph = styles_->get_color_rgb(glyph_color_.r, glyph_color_.g, glyph_color_.b);
 
             XSetForeground(display_, gc_, glyph);
 

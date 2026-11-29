@@ -50,6 +50,12 @@ private:
 
     std::string media_label_ = "song.mp3";
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb seek_track_color_{150, 150, 150};
+    Srgb seek_fill_color_{52, 101, 164};
+    Srgb seek_knob_color_{240, 240, 240};
+    Srgb text_color_{140, 140, 140};
+
 public:
 
     std::function<void(double)> on_seek;   // new position, seconds
@@ -384,6 +390,21 @@ public:
 
     //endregion
 
+    //region GtkMediaControls colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_seek_track_color(Srgb c) { seek_track_color_ = c; }
+    Srgb get_seek_track_color() { return seek_track_color_; }
+    void set_seek_track_color_rgb(int r, int g, int b) { seek_track_color_ = Srgb{r, g, b}; }
+    void set_seek_fill_color(Srgb c) { seek_fill_color_ = c; }
+    Srgb get_seek_fill_color() { return seek_fill_color_; }
+    void set_seek_fill_color_rgb(int r, int g, int b) { seek_fill_color_ = Srgb{r, g, b}; }
+    void set_seek_knob_color(Srgb c) { seek_knob_color_ = c; }
+    Srgb get_seek_knob_color() { return seek_knob_color_; }
+    void set_seek_knob_color_rgb(int r, int g, int b) { seek_knob_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -438,19 +459,19 @@ public:
 
         seek_rect(sx, sy, sw, sh);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(150, 150, 150));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(seek_track_color_.r, seek_track_color_.g, seek_track_color_.b));
 
         XFillRectangle(display_, window_, gc_, sx, sy, sw, sh);
 
         double frac = duration_sec_ > 0 ? position_sec_ / duration_sec_ : 0.0;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(52, 101, 164));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(seek_fill_color_.r, seek_fill_color_.g, seek_fill_color_.b));
 
         XFillRectangle(display_, window_, gc_, sx, sy, (int)(sw * frac), sh);
 
         int knob_x = sx + (int)(sw * frac);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(240, 240, 240));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(seek_knob_color_.r, seek_knob_color_.g, seek_knob_color_.b));
 
         XFillArc(display_, window_, gc_, knob_x - 5, cy - 5, 10, 10, 0, 360 * 64);
 
@@ -468,7 +489,7 @@ public:
 
         {
 
-            lab.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            lab.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 

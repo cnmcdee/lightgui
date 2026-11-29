@@ -40,6 +40,11 @@ private:
 
     double xalign_ = 0.0;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb text_2_color_{110, 110, 110};
+    Srgb text_3_color_{160, 160, 160};
+
 public:
 
     GtkAccelLabel(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -226,6 +231,18 @@ public:
 
     //endregion
 
+    //region GtkAccelLabel colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_text_2_color(Srgb c) { text_2_color_ = c; }
+    Srgb get_text_2_color() { return text_2_color_; }
+    void set_text_2_color_rgb(int r, int g, int b) { text_2_color_ = Srgb{r, g, b}; }
+    void set_text_3_color(Srgb c) { text_3_color_ = c; }
+    Srgb get_text_3_color() { return text_3_color_; }
+    void set_text_3_color_rgb(int r, int g, int b) { text_3_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -244,7 +261,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -257,13 +274,13 @@ public:
 
         SStyle dim = st;
 
-        dim.text_color_ = styles_->get_color_rgb(110, 110, 110);
+        dim.text_color_ = styles_->get_color_rgb(text_2_color_.r, text_2_color_.g, text_2_color_.b);
 
         if (!enabled_)
 
         {
 
-            dim.text_color_ = styles_->get_color_rgb(160, 160, 160);
+            dim.text_color_ = styles_->get_color_rgb(text_3_color_.r, text_3_color_.g, text_3_color_.b);
 
         }
 

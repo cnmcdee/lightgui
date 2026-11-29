@@ -104,6 +104,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb shadow_color_{150, 150, 150};
+    Srgb light_color_{235, 235, 235};
+
 public:
 
     std::function<void(int)> on_panel_click;
@@ -336,6 +341,18 @@ public:
 
     }
 
+    //region TStatusBar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_shadow_color(Srgb c) { shadow_color_ = c; }
+    Srgb get_shadow_color() { return shadow_color_; }
+    void set_shadow_color_rgb(int r, int g, int b) { shadow_color_ = Srgb{r, g, b}; }
+    void set_light_color(Srgb c) { light_color_ = c; }
+    Srgb get_light_color() { return light_color_; }
+    void set_light_color_rgb(int r, int g, int b) { light_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -356,7 +373,7 @@ public:
 
         {
 
-            ts.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            ts.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -372,9 +389,9 @@ public:
 
         XDrawLine(display_, window_, gc_, x1_, y1_, x2_, y1_);
 
-        unsigned long shadow = styles_->get_color_rgb(150, 150, 150);
+        unsigned long shadow = styles_->get_color_rgb(shadow_color_.r, shadow_color_.g, shadow_color_.b);
 
-        unsigned long light = styles_->get_color_rgb(235, 235, 235);
+        unsigned long light = styles_->get_color_rgb(light_color_.r, light_color_.g, light_color_.b);
 
         for (size_t i = 0; i < panels_.size(); ++i)
 

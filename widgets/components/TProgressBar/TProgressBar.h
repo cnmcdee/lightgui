@@ -82,6 +82,11 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb white_color_{255, 255, 255};
+    Srgb bar_color_{60, 120, 210};
+    Srgb disabled_bar_color_{150, 150, 150};
+
 public:
 
     TProgressBar(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height)
@@ -356,6 +361,18 @@ public:
 
     }
 
+    //region TProgressBar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_white_color(Srgb c) { white_color_ = c; }
+    Srgb get_white_color() { return white_color_; }
+    void set_white_color_rgb(int r, int g, int b) { white_color_ = Srgb{r, g, b}; }
+    void set_bar_color(Srgb c) { bar_color_ = c; }
+    Srgb get_bar_color() { return bar_color_; }
+    void set_bar_color_rgb(int r, int g, int b) { bar_color_ = Srgb{r, g, b}; }
+    void set_disabled_bar_color(Srgb c) { disabled_bar_color_ = c; }
+    Srgb get_disabled_bar_color() { return disabled_bar_color_; }
+    void set_disabled_bar_color_rgb(int r, int g, int b) { disabled_bar_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -372,15 +389,15 @@ public:
 
         // Sunken frame with a white well inside.
 
-        unsigned long white = styles_->get_color_rgb(255, 255, 255);
+        unsigned long white = styles_->get_color_rgb(white_color_.r, white_color_.g, white_color_.b);
 
-        unsigned long bar = styles_->get_color_rgb(60, 120, 210);
+        unsigned long bar = styles_->get_color_rgb(bar_color_.r, bar_color_.g, bar_color_.b);
 
         if (!enabled_)
 
         {
 
-            bar = styles_->get_color_rgb(150, 150, 150);
+            bar = styles_->get_color_rgb(disabled_bar_color_.r, disabled_bar_color_.g, disabled_bar_color_.b);
 
         }
 

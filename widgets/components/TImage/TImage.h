@@ -48,6 +48,12 @@ private:
 
     int picture_height_ = 48;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb text_color_{140, 140, 140};
+    Srgb sky_color_{210, 230, 250};
+    Srgb sun_color_{245, 200, 40};
+    Srgb hill_color_{70, 150, 70};
+
 public:
 
     std::function<void()> on_click;
@@ -397,6 +403,21 @@ public:
 
     }
 
+    //region TImage colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    void set_sky_color(Srgb c) { sky_color_ = c; }
+    Srgb get_sky_color() { return sky_color_; }
+    void set_sky_color_rgb(int r, int g, int b) { sky_color_ = Srgb{r, g, b}; }
+    void set_sun_color(Srgb c) { sun_color_ = c; }
+    Srgb get_sun_color() { return sun_color_; }
+    void set_sun_color_rgb(int r, int g, int b) { sun_color_ = Srgb{r, g, b}; }
+    void set_hill_color(Srgb c) { hill_color_ = c; }
+    Srgb get_hill_color() { return hill_color_; }
+    void set_hill_color_rgb(int r, int g, int b) { hill_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -415,7 +436,7 @@ public:
 
         {
 
-            st.text_color_ = styles_->get_color_rgb(140, 140, 140);
+            st.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
@@ -451,13 +472,13 @@ public:
 
         }
 
-        unsigned long sky = styles_->get_color_rgb(210, 230, 250);
+        unsigned long sky = styles_->get_color_rgb(sky_color_.r, sky_color_.g, sky_color_.b);
 
-        unsigned long sun_col = styles_->get_color_rgb(245, 200, 40);
+        unsigned long sun_col = styles_->get_color_rgb(sun_color_.r, sun_color_.g, sun_color_.b);
 
-        unsigned long hill_col = styles_->get_color_rgb(70, 150, 70);
+        unsigned long hill_col = styles_->get_color_rgb(hill_color_.r, hill_color_.g, hill_color_.b);
 
-        unsigned long ink = enabled_ ? st.lineColor_ : styles_->get_color_rgb(140, 140, 140);
+        unsigned long ink = enabled_ ? st.lineColor_ : styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         if (!transparent_)
 

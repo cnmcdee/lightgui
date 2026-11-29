@@ -54,6 +54,21 @@ private:
 
     std::vector<GtkInfoBarButton> buttons_;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb warning_bar_color_{250, 232, 175};
+    Srgb error_bar_color_{246, 200, 200};
+    Srgb question_bar_color_{205, 238, 205};
+    Srgb info_bar_color_{205, 226, 246};
+    Srgb warning_glyph_color_{190, 130, 20};
+    Srgb error_glyph_color_{185, 40, 40};
+    Srgb question_glyph_color_{50, 140, 60};
+    Srgb info_glyph_color_{52, 101, 164};
+    Srgb glyph_text_color_{255, 255, 255};
+    Srgb label_text_color_{30, 30, 30};
+    Srgb disabled_label_text_color_{130, 130, 130};
+    Srgb button_fill_color_{245, 245, 245};
+    Srgb line_color_{90, 90, 90};
+
 public:
 
     std::function<void(int)> on_response;   // -1 = closed
@@ -264,13 +279,13 @@ public:
 
         {
 
-            case 1: return styles_->get_color_rgb(250, 232, 175);   // warning
+            case 1: return styles_->get_color_rgb(warning_bar_color_.r, warning_bar_color_.g, warning_bar_color_.b);   // warning
 
-            case 2: return styles_->get_color_rgb(246, 200, 200);   // error
+            case 2: return styles_->get_color_rgb(error_bar_color_.r, error_bar_color_.g, error_bar_color_.b);   // error
 
-            case 3: return styles_->get_color_rgb(205, 238, 205);   // question
+            case 3: return styles_->get_color_rgb(question_bar_color_.r, question_bar_color_.g, question_bar_color_.b);   // question
 
-            default: return styles_->get_color_rgb(205, 226, 246);  // info
+            default: return styles_->get_color_rgb(info_bar_color_.r, info_bar_color_.g, info_bar_color_.b);  // info
 
         }
 
@@ -284,13 +299,13 @@ public:
 
         {
 
-            case 1: return styles_->get_color_rgb(190, 130, 20);
+            case 1: return styles_->get_color_rgb(warning_glyph_color_.r, warning_glyph_color_.g, warning_glyph_color_.b);
 
-            case 2: return styles_->get_color_rgb(185, 40, 40);
+            case 2: return styles_->get_color_rgb(error_glyph_color_.r, error_glyph_color_.g, error_glyph_color_.b);
 
-            case 3: return styles_->get_color_rgb(50, 140, 60);
+            case 3: return styles_->get_color_rgb(question_glyph_color_.r, question_glyph_color_.g, question_glyph_color_.b);
 
-            default: return styles_->get_color_rgb(52, 101, 164);
+            default: return styles_->get_color_rgb(info_glyph_color_.r, info_glyph_color_.g, info_glyph_color_.b);
 
         }
 
@@ -356,6 +371,52 @@ public:
 
     //endregion
 
+    //region GtkInfoBar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_warning_bar_color(Srgb c) { warning_bar_color_ = c; }
+    Srgb get_warning_bar_color() { return warning_bar_color_; }
+    void set_warning_bar_color_rgb(int r, int g, int b) { warning_bar_color_ = Srgb{r, g, b}; }
+    void set_error_bar_color(Srgb c) { error_bar_color_ = c; }
+    Srgb get_error_bar_color() { return error_bar_color_; }
+    void set_error_bar_color_rgb(int r, int g, int b) { error_bar_color_ = Srgb{r, g, b}; }
+    void set_question_bar_color(Srgb c) { question_bar_color_ = c; }
+    Srgb get_question_bar_color() { return question_bar_color_; }
+    void set_question_bar_color_rgb(int r, int g, int b) { question_bar_color_ = Srgb{r, g, b}; }
+    void set_info_bar_color(Srgb c) { info_bar_color_ = c; }
+    Srgb get_info_bar_color() { return info_bar_color_; }
+    void set_info_bar_color_rgb(int r, int g, int b) { info_bar_color_ = Srgb{r, g, b}; }
+    void set_warning_glyph_color(Srgb c) { warning_glyph_color_ = c; }
+    Srgb get_warning_glyph_color() { return warning_glyph_color_; }
+    void set_warning_glyph_color_rgb(int r, int g, int b) { warning_glyph_color_ = Srgb{r, g, b}; }
+    void set_error_glyph_color(Srgb c) { error_glyph_color_ = c; }
+    Srgb get_error_glyph_color() { return error_glyph_color_; }
+    void set_error_glyph_color_rgb(int r, int g, int b) { error_glyph_color_ = Srgb{r, g, b}; }
+    void set_question_glyph_color(Srgb c) { question_glyph_color_ = c; }
+    Srgb get_question_glyph_color() { return question_glyph_color_; }
+    void set_question_glyph_color_rgb(int r, int g, int b) { question_glyph_color_ = Srgb{r, g, b}; }
+    void set_info_glyph_color(Srgb c) { info_glyph_color_ = c; }
+    Srgb get_info_glyph_color() { return info_glyph_color_; }
+    void set_info_glyph_color_rgb(int r, int g, int b) { info_glyph_color_ = Srgb{r, g, b}; }
+    void set_glyph_text_color(Srgb c) { glyph_text_color_ = c; }
+    Srgb get_glyph_text_color() { return glyph_text_color_; }
+    void set_glyph_text_color_rgb(int r, int g, int b) { glyph_text_color_ = Srgb{r, g, b}; }
+    void set_label_text_color(Srgb c) { label_text_color_ = c; }
+    Srgb get_label_text_color() { return label_text_color_; }
+    void set_label_text_color_rgb(int r, int g, int b) { label_text_color_ = Srgb{r, g, b}; }
+    void set_disabled_label_text_color(Srgb c) { disabled_label_text_color_ = c; }
+    Srgb get_disabled_label_text_color() { return disabled_label_text_color_; }
+    void set_disabled_label_text_color_rgb(int r, int g, int b) { disabled_label_text_color_ = Srgb{r, g, b}; }
+    void set_button_fill_color(Srgb c) { button_fill_color_ = c; }
+    Srgb get_button_fill_color() { return button_fill_color_; }
+    void set_button_fill_color_rgb(int r, int g, int b) { button_fill_color_ = Srgb{r, g, b}; }
+    void set_line_color(Srgb c) { line_color_ = c; }
+    Srgb get_line_color() { return line_color_; }
+    void set_line_color_rgb(int r, int g, int b) { line_color_ = Srgb{r, g, b}; }
+    //endregion
+    //region GtkInfoBar properties (getter/setter pass)
+    void set_buttons(const std::vector<GtkInfoBarButton>& v) { buttons_ = v; }
+    const std::vector<GtkInfoBarButton>& get_buttons() { return buttons_; }
+    //endregion
+
     void draw()
 
     {
@@ -388,7 +449,7 @@ public:
 
         SStyle glyph = st;
 
-        glyph.text_color_ = styles_->get_color_rgb(255, 255, 255);
+        glyph.text_color_ = styles_->get_color_rgb(glyph_text_color_.r, glyph_text_color_.g, glyph_text_color_.b);
 
         const char* letter = message_type_ == 2 ? "!" : (message_type_ == 3 ? "?" : "i");
 
@@ -398,13 +459,13 @@ public:
 
         SStyle lab = st;
 
-        lab.text_color_ = styles_->get_color_rgb(30, 30, 30);
+        lab.text_color_ = styles_->get_color_rgb(label_text_color_.r, label_text_color_.g, label_text_color_.b);
 
         if (!enabled_)
 
         {
 
-            lab.text_color_ = styles_->get_color_rgb(130, 130, 130);
+            lab.text_color_ = styles_->get_color_rgb(disabled_label_text_color_.r, disabled_label_text_color_.g, disabled_label_text_color_.b);
 
         }
 
@@ -422,7 +483,7 @@ public:
 
             SStyle btn = st;
 
-            btn.fillColor_ = styles_->get_color_rgb(245, 245, 245);
+            btn.fillColor_ = styles_->get_color_rgb(button_fill_color_.r, button_fill_color_.g, button_fill_color_.b);
 
             xf::draw_polished(display_, window_, gc_, btn, bx, by, bx + bw, by + bh);
 
@@ -440,7 +501,7 @@ public:
 
             close_rect(cx, cy2, cw, ch);
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(90, 90, 90));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(line_color_.r, line_color_.g, line_color_.b));
 
             xf::set_line_width(display_, gc_, 2);
 

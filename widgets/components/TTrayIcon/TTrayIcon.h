@@ -48,6 +48,10 @@ private:
 
     bool armed_ = false;   // first press seen, a second is a double click
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb fill_color_{90, 90, 100};
+    Srgb fill_2_color_{240, 200, 90};
+
 public:
 
     std::function<void()> on_click;
@@ -264,6 +268,15 @@ public:
 
     }
 
+    //region TTrayIcon colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_fill_2_color(Srgb c) { fill_2_color_ = c; }
+    Srgb get_fill_2_color() { return fill_2_color_; }
+    void set_fill_2_color_rgb(int r, int g, int b) { fill_2_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -287,11 +300,11 @@ public:
 
         int gy = y1_ + (height() - s) / 2;
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(90, 90, 100));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
         XFillRectangle(display_, window_, gc_, gx, gy, s, s);
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(240, 200, 90));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(fill_2_color_.r, fill_2_color_.g, fill_2_color_.b));
 
         XFillArc(display_, window_, gc_, gx + s / 4, gy + s / 4, s / 2, s / 2, 0, 360 * 64);
 

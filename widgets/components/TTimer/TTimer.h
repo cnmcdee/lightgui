@@ -44,6 +44,9 @@ private:
 
     long fire_count_ = 0;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb disabled_hand_color_{150, 150, 150};
+
 public:
 
     std::function<void()> on_timer;
@@ -268,6 +271,12 @@ public:
 
     }
 
+    //region TTimer colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_disabled_hand_color(Srgb c) { disabled_hand_color_ = c; }
+    Srgb get_disabled_hand_color() { return disabled_hand_color_; }
+    void set_disabled_hand_color_rgb(int r, int g, int b) { disabled_hand_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -303,7 +312,7 @@ public:
 
         int r = size / 2 - 4;
 
-        unsigned long hand = enabled_ ? st.text_color_ : styles_->get_color_rgb(150, 150, 150);
+        unsigned long hand = enabled_ ? st.text_color_ : styles_->get_color_rgb(disabled_hand_color_.r, disabled_hand_color_.g, disabled_hand_color_.b);
 
         XSetForeground(display_, gc_, hand);
 

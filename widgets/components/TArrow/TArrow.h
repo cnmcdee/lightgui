@@ -99,6 +99,10 @@ private:
 
     }
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb disabled_main_color_{140, 140, 140};
+    Srgb shadow_color_{170, 170, 170};
+
 public:
 
     std::function<void()> on_click;
@@ -267,6 +271,15 @@ public:
 
     }
 
+    //region TArrow colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_disabled_main_color(Srgb c) { disabled_main_color_ = c; }
+    Srgb get_disabled_main_color() { return disabled_main_color_; }
+    void set_disabled_main_color_rgb(int r, int g, int b) { disabled_main_color_ = Srgb{r, g, b}; }
+    void set_shadow_color(Srgb c) { shadow_color_ = c; }
+    Srgb get_shadow_color() { return shadow_color_; }
+    void set_shadow_color_rgb(int r, int g, int b) { shadow_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -281,9 +294,9 @@ public:
 
         SStyle st = style();
 
-        unsigned long main_color = enabled_ ? st.lineColor_ : styles_->get_color_rgb(140, 140, 140);
+        unsigned long main_color = enabled_ ? st.lineColor_ : styles_->get_color_rgb(disabled_main_color_.r, disabled_main_color_.g, disabled_main_color_.b);
 
-        unsigned long shadow_color = styles_->get_color_rgb(170, 170, 170);
+        unsigned long shadow_color = styles_->get_color_rgb(shadow_color_.r, shadow_color_.g, shadow_color_.b);
 
         int lw = std::max(1, (int)st.lineWidth_);
 

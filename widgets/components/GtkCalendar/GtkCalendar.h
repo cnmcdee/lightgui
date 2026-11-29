@@ -59,6 +59,15 @@ private:
 
     bool show_day_names_ = true;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb dim_text_color_{110, 110, 110};
+    Srgb grid_color_{205, 205, 205};
+    Srgb selected_fill_color_{52, 101, 164};
+    Srgb disabled_color_{150, 150, 150};
+    Srgb selected_text_color_{255, 255, 255};
+    Srgb weekends_color_{170, 60, 60};
+    Srgb today_color_{200, 50, 50};
+
 public:
 
     std::function<void()> on_day_selected;
@@ -585,6 +594,30 @@ public:
 
     //endregion
 
+    //region GtkCalendar colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_dim_text_color(Srgb c) { dim_text_color_ = c; }
+    Srgb get_dim_text_color() { return dim_text_color_; }
+    void set_dim_text_color_rgb(int r, int g, int b) { dim_text_color_ = Srgb{r, g, b}; }
+    void set_grid_color(Srgb c) { grid_color_ = c; }
+    Srgb get_grid_color() { return grid_color_; }
+    void set_grid_color_rgb(int r, int g, int b) { grid_color_ = Srgb{r, g, b}; }
+    void set_selected_fill_color(Srgb c) { selected_fill_color_ = c; }
+    Srgb get_selected_fill_color() { return selected_fill_color_; }
+    void set_selected_fill_color_rgb(int r, int g, int b) { selected_fill_color_ = Srgb{r, g, b}; }
+    void set_disabled_color(Srgb c) { disabled_color_ = c; }
+    Srgb get_disabled_color() { return disabled_color_; }
+    void set_disabled_color_rgb(int r, int g, int b) { disabled_color_ = Srgb{r, g, b}; }
+    void set_selected_text_color(Srgb c) { selected_text_color_ = c; }
+    Srgb get_selected_text_color() { return selected_text_color_; }
+    void set_selected_text_color_rgb(int r, int g, int b) { selected_text_color_ = Srgb{r, g, b}; }
+    void set_weekends_color(Srgb c) { weekends_color_ = c; }
+    Srgb get_weekends_color() { return weekends_color_; }
+    void set_weekends_color_rgb(int r, int g, int b) { weekends_color_ = Srgb{r, g, b}; }
+    void set_today_color(Srgb c) { today_color_ = c; }
+    Srgb get_today_color() { return today_color_; }
+    void set_today_color_rgb(int r, int g, int b) { today_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -639,7 +672,7 @@ public:
 
             SStyle dim = st;
 
-            dim.text_color_ = styles_->get_color_rgb(110, 110, 110);
+            dim.text_color_ = styles_->get_color_rgb(dim_text_color_.r, dim_text_color_.g, dim_text_color_.b);
 
             for (int c = 0; c < 7; ++c)
 
@@ -655,7 +688,7 @@ public:
 
         // Faint grid lines.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(205, 205, 205));
+        XSetForeground(display_, gc_, styles_->get_color_rgb(grid_color_.r, grid_color_.g, grid_color_.b));
 
         for (int c = 1; c < 7; ++c)
 
@@ -703,7 +736,7 @@ public:
 
                 {
 
-                    XSetForeground(display_, gc_, enabled_ ? styles_->get_color_rgb(52, 101, 164) : styles_->get_color_rgb(150, 150, 150));
+                    XSetForeground(display_, gc_, enabled_ ? styles_->get_color_rgb(selected_fill_color_.r, selected_fill_color_.g, selected_fill_color_.b) : styles_->get_color_rgb(disabled_color_.r, disabled_color_.g, disabled_color_.b));
 
                     XFillRectangle(display_, window_, gc_, cx1 + 1, cy1 + 1, cw - 2, ch - 2);
 
@@ -715,7 +748,7 @@ public:
 
                 {
 
-                    cell.text_color_ = styles_->get_color_rgb(255, 255, 255);
+                    cell.text_color_ = styles_->get_color_rgb(selected_text_color_.r, selected_text_color_.g, selected_text_color_.b);
 
                 }
 
@@ -723,7 +756,7 @@ public:
 
                 {
 
-                    cell.text_color_ = styles_->get_color_rgb(150, 150, 150);
+                    cell.text_color_ = styles_->get_color_rgb(disabled_color_.r, disabled_color_.g, disabled_color_.b);
 
                 }
 
@@ -731,7 +764,7 @@ public:
 
                 {
 
-                    cell.text_color_ = styles_->get_color_rgb(170, 60, 60);   // weekends
+                    cell.text_color_ = styles_->get_color_rgb(weekends_color_.r, weekends_color_.g, weekends_color_.b);   // weekends
 
                 }
 
@@ -745,7 +778,7 @@ public:
 
                 {
 
-                    XSetForeground(display_, gc_, styles_->get_color_rgb(200, 50, 50));
+                    XSetForeground(display_, gc_, styles_->get_color_rgb(today_color_.r, today_color_.g, today_color_.b));
 
                     XDrawRectangle(display_, window_, gc_, cx1 + 1, cy1 + 1, cw - 3, ch - 3);
 
@@ -757,7 +790,7 @@ public:
 
                     // A dot under the number marks the day.
 
-                    XSetForeground(display_, gc_, is_selected ? styles_->get_color_rgb(255, 255, 255) : styles_->get_color_rgb(200, 50, 50));
+                    XSetForeground(display_, gc_, is_selected ? styles_->get_color_rgb(selected_text_color_.r, selected_text_color_.g, selected_text_color_.b) : styles_->get_color_rgb(today_color_.r, today_color_.g, today_color_.b));
 
                     XFillArc(display_, window_, gc_, cx1 + cw / 2 - 2, cy1 + ch - 6, 4, 4, 0, 360 * 64);
 

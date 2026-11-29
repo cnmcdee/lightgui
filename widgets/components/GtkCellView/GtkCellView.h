@@ -46,6 +46,12 @@ private:
 
     int spacing_ = 6;
 
+    // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
+    Srgb disabled_pixmap_color_{170, 170, 170};
+    Srgb lighter_sky_color_{225, 235, 245};
+    Srgb fill_color_{240, 200, 60};
+    Srgb text_color_{150, 150, 150};
+
 public:
 
     std::function<void()> on_click;
@@ -288,6 +294,21 @@ public:
 
     //endregion
 
+    //region GtkCellView colours (getter/setter pass: formerly hardcoded in draw()/helpers)
+    void set_disabled_pixmap_color(Srgb c) { disabled_pixmap_color_ = c; }
+    Srgb get_disabled_pixmap_color() { return disabled_pixmap_color_; }
+    void set_disabled_pixmap_color_rgb(int r, int g, int b) { disabled_pixmap_color_ = Srgb{r, g, b}; }
+    void set_lighter_sky_color(Srgb c) { lighter_sky_color_ = c; }
+    Srgb get_lighter_sky_color() { return lighter_sky_color_; }
+    void set_lighter_sky_color_rgb(int r, int g, int b) { lighter_sky_color_ = Srgb{r, g, b}; }
+    void set_fill_color(Srgb c) { fill_color_ = c; }
+    Srgb get_fill_color() { return fill_color_; }
+    void set_fill_color_rgb(int r, int g, int b) { fill_color_ = Srgb{r, g, b}; }
+    void set_text_color(Srgb c) { text_color_ = c; }
+    Srgb get_text_color() { return text_color_; }
+    void set_text_color_rgb(int r, int g, int b) { text_color_ = Srgb{r, g, b}; }
+    //endregion
+
     void draw()
 
     {
@@ -338,7 +359,7 @@ public:
 
             {
 
-                pc = styles_->get_color_rgb(170, 170, 170);
+                pc = styles_->get_color_rgb(disabled_pixmap_color_.r, disabled_pixmap_color_.g, disabled_pixmap_color_.b);
 
             }
 
@@ -348,11 +369,11 @@ public:
 
             // A lighter "sky" band and a sun dot, like a tiny photo.
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(225, 235, 245));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(lighter_sky_color_.r, lighter_sky_color_.g, lighter_sky_color_.b));
 
             XFillRectangle(display_, window_, gc_, bx, by, 16, 6);
 
-            XSetForeground(display_, gc_, styles_->get_color_rgb(240, 200, 60));
+            XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
             XFillArc(display_, window_, gc_, bx + 10, by + 2, 4, 4, 0, 360 * 64);
 
@@ -370,7 +391,7 @@ public:
 
         {
 
-            ink.text_color_ = styles_->get_color_rgb(150, 150, 150);
+            ink.text_color_ = styles_->get_color_rgb(text_color_.r, text_color_.g, text_color_.b);
 
         }
 
