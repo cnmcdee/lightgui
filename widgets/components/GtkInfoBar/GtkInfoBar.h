@@ -477,7 +477,7 @@ public:
 
         {
 
-            int bx, by, bw, bh;
+            int bx = 0, by = 0, bw = 0, bh = 0;  // -O2: button_rect out-params, silence -Wmaybe-uninitialized
 
             button_rect((int)i, bx, by, bw, bh);
 
@@ -563,7 +563,7 @@ public:
 
         {
 
-            int bx, by, bw, bh;
+            int bx = 0, by = 0, bw = 0, bh = 0;  // -O2: button_rect out-params, silence -Wmaybe-uninitialized
 
             button_rect((int)i, bx, by, bw, bh);
 

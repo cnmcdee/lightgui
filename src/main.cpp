@@ -45,6 +45,7 @@
 #include "theme.h"
 #include "codeview.h"
 #include "xframe_palette.h"  // combined palette: one entry per XFrame widget
+#include "xframe_canvas.h"  // unified XFrame-native canvas (step 1)
 // ---------------------------------------------------------------- state
 
 // One OHLC bar (Massive aggregates format).
@@ -203,6 +204,7 @@ static int g_palette_selftest_rc = 1;  // set to 0 by the palette self-test
 static GtkWidget* g_palette_menu_item = nullptr;  // View -> Widget Palette
 static GtkWidget* g_inspector_menu_item = nullptr;  // View -> Object Inspector
 static GtkWidget* g_canvas = nullptr;      // GtkFixed
+static GtkWidget* g_xframe_canvas = nullptr;  // DrawingArea hosting the XFrame canvas
 static GtkWidget* g_viewport = nullptr;    // canvas parent (window background)
 static GtkWidget* g_statusbar = nullptr;
 static GtkWidget* g_props_grid = nullptr;  // GtkGrid in the property pane
@@ -999,6 +1001,7 @@ static void set_project_size(int w, int h) {
     g_project.win_width = w;
     g_project.win_height = h;
     gtk_widget_set_size_request(g_canvas, w, h);
+    xframe_canvas_resize(w, h);
 }
 
 // Effective canvas background: the project's own window background
@@ -2630,10 +2633,12 @@ static void palette_attach_icons(GtkBuilder* builder) {
 // scrolls: the LightGUI section still fits the 250x780 window, the
 // XFrame sections below scroll (expected for the combined palette).
 //
-// Selecting an XFrame entry writes the shared selection file — exactly
-// what the LightGUI palette writes (see widgets/common/ipc.h) — so the
-// layout window places the REAL XFrame widget class on click. No
-// placeholders: the entry is the widget.
+// Selecting an XFrame entry sets the embedded XFrame canvas selection
+// in-process (xframe_canvas_set_selected_type) -- the canvas places the
+// REAL XFrame widget class on click. No placeholders: the entry is the
+// widget. The old shared selection file is still polled for selections
+// made in the SEPARATE palette process (poll_xframe_selection), which
+// now routes them into the same canvas selection.
 
 // Where the 16x16 XFrame .ico files live: $LIGHTGUI_ICONS first, then
 // the repo layouts (repo-root cwd ->
@@ -2658,15 +2663,6 @@ static std::string xframe_selection_path() {
     return "/tmp/lightgui-selection.txt";
 }
 
-// Place-request file the layout window polls (widgets/common/ipc.h
-// place_path()). The designer canvas writes "x y" here when the user
-// clicks the designer canvas while an XFrame widget is selected, so the
-// click still places the widget in the layout window.
-static std::string xframe_place_path() {
-    const char* env = std::getenv("LIGHTGUI_PLACE");
-    if (env && *env) return env;
-    return "/tmp/lightgui-place.txt";
-}
 
 // Convert a canonical colour string ("rgb(r,g,b)" / "rgba(...)" /
 // "#rrggbb" / named) to "#rrggbb" for the place file; "" when unset
@@ -2702,30 +2698,41 @@ static void poll_xframe_selection() {
     if (mt < 0 || mt == g_xframe_sel_mtime) return;
     g_xframe_sel_mtime = mt;
     char name[256] = "";
+    int idx = -1;
     FILE* f = std::fopen(xframe_selection_path().c_str(), "r");
     if (f) {
         if (std::fgets(name, sizeof name, f))
             name[std::strcspn(name, "\r\n")] = 0;
+        if (std::fscanf(f, "%d", &idx) != 1) idx = -1;
         std::fclose(f);
     }
     if (name[0] && g_xframe_selected != name) {
         g_xframe_selected = name;
+        // Route the separate-palette selection into the embedded
+        // canvas (index from the file, else look it up by name).
+        if (idx < 0) {
+            for (int i = 0; i < kXFramePaletteCount; ++i)
+                if (std::strcmp(kXFramePalette[i].name, name) == 0) {
+                    idx = kXFramePalette[i].index;
+                    break;
+                }
+        }
+        if (idx >= 0) xframe_canvas_set_selected_type(idx, name);
         status(std::string("XFrame selected: ") + name +
-               " \u2014 click in the layout window to place it");
+               " -- click in the designer canvas to place it");
     }
 }
 
 static void on_xframe_palette_clicked(GtkButton*, gpointer data) {
     const XFramePaletteEntry* e = (const XFramePaletteEntry*)data;
-    FILE* f = std::fopen(xframe_selection_path().c_str(), "w");
-    if (f) {
-        std::fprintf(f, "%s\n%d\n", e->name, e->index);
-        std::fclose(f);
-    }
+    xframe_canvas_set_selected_type(e->index, e->name);
+    xframe_canvas_set_border(g_xframe_border_width,
+                             colour_to_hex(g_xframe_border_color),
+                             g_xframe_border_radius);
     g_xframe_selected = e->name;
     g_xframe_sel_mtime = xframe_selection_mtime();
     status(std::string("XFrame selected: ") + e->name +
-           " \u2014 click in the layout window to place it");
+           " -- click in the designer canvas to place it");
 }
 
 static int palette_grid_next_row(GtkWidget* grid) {
@@ -2840,7 +2847,7 @@ static bool palette_write_dump(const char* path) {
 // running; LIGHTGUI_PALETTE_SELFTEST=<logpath> additionally drives every
 // palette button through its real clicked handler — the 36 LightGUI
 // buttons must each add one widget to the canvas, the XFrame buttons
-// must each write their name + index to the selection file — then quits
+// must each set the canvas selection to their name + index — then quits
 // with the result as the process exit code.
 static gboolean palette_test_step(gpointer) {
     while (gtk_events_pending()) gtk_main_iteration();
@@ -2877,26 +2884,17 @@ static gboolean palette_test_step(gpointer) {
                 ++fail;
             }
         }
-        const std::string sel = xframe_selection_path();
         for (size_t i = 0; i < g_xframe_buttons.size(); ++i) {
             const XFramePaletteEntry& e = kXFramePalette[i];
             gtk_button_clicked(GTK_BUTTON(g_xframe_buttons[i]));
-            char name[256] = "";
-            int idx = -1;
-            FILE* f = std::fopen(sel.c_str(), "r");
-            if (f) {
-                if (std::fgets(name, sizeof name, f))
-                    name[std::strcspn(name, "\r\n")] = 0;
-                int scanned = std::fscanf(f, "%d", &idx);
-                (void)scanned;
-                std::fclose(f);
-            }
-            if (std::strcmp(name, e.name) == 0 && idx == e.index) {
+            if (xframe_canvas_selected_type() == e.index &&
+                std::strcmp(xframe_canvas_selected_name(), e.name) == 0) {
                 std::fprintf(log, "PASS XF %s\n", e.name);
                 ++pass;
             } else {
-                std::fprintf(log, "FAIL XF %s (selection %s/%d)\n", e.name,
-                             name, idx);
+                std::fprintf(log, "FAIL XF %s (canvas selection %s/%d)\n",
+                             e.name, xframe_canvas_selected_name(),
+                             xframe_canvas_selected_type());
                 ++fail;
             }
         }
@@ -2973,38 +2971,12 @@ static void on_view_inspector_toggled(GtkCheckMenuItem* item, gpointer) {
 }
 
 static gboolean on_canvas_press(GtkWidget* w, GdkEventButton* e, gpointer) {
+    (void)w;
     if (e->button == 1) poll_xframe_selection();  // separate-palette selection, if any
-    if (e->button == 1 && !g_xframe_selected.empty()) {
-        // An XFrame widget is selected: the user expects this click to
-        // place it. XFrame widgets live in the separate layout window, so
-        // forward the click there via the place-request file (the layout
-        // polls it and places the widget). Map the viewport click into
-        // layout-window coordinates (layout is 1024x720) and clamp.
-        int vw = gtk_widget_get_allocated_width(w);
-        int vh = gtk_widget_get_allocated_height(w);
-        int lx = 0, ly = 0;
-        if (vw > 0) lx = (int)(e->x * 1024.0 / vw);
-        if (vh > 0) ly = (int)(e->y * 720.0 / vh);
-        if (lx < 0) lx = 0;
-        if (ly < 0) ly = 0;
-        if (lx > 1024) lx = 1024;
-        if (ly > 720) ly = 720;
-        FILE* f = std::fopen(xframe_place_path().c_str(), "w");
-        if (f) {
-            std::string hex = colour_to_hex(g_xframe_border_color);
-            std::fprintf(f, "%d %d %d %s %d\n", lx, ly,
-                         g_xframe_border_width,
-                         hex.empty() ? "-" : hex.c_str(),
-                         g_xframe_border_radius);
-            std::fclose(f);
-        }
-        std::string name = g_xframe_selected;
-        g_xframe_selected.clear();
-        // Do not let the poll re-arm the selection we just consumed.
-        g_xframe_sel_mtime = xframe_selection_mtime();
-        status("Placing " + name + " in the LightGUI Layout window");
-        return TRUE;
-    }
+    // XFrame clicks never reach here: the embedded X11 canvas window
+    // sits above the viewport and handles them in-process (see
+    // xframe_canvas.cpp). Clicks that do reach the viewport are on
+    // empty GTK canvas, so they deselect.
     if (e->button == 1) select_item(nullptr);  // clicked empty canvas
     return FALSE;
 }
@@ -5022,6 +4994,28 @@ static gboolean selftest_step(gpointer) {
         }
     }
 
+    // Step 1: the embedded XFrame canvas -- place / move / resize /
+    // handles / delete through the canvas API.
+    check(xframe_canvas_ready());
+    {
+        int xid = xframe_canvas_place(10, 100, 80, 0, 0);  // GtkButton
+        check(xid > 0 && xframe_canvas_count() == 1);
+        auto pl = xframe_canvas_placed();
+        check(pl.size() == 1 && pl[0].name == "GtkButton" &&
+              pl[0].x == 100 && pl[0].y == 80 && pl[0].w > 0 &&
+              pl[0].h > 0);
+        check(xframe_canvas_move(xid, 150, 120));
+        pl = xframe_canvas_placed();
+        check(pl.size() == 1 && pl[0].x == 150 && pl[0].y == 120);
+        check(xframe_canvas_resize_widget(xid, 200, 50));
+        pl = xframe_canvas_placed();
+        check(pl.size() == 1 && pl[0].w == 200 && pl[0].h == 50);
+        check(xframe_canvas_show_handles(xid));
+        pl = xframe_canvas_placed();
+        check(pl.size() == 1 && pl[0].selected && pl[0].handles_on);
+        check(xframe_canvas_delete(xid) && xframe_canvas_count() == 0);
+    }
+
     std::printf("SELFTEST %s items=%zu\n", ok ? "PASS" : "FAIL",
                 g_items.size());
     std::fflush(stdout);
@@ -5112,6 +5106,19 @@ int main(int argc, char** argv) {
     // Combined palette: the XFrame entries in their sections,
     // appended below the 36 LightGUI buttons.
     palette_build_xframe_sections(builder);
+
+    // Step 1 (unified XFrame canvas): the XFrame canvas is a
+    // GtkDrawingArea put at 0,0 of the GtkFixed canvas, sized to the
+    // canvas. It is added before any widget is placed, so GTK widgets
+    // placed later stack above it and stay visible and clickable; the
+    // DrawingArea shows through the empty canvas area.
+    g_xframe_canvas = xframe_canvas_new_widget();
+    if (g_xframe_canvas) {
+        gtk_fixed_put(GTK_FIXED(g_canvas), g_xframe_canvas, 0, 0);
+        gtk_widget_set_size_request(g_xframe_canvas, 800, 600);
+        xframe_canvas_set_empty_click_callback(
+            +[](void*) { select_item(nullptr); }, nullptr);
+    }
 
     // Clicking empty canvas deselects: the GtkFixed has no window of its
     // own, so empty-area presses land on its parent GtkViewport.

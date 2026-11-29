@@ -2,6 +2,13 @@ CXX      ?= g++
 CXXFLAGS ?= -O2 -Wall -Wextra -std=c++17
 GTKFLAGS := $(shell pkg-config --cflags gtk+-3.0)
 GTKLIBS  := $(shell pkg-config --libs gtk+-3.0)
+# X11 + XFrame widgets for the unified canvas (src/xframe_canvas*.cpp):
+# the canvas module includes <X11/...> and widgets/common/registry.h.
+X11FLAGS := $(shell pkg-config --cflags x11)
+X11LIBS  := $(shell pkg-config --libs x11)
+WIDGETS_INC := -Iwidgets
+# Headers the XFrame canvas core depends on (outside src/).
+WIDGET_HDRS := widgets/common/registry.h widgets/common/ico.h widgets/core/xframe_core.h
 NPROC    := $(shell nproc 2>/dev/null || echo 4)
 # Short git commit, baked into the binary for Help -> About
 # (LIGHTGUI_GIT_HASH); "unknown" when built outside a git checkout.
@@ -35,11 +42,11 @@ GENHDRS := src/indicators_embedded.h src/drawings_embedded.h
 all: lightgui widgets
 
 lightgui: $(OBJS) $(GENHDRS)
-	$(CXX) $(CXXFLAGS) -DLIGHTGUI_GIT_HASH='"$(GIT_HASH)"' -o $@ $(OBJS) $(GTKFLAGS) $(GTKLIBS)
+	$(CXX) $(CXXFLAGS) -DLIGHTGUI_GIT_HASH='"$(GIT_HASH)"' -o $@ $(OBJS) $(GTKFLAGS) $(GTKLIBS) $(X11LIBS)
 
 # One .o per .cpp (pattern rule — parallelises under -j).
-src/%.o: src/%.cpp $(HDRS) $(GENHDRS)
-	$(CXX) $(CXXFLAGS) -DLIGHTGUI_GIT_HASH='"$(GIT_HASH)"' -c $< -o $@ $(GTKFLAGS)
+src/%.o: src/%.cpp $(HDRS) $(GENHDRS) $(WIDGET_HDRS)
+	$(CXX) $(CXXFLAGS) -DLIGHTGUI_GIT_HASH='"$(GIT_HASH)"' -c $< -o $@ $(GTKFLAGS) $(X11FLAGS) $(WIDGETS_INC)
 
 src/indicators_embedded.h: src/indicators.h tools/embed_indicators.sh
 	sh tools/embed_indicators.sh src/indicators.h $@
