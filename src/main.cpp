@@ -1004,6 +1004,46 @@ static void set_project_size(int w, int h) {
     xframe_canvas_resize(w, h);
 }
 
+// The XFrame canvas must follow the top-level window: when the
+// designer window is resized, the scrolled-window viewport grows or
+// shrinks, and the canvas (GtkFixed + DrawingArea) has to grow/shrink
+// with it, or the viewport background shows as a dark border around
+// a fixed-size canvas. The canvas size IS the project window size
+// (set_project_size keeps them in sync), so resizing the designer
+// window resizes the design surface.
+//
+// The resize is deferred to an idle callback: the viewport's
+// size-allocate signal fires after the viewport has already allocated
+// its child (the GtkFixed) for this pass, so setting the Fixed's size
+// request inside the handler only takes effect on the NEXT allocation
+// pass (the canvas would lag one resize behind). The idle callback
+// runs after the allocation pass completes, so the new size request
+// takes effect in a fresh layout pass. The guard stops redundant work
+// once the canvas already matches.
+static int g_viewport_want_w = 0, g_viewport_want_h = 0;
+static guint g_viewport_idle_id = 0;
+
+static gboolean on_viewport_resize_idle(gpointer) {
+    g_viewport_idle_id = 0;
+    int w = g_viewport_want_w, h = g_viewport_want_h;
+    if (w > 0 && h > 0 &&
+        (w != g_project.win_width || h != g_project.win_height))
+        set_project_size(w, h);
+    return G_SOURCE_REMOVE;
+}
+
+static void on_viewport_size_allocate(GtkWidget*, GtkAllocation* alloc,
+                                      gpointer) {
+    if (!alloc || alloc->width <= 0 || alloc->height <= 0) return;
+    if (alloc->width == g_project.win_width &&
+        alloc->height == g_project.win_height)
+        return;
+    g_viewport_want_w = alloc->width;
+    g_viewport_want_h = alloc->height;
+    if (!g_viewport_idle_id)
+        g_viewport_idle_id = g_idle_add(on_viewport_resize_idle, nullptr);
+}
+
 // Effective canvas background: the project's own window background
 // wins; with no project background the UI theme background shows, so
 // View -> UI Theme recolours the canvas too (not just the code view).
@@ -5181,6 +5221,10 @@ int main(int argc, char** argv) {
         gtk_widget_add_events(g_viewport, GDK_BUTTON_PRESS_MASK);
         g_signal_connect(g_viewport, "button-press-event",
                          G_CALLBACK(on_canvas_press), nullptr);
+        // Canvas follows the window (resize fix): the viewport
+        // allocation is the space the canvas must fill.
+        g_signal_connect(g_viewport, "size-allocate",
+                         G_CALLBACK(on_viewport_size_allocate), nullptr);
         g_canvas_css = gtk_css_provider_new();
         gtk_style_context_add_provider(
             gtk_widget_get_style_context(g_viewport),
