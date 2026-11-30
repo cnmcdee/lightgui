@@ -207,7 +207,7 @@ struct has_set_max_length<T, std::void_t<decltype(static_cast<void (T::*)(int)>(
 template <typename, typename = void>
 struct has_set_placeholder_text : std::false_type {{}};
 template <typename T>
-struct has_set_placeholder_text<T, std::void_t<decltype(static_cast<void (T::*)(const std::string&)>(&T::set_placeholder_text))>> : std::true_type {{}};
+struct has_set_placeholder_text<T, std::void_t<decltype(std::declval<T&>().set_placeholder_text(std::declval<std::string>()))>> : std::true_type {{}};
 template <typename, typename = void>
 struct has_set_wrap : std::false_type {{}};
 template <typename T>
