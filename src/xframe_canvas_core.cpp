@@ -680,6 +680,22 @@ int xframe_core_selected_id(XFrameCanvasCore* c) {
 // matching setter. Returns false only when there is no such widget,
 // or the named setter does not exist on this widget (the prop is
 // still stored and the generator still emits it).
+// Phase 2: recompute a Scale/TrackBar's tick marks from the model
+// (tick-marks mode, frequency, minimum, maximum) and push them
+// through set_marks.
+static void refresh_scale_marks(XFrameCanvasCore::Placed* p) {
+    int mode = prop_int(p, "tick-marks", 0);
+    int freq = prop_int(p, "frequency", 10);
+    double mn = prop_double(p, "minimum", 0.0);
+    double mx = prop_double(p, "maximum", 100.0);
+    std::vector<double> marks;
+    if (mode != 0 && freq > 0 && mx > mn) {
+        for (double v = mn; v <= mx; v += freq) marks.push_back(v);
+        if (marks.empty() || marks.back() != mx) marks.push_back(mx);
+    }
+    p->wdg->set_marks(marks);
+}
+
 bool xframe_core_apply_prop(XFrameCanvasCore* c, int id,
                             const std::string& name,
                             const std::string& value) {
@@ -742,7 +758,9 @@ bool xframe_core_apply_prop(XFrameCanvasCore* c, int id,
         if (cls == "GtkScale" || cls == "GtkSpinButton") {
             double mn = prop_double(p, "minimum", 0.0);
             double mx = prop_double(p, "maximum", 100.0);
-            return p->wdg->set_range(mn, mx);
+            bool ok = p->wdg->set_range(mn, mx);
+            if (cls == "GtkScale") refresh_scale_marks(p);
+            return ok;
         }
         return true;
     }
@@ -786,7 +804,17 @@ bool xframe_core_apply_prop(XFrameCanvasCore* c, int id,
         // Integer index first (ComboBox), else bool (CheckButton).
         int idx = 0;
         if (parse_int_strict(value, idx)) {
-            if (p->wdg->set_active_index(idx)) return true;
+            if (p->wdg->set_active_index(idx)) {
+                // Keep the model text in sync with the selected item
+                // (ComboBox: text is the selected row's text). Only
+                // the ComboBox carries a text prop for the selection;
+                // other set_active_index widgets (CheckButton etc.)
+                // must not gain a spurious one.
+                const std::string& cls = lg::kWidgetNames[p->type];
+                if (cls == "GtkComboBoxText")
+                    p->props["text"] = p->wdg->get_text();
+                return true;
+            }
             return p->wdg->set_active(idx != 0);
         }
         return p->wdg->set_active(value == "true");
@@ -852,6 +880,147 @@ bool xframe_core_apply_prop(XFrameCanvasCore* c, int id,
         }
         return true;
     }
+    // --- Phase 2 per-widget custom properties (proposal §2.1–§2.10) ---
+    if (name == "default") return p->wdg->set_default(value == "true");
+    if (name == "cancel") return p->wdg->set_cancel(value == "true");
+    if (name == "kind") {
+        int v = 0;
+        if (parse_int_strict(value, v)) {
+            bool ok = p->wdg->set_kind(v);
+            // Kind sets the caption (and modal result): keep the model
+            // in sync so the Inspector and snapshot show the real text.
+            p->props["label"] = p->wdg->get_text();
+            static const int kKindResults[] = {0, 1, 2, 6, 7, 8, 9, 4, 5, 3};
+            if (v >= 1 && v <= 9)
+                p->props["modal-result"] = std::to_string(kKindResults[v]);
+            return ok;
+        }
+        return true;
+    }
+    if (name == "modal-result") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_modal_result(v);
+        return true;
+    }
+    if (name == "layout") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_layout(v);
+        return true;
+    }
+    if (name == "glyph") return true;  // model-only: no glyph rendering
+    if (name == "yalign") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_yalign(v);
+        return true;
+    }
+    if (name == "transparent")
+        return p->wdg->set_transparent(value == "true");
+    if (name == "show-accel-char")
+        return p->wdg->set_show_accel_char(value == "true");
+    if (name == "focus-control") return p->wdg->set_focus_control(value);
+    if (name == "alignment") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_alignment(v);
+        return true;
+    }
+    if (name == "char-case") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_char_case(v);
+        return true;
+    }
+    if (name == "numbers-only")
+        return p->wdg->set_numbers_only(value == "true");
+    if (name == "hide-selection")
+        return p->wdg->set_hide_selection(value == "true");
+    if (name == "auto-select") return p->wdg->set_auto_select(value == "true");
+    if (name == "allow-grayed")
+        return p->wdg->set_allow_grayed(value == "true");
+    if (name == "value-checked") return p->wdg->set_value_checked(value);
+    if (name == "value-unchecked") return p->wdg->set_value_unchecked(value);
+    if (name == "group") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_group_id(v);
+        return true;
+    }
+    if (name == "style") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_style(v);
+        return true;
+    }
+    if (name == "drop-down-count") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_drop_down_count(v);
+        return true;
+    }
+    if (name == "drop-down-width") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_drop_down_width(v);
+        return true;
+    }
+    if (name == "sorted") return p->wdg->set_sorted(value == "true");
+    if (name == "read-only") return p->wdg->set_read_only(value == "true");
+    if (name == "auto-complete")
+        return p->wdg->set_auto_complete(value == "true");
+    if (name == "item-index") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_selected_row(v);
+        return true;
+    }
+    if (name == "item-height") {
+        int v = 0;
+        if (parse_int_strict(value, v) && v > 0)
+            return p->wdg->set_row_height(v);
+        return true;
+    }
+    if (name == "columns") return true;  // model-only: single-column list
+    if (name == "integral-height") {
+        // Snap the widget height to a whole number of rows.
+        int ih = prop_int(p, "item-height", 0);
+        const std::string& cls = lg::kWidgetNames[p->type];
+        int rh = ih > 0 ? ih : (cls == "TCheckListBox" ? 18 : 24);
+        if (value == "true") {
+            int rows = std::max(1, (p->h - 4) / rh);
+            p->h = rows * rh + 4;
+            p->wdg->set_bounds(p->x, p->y, p->w, p->h);
+        }
+        return true;
+    }
+    if (name == "large-change") {
+        double v = 0;
+        if (parse_double_strict(value, v))
+            return p->wdg->set_page_increment(v);
+        return true;
+    }
+    if (name == "page-step") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_page_step(v);
+        return true;
+    }
+    if (name == "tick-marks" || name == "frequency") {
+        refresh_scale_marks(p);
+        return true;
+    }
+    if (name == "show-sel-range")
+        return p->wdg->set_show_sel_range(value == "true");
+    if (name == "sel-start") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_sel_start(v);
+        return true;
+    }
+    if (name == "sel-end") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_sel_end(v);
+        return true;
+    }
+    if (name == "scroll-bars") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_scroll_bars(v);
+        return true;
+    }
+    if (name == "want-tabs") return p->wdg->set_want_tabs(value == "true");
+    if (name == "want-returns")
+        return p->wdg->set_want_returns(value == "true");
+    if (name == "checked-items") return p->wdg->set_checked_items(value);
     // Model-only (stored + emitted by the generator; no live setter):
     // anchor-top/left/right/bottom, align, tab-order, tab-stop,
     // cursor, tag, margin-*, show-hint, hint/tooltip-text.

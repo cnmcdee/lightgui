@@ -33,6 +33,13 @@ inline const int kOrientationValues[] = {0, 1};      // HORIZONTAL, VERTICAL
 inline const int kToolbarStyleValues[] = {0, 1, 2, 3};  // ICONS, TEXT, BOTH, BOTH_HORIZ
 inline const int kShapeValues[] = {0, 1, 2, 3};      // RECTANGLE, ELLIPSE, LINE, TRIANGLE
 inline const int kAlignValues[] = {0, 1, 2, 3, 4, 5};  // NONE, TOP, BOTTOM, LEFT, RIGHT, CLIENT
+inline const int kButtonKindValues[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};  // NONE, OK, CANCEL, YES, NO, CLOSE, HELP, RETRY, IGNORE, ABORT
+inline const int kButtonLayoutValues[] = {0, 1, 2, 3};  // LEFT, RIGHT, TOP, BOTTOM
+inline const int kTextAlignValues[] = {0, 1, 2};  // LEFT, CENTER, RIGHT
+inline const int kCharCaseValues[] = {0, 1, 2};  // NORMAL, UPPER, LOWER
+inline const int kComboStyleValues[] = {0, 1, 2};  // DROPDOWN, SIMPLE, DROPDOWNLIST
+inline const int kTickMarksValues[] = {0, 1, 2, 3};  // NONE, TOPLEFT, BOTTOMRIGHT, BOTH
+inline const int kScrollBarsValues[] = {0, 1, 2, 3};  // NONE, HORIZONTAL, VERTICAL, BOTH
 
 // Properties every widget gets (the original configures bg/fg on nearly
 // every widget type). Phase 1 (section 1): the generic set -- enabled /
@@ -89,12 +96,23 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
         {"label", K::Str, ""},
         {"relief", K::Enum, "0", 0, 0, "Normal|Half|None", kReliefValues},
         {"focus-on-click", K::Bool, "true"},
+        {"default", K::Bool, "false"},
+        {"cancel", K::Bool, "false"},
+        {"kind", K::Enum, "0", 0, 0, "None|OK|Cancel|Yes|No|Close|Help|Retry|Ignore|Abort",
+         kButtonKindValues},
+        {"modal-result", K::Int, "0", 0, 100},
+        {"layout", K::Enum, "0", 0, 0, "Left|Right|Top|Bottom", kButtonLayoutValues},
+        {"glyph", K::Str, ""},
     };
     static const std::vector<PropDef> label = {
         {"label", K::Str, ""},
         {"xalign", K::Double, "0.5", 0.0, 1.0},
+        {"yalign", K::Double, "0.5", 0.0, 1.0},
         {"selectable", K::Bool, "false"},
         {"wrap", K::Bool, "false"},
+        {"transparent", K::Bool, "false"},
+        {"show-accel-char", K::Bool, "true"},
+        {"focus-control", K::Str, ""},
     };
     static const std::vector<PropDef> entry = {
         {"text", K::Str, ""},
@@ -104,15 +122,25 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
         {"editable", K::Bool, "true"},
         {"password", K::Bool, "false"},
         {"show-password", K::Bool, "false"},
+        {"alignment", K::Enum, "0", 0, 0, "Left|Center|Right", kTextAlignValues},
+        {"char-case", K::Enum, "0", 0, 0, "Normal|Upper|Lower", kCharCaseValues},
+        {"numbers-only", K::Bool, "false"},
+        {"hide-selection", K::Bool, "false"},
+        {"auto-select", K::Bool, "false"},
     };
     static const std::vector<PropDef> checkbutton = {
         {"label", K::Str, ""},
         {"active", K::Bool, "false"},
         {"inconsistent", K::Bool, "false"},
+        {"allow-grayed", K::Bool, "false"},
+        {"alignment", K::Enum, "0", 0, 0, "Left|Right", kOrientationValues},
+        {"value-checked", K::Str, ""},
+        {"value-unchecked", K::Str, ""},
     };
     static const std::vector<PropDef> radiobutton = {
         {"label", K::Str, ""},
         {"active", K::Bool, "false"},
+        {"group", K::Int, "0", 0, 100000},
     };
     static const std::vector<PropDef> frame = {
         {"label", K::Str, ""},
@@ -122,11 +150,25 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
     static const std::vector<PropDef> combobox = {
         {"items", K::Str, "Item 1|Item 2|Item 3"},
         {"active", K::Int, "0", -1, 1000},
+        {"text", K::Str, ""},
+        {"style", K::Enum, "0", 0, 0, "DropDown|Simple|DropDownList", kComboStyleValues},
+        {"drop-down-count", K::Int, "8", 1, 100},
+        {"drop-down-width", K::Int, "0", 0, 10000},
+        {"sorted", K::Bool, "false"},
+        {"read-only", K::Bool, "false"},
+        {"max-length", K::Int, "0", 0, 100000},
+        {"auto-complete", K::Bool, "false"},
+        {"char-case", K::Enum, "0", 0, 0, "Normal|Upper|Lower", kCharCaseValues},
     };
     static const std::vector<PropDef> listbox = {
         {"items", K::Str, "Item 1|Item 2|Item 3"},
         {"selection-mode", K::Enum, "1", 0, 0, "None|Single|Browse|Multiple",
          kSelModeValues},
+        {"item-index", K::Int, "-1", -1, 100000},
+        {"sorted", K::Bool, "false"},
+        {"columns", K::Int, "1", 1, 100},
+        {"item-height", K::Int, "0", 0, 1000},
+        {"integral-height", K::Bool, "false"},
     };
     static const std::vector<PropDef> menubutton = {
         {"label", K::Str, ""},
@@ -135,9 +177,18 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
     };
     static const std::vector<PropDef> scale = {
         {"value", K::Double, "0", 0, 100},
+        {"minimum", K::Double, "0", -1000000, 1000000},
+        {"maximum", K::Double, "100", -1000000, 1000000},
         {"digits", K::Int, "1", -1, 10},
         {"draw-value", K::Bool, "true"},
         {"inverted", K::Bool, "false"},
+        {"page-step", K::Double, "10", 0, 1000000},
+        {"tick-marks", K::Enum, "0", 0, 0, "None|TopLeft|BottomRight|Both",
+         kTickMarksValues},
+        {"frequency", K::Int, "10", 1, 1000000},
+        {"show-sel-range", K::Bool, "false"},
+        {"sel-start", K::Double, "0", -1000000, 1000000},
+        {"sel-end", K::Double, "0", -1000000, 1000000},
     };
     static const std::vector<PropDef> scrollbar = {
         {"value", K::Double, "0", 0, 100},
@@ -147,6 +198,9 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
         {"page-increment", K::Double, "10", 0, 1000000},
         {"page-size", K::Double, "10", 0, 1000000},
         {"inverted", K::Bool, "false"},
+        {"orientation", K::Enum, "0", 0, 0, "Horizontal|Vertical",
+         kOrientationValues},
+        {"large-change", K::Double, "10", 0, 1000000},
     };
     static const std::vector<PropDef> text = {
         {"text", K::Str, ""},
@@ -154,6 +208,13 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
         {"cursor-visible", K::Bool, "true"},
         {"wrap-mode", K::Enum, "0", 0, 0, "None|Char|Word|Word-char",
          kWrapValues},
+        {"max-length", K::Int, "0", 0, 100000},
+        {"scroll-bars", K::Enum, "0", 0, 0, "None|Horizontal|Vertical|Both",
+         kScrollBarsValues},
+        {"want-tabs", K::Bool, "true"},
+        {"want-returns", K::Bool, "true"},
+        {"hide-selection", K::Bool, "false"},
+        {"alignment", K::Enum, "0", 0, 0, "Left|Center|Right", kTextAlignValues},
     };
     static const std::vector<PropDef> memo = {
         {"text", K::Str, ""},
@@ -161,6 +222,20 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
         {"cursor-visible", K::Bool, "true"},
         {"wrap-mode", K::Enum, "0", 0, 0, "None|Char|Word|Word-char",
          kWrapValues},
+        {"max-length", K::Int, "0", 0, 100000},
+        {"scroll-bars", K::Enum, "3", 0, 0, "None|Horizontal|Vertical|Both",
+         kScrollBarsValues},
+        {"want-tabs", K::Bool, "true"},
+        {"want-returns", K::Bool, "true"},
+        {"hide-selection", K::Bool, "false"},
+        {"alignment", K::Enum, "0", 0, 0, "Left|Center|Right", kTextAlignValues},
+    };
+    static const std::vector<PropDef> checklistbox = {
+        {"items", K::Str, "Item 1|Item 2|Item 3"},
+        {"checked-items", K::Str, ""},
+        {"item-index", K::Int, "-1", -1, 100000},
+        {"item-height", K::Int, "0", 0, 1000},
+        {"sorted", K::Bool, "false"},
     };
     static const std::vector<PropDef> groupbox = {
         {"label", K::Str, ""},
@@ -223,6 +298,13 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
         {"inverted", K::Bool, "false"},
         {"orientation", K::Enum, "0", 0, 0, "Horizontal|Vertical",
          kOrientationValues},
+        {"page-step", K::Double, "10", 0, 1000000},
+        {"tick-marks", K::Enum, "0", 0, 0, "None|TopLeft|BottomRight|Both",
+         kTickMarksValues},
+        {"frequency", K::Int, "10", 1, 1000000},
+        {"show-sel-range", K::Bool, "false"},
+        {"sel-start", K::Double, "0", -1000000, 1000000},
+        {"sel-end", K::Double, "0", -1000000, 1000000},
     };
     static const std::vector<PropDef> progressbar = {
         {"fraction", K::Double, "0", 0, 1},
@@ -265,6 +347,7 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
     if (type == "Frame") return frame;
     if (type == "Combobox") return combobox;
     if (type == "Listbox") return listbox;
+    if (type == "CheckListBox") return checklistbox;
     if (type == "Menubutton") return menubutton;
     if (type == "Scale") return scale;
     if (type == "Scrollbar") return scrollbar;

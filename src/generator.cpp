@@ -286,6 +286,7 @@ static const XFrameMap kXFrameMap[] = {
     {"Frame", "GtkFrame", "", "", false, false},
     {"Combobox", "GtkComboBoxText", "", "", false, false},
     {"Listbox", "GtkListBox", "set_frame_background_color_rgb", "", false, false},
+    {"CheckListBox", "TCheckListBox", "", "", false, false},
     {"Menubutton", "GtkMenuButton", "", "", false, false},
     {"Canvas", "GtkDrawingArea", "", "", false, false},
     {"Scale", "GtkScale", "", "", false, false},
@@ -490,6 +491,26 @@ static std::string tree_node_expr(const std::vector<std::string>& segs,
     return o.str();
 }
 
+// Emit set_marks({v, v, ...}) for a Scale/TrackBar from tick-marks +
+// frequency over [mn, mx] (mirrors refresh_scale_marks in the canvas).
+static void emit_scale_marks(std::ostringstream& o, const Widget& w,
+                             const std::string& var, double mn, double mx) {
+    if (prop_int(w, "tick-marks", 0) == 0) return;
+    int freq = prop_int(w, "frequency", 10);
+    if (freq <= 0 || mx <= mn) return;
+    std::vector<double> marks;
+    for (double v = mn; v <= mx; v += freq) marks.push_back(v);
+    if (marks.empty() || marks.back() != mx) marks.push_back(mx);
+    o << "    " << var << ".w.set_marks({";
+    bool first = true;
+    for (double v : marks) {
+        if (!first) o << ", ";
+        first = false;
+        o << fmt_double(std::to_string(v));
+    }
+    o << "});\n";
+}
+
 static void emit_widget_props(std::ostringstream& o, const Widget& w,
                               const XFrameMap& m, const std::string& var) {
     // Fix 6: snapshot projects carry the XFrame class name; the branches
@@ -532,6 +553,27 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
             o << "    " << var << ".w.set_selectable("
               << (prop_bool(w, "selectable", false) ? "true" : "false")
               << ");\n";
+        if (w.props.count("transparent"))
+            o << "    " << var << ".w.set_transparent("
+              << (prop_bool(w, "transparent", false) ? "true" : "false")
+              << ");\n";
+        if (w.props.count("show-accel-char") &&
+            !prop_bool(w, "show-accel-char", true))
+            o << "    " << var << ".w.set_show_accel_char(false);\n";
+    } else if (t == "Button") {
+        if (prop_bool(w, "default", false))
+            o << "    " << var << ".w.set_default(true);\n";
+        if (prop_bool(w, "cancel", false))
+            o << "    " << var << ".w.set_cancel(true);\n";
+        if (w.props.count("kind") && prop_int(w, "kind", 0) != 0)
+            o << "    " << var << ".w.set_kind(" << prop_int(w, "kind", 0)
+              << ");\n";
+        if (w.props.count("modal-result") && prop_int(w, "modal-result", 0) != 0)
+            o << "    " << var << ".w.set_modal_result("
+              << prop_int(w, "modal-result", 0) << ");\n";
+        if (w.props.count("layout") && prop_int(w, "layout", 0) != 0)
+            o << "    " << var << ".w.set_layout(" << prop_int(w, "layout", 0)
+              << ");\n";
     } else if (t == "Entry") {
         if (has("placeholder-text"))
             o << "    " << var << ".w.set_placeholder_text(\""
@@ -553,7 +595,21 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
             o << "    " << var << ".w.set_password(true);\n";
         if (prop_bool(w, "show-password", false))
             o << "    " << var << ".w.set_show_password(true);\n";
+        if (w.props.count("alignment") && prop_int(w, "alignment", 0) != 0)
+            o << "    " << var << ".w.set_alignment("
+              << prop_int(w, "alignment", 0) << ");\n";
+        if (w.props.count("char-case") && prop_int(w, "char-case", 0) != 0)
+            o << "    " << var << ".w.set_char_case("
+              << prop_int(w, "char-case", 0) << ");\n";
+        if (prop_bool(w, "numbers-only", false))
+            o << "    " << var << ".w.set_numbers_only(true);\n";
+        if (prop_bool(w, "hide-selection", false))
+            o << "    " << var << ".w.set_hide_selection(true);\n";
+        if (prop_bool(w, "auto-select", false))
+            o << "    " << var << ".w.set_auto_select(true);\n";
     } else if (t == "Checkbutton") {
+        if (prop_bool(w, "allow-grayed", false))
+            o << "    " << var << ".w.set_allow_grayed(true);\n";
         if (w.props.count("active"))
             o << "    " << var << ".w.set_active("
               << (prop_bool(w, "active", false) ? "true" : "false") << ");\n";
@@ -561,7 +617,21 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
             o << "    " << var << ".w.set_inconsistent("
               << (prop_bool(w, "inconsistent", false) ? "true" : "false")
               << ");\n";
+        if (w.props.count("alignment") && prop_int(w, "alignment", 0) != 0)
+            o << "    " << var << ".w.set_alignment(1);\n";
+        if (has("value-checked"))
+            o << "    " << var << ".w.set_value_checked(\""
+              << esc_c(prop_or(w, "value-checked", "")) << "\");\n";
+        if (has("value-unchecked"))
+            o << "    " << var << ".w.set_value_unchecked(\""
+              << esc_c(prop_or(w, "value-unchecked", "")) << "\");\n";
     } else if (t == "Radiobutton") {
+        int grp = prop_int(w, "group", 0);
+        if (grp != 0) {
+            o << "    " << var << ".w.set_group_id(" << grp << ");\n";
+            o << "    " << var << ".w.set_group(&radio_group_" << grp
+              << ");\n";
+        }
         if (w.props.count("active"))
             o << "    " << var << ".w.set_active("
               << (prop_bool(w, "active", false) ? "true" : "false") << ");\n";
@@ -573,6 +643,29 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
         if (w.props.count("active"))
             o << "    " << var << ".w.set_active("
               << prop_int(w, "active", 0) << ");\n";
+        if (w.props.count("style") && prop_int(w, "style", 0) != 0)
+            o << "    " << var << ".w.set_style(" << prop_int(w, "style", 0)
+              << ");\n";
+        if (w.props.count("drop-down-count") &&
+            prop_int(w, "drop-down-count", 8) != 8)
+            o << "    " << var << ".w.set_drop_down_count("
+              << prop_int(w, "drop-down-count", 8) << ");\n";
+        if (w.props.count("drop-down-width") &&
+            prop_int(w, "drop-down-width", 0) != 0)
+            o << "    " << var << ".w.set_drop_down_width("
+              << prop_int(w, "drop-down-width", 0) << ");\n";
+        if (prop_bool(w, "sorted", false))
+            o << "    " << var << ".w.set_sorted(true);\n";
+        if (prop_bool(w, "read-only", false))
+            o << "    " << var << ".w.set_read_only(true);\n";
+        if (w.props.count("max-length") && prop_int(w, "max-length", 0) != 0)
+            o << "    " << var << ".w.set_max_length("
+              << prop_int(w, "max-length", 0) << ");\n";
+        if (prop_bool(w, "auto-complete", false))
+            o << "    " << var << ".w.set_auto_complete(true);\n";
+        if (w.props.count("char-case") && prop_int(w, "char-case", 0) != 0)
+            o << "    " << var << ".w.set_char_case("
+              << prop_int(w, "char-case", 0) << ");\n";
     } else if (t == "Listbox") {
         if (has("items"))
             for (const std::string& item : split_on('|', prop_or(w, "items", "")))
@@ -580,11 +673,39 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
         if (w.props.count("selection-mode") &&
             prop_int(w, "selection-mode", 1) == 3)
             o << "    " << var << ".w.set_multi_select(true);\n";
+        if (w.props.count("item-index") && prop_int(w, "item-index", -1) >= 0)
+            o << "    " << var << ".w.set_selected_row("
+              << prop_int(w, "item-index", -1) << ");\n";
+        if (prop_bool(w, "sorted", false))
+            o << "    " << var << ".w.set_sorted(true);\n";
+        if (w.props.count("item-height") && prop_int(w, "item-height", 0) > 0)
+            o << "    " << var << ".w.set_row_height("
+              << prop_int(w, "item-height", 0) << ");\n";
+    } else if (t == "CheckListBox") {
+        if (has("items"))
+            for (const std::string& item : split_on('|', prop_or(w, "items", "")))
+                o << "    " << var << ".w.add_item(\"" << esc_c(item)
+                  << "\");\n";
+        if (prop_bool(w, "sorted", false))
+            o << "    " << var << ".w.set_sorted(true);\n";
+        if (has("checked-items"))
+            o << "    " << var << ".w.set_checked_items(\""
+              << esc_c(prop_or(w, "checked-items", "")) << "\");\n";
+        if (w.props.count("item-index") && prop_int(w, "item-index", -1) >= 0)
+            o << "    " << var << ".w.set_selected_row("
+              << prop_int(w, "item-index", -1) << ");\n";
+        if (w.props.count("item-height") && prop_int(w, "item-height", 0) > 0)
+            o << "    " << var << ".w.set_row_height("
+              << prop_int(w, "item-height", 0) << ");\n";
     } else if (t == "Menubutton") {
         if (w.props.count("direction") && prop_int(w, "direction", 1) != 1)
             o << "    " << var << ".w.set_direction("
               << prop_int(w, "direction", 1) << ");\n";
     } else if (t == "Scale") {
+        if (w.props.count("minimum") || w.props.count("maximum"))
+            o << "    " << var << ".w.set_range("
+              << fmt_double(prop_or(w, "minimum", "0")) << ", "
+              << fmt_double(prop_or(w, "maximum", "100")) << ");\n";
         if (w.props.count("value"))
             o << "    " << var << ".w.set_value("
               << fmt_double(prop_or(w, "value", "0")) << ");\n";
@@ -592,6 +713,23 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
             o << "    " << var << ".w.set_draw_value("
               << (prop_bool(w, "draw-value", true) ? "true" : "false")
               << ");\n";
+        if (w.props.count("page-step") &&
+            std::atof(prop_or(w, "page-step", "10").c_str()) != 10.0)
+            o << "    " << var << ".w.set_page_step("
+              << fmt_double(prop_or(w, "page-step", "10")) << ");\n";
+        emit_scale_marks(o, w, var,
+                         std::atof(prop_or(w, "minimum", "0").c_str()),
+                         std::atof(prop_or(w, "maximum", "100").c_str()));
+        if (prop_bool(w, "show-sel-range", false))
+            o << "    " << var << ".w.set_show_sel_range(true);\n";
+        if (w.props.count("sel-start") &&
+            std::atof(prop_or(w, "sel-start", "0").c_str()) != 0.0)
+            o << "    " << var << ".w.set_sel_start("
+              << fmt_double(prop_or(w, "sel-start", "0")) << ");\n";
+        if (w.props.count("sel-end") &&
+            std::atof(prop_or(w, "sel-end", "0").c_str()) != 0.0)
+            o << "    " << var << ".w.set_sel_end("
+              << fmt_double(prop_or(w, "sel-end", "0")) << ");\n";
     } else if (t == "Scrollbar") {
         if (w.props.count("lower") &&
             std::atof(prop_or(w, "lower", "0").c_str()) != 0.0)
@@ -613,6 +751,12 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
         if (w.props.count("value"))
             o << "    " << var << ".w.set_value("
               << fmt_double(prop_or(w, "value", "0")) << ");\n";
+        if (w.props.count("orientation") && prop_int(w, "orientation", 0) != 0)
+            o << "    " << var << ".w.set_orientation_vertical(true);\n";
+        if (w.props.count("large-change") &&
+            std::atof(prop_or(w, "large-change", "10").c_str()) != 10.0)
+            o << "    " << var << ".w.set_page_increment("
+              << fmt_double(prop_or(w, "large-change", "10")) << ");\n";
     } else if (t == "Text") {
         if (w.props.count("editable"))
             o << "    " << var << ".w.set_editable("
@@ -625,7 +769,46 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
         if (w.props.count("cursor-visible") &&
             !prop_bool(w, "cursor-visible", true))
             o << "    " << var << ".w.set_cursor_visible(false);\n";
+        if (w.props.count("max-length") && prop_int(w, "max-length", 0) != 0)
+            o << "    " << var << ".w.set_max_length("
+              << prop_int(w, "max-length", 0) << ");\n";
+        if (w.props.count("scroll-bars") && prop_int(w, "scroll-bars", 0) != 0)
+            o << "    " << var << ".w.set_scroll_bars("
+              << prop_int(w, "scroll-bars", 0) << ");\n";
+        if (w.props.count("want-tabs") && !prop_bool(w, "want-tabs", true))
+            o << "    " << var << ".w.set_want_tabs(false);\n";
+        if (w.props.count("want-returns") &&
+            !prop_bool(w, "want-returns", true))
+            o << "    " << var << ".w.set_want_returns(false);\n";
+        if (prop_bool(w, "hide-selection", false))
+            o << "    " << var << ".w.set_hide_selection(true);\n";
+        if (w.props.count("alignment") && prop_int(w, "alignment", 0) != 0)
+            o << "    " << var << ".w.set_alignment("
+              << prop_int(w, "alignment", 0) << ");\n";
     } else if (t == "Memo") {
+        if (w.props.count("editable"))
+            o << "    " << var << ".w.set_editable("
+              << (prop_bool(w, "editable", true) ? "true" : "false")
+              << ");\n";
+        if (w.props.count("cursor-visible") &&
+            !prop_bool(w, "cursor-visible", true))
+            o << "    " << var << ".w.set_cursor_visible(false);\n";
+        if (w.props.count("max-length") && prop_int(w, "max-length", 0) != 0)
+            o << "    " << var << ".w.set_max_length("
+              << prop_int(w, "max-length", 0) << ");\n";
+        if (w.props.count("scroll-bars") && prop_int(w, "scroll-bars", 3) != 3)
+            o << "    " << var << ".w.set_scroll_bars("
+              << prop_int(w, "scroll-bars", 3) << ");\n";
+        if (w.props.count("want-tabs") && !prop_bool(w, "want-tabs", true))
+            o << "    " << var << ".w.set_want_tabs(false);\n";
+        if (w.props.count("want-returns") &&
+            !prop_bool(w, "want-returns", true))
+            o << "    " << var << ".w.set_want_returns(false);\n";
+        if (prop_bool(w, "hide-selection", false))
+            o << "    " << var << ".w.set_hide_selection(true);\n";
+        if (w.props.count("alignment") && prop_int(w, "alignment", 0) != 0)
+            o << "    " << var << ".w.set_alignment("
+              << prop_int(w, "alignment", 0) << ");\n";
         if (w.props.count("wrap-mode"))
             o << "    " << var << ".w.set_wordwrap("
               << (prop_int(w, "wrap-mode", 0) != 0 ? "true" : "false")
@@ -705,6 +888,22 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
             o << "    " << var << ".w.set_orientation_vertical("
               << (prop_int(w, "orientation", 0) != 0 ? "true" : "false")
               << ");\n";
+        if (w.props.count("page-step") &&
+            std::atof(prop_or(w, "page-step", "10").c_str()) != 10.0)
+            o << "    " << var << ".w.set_page_step("
+              << fmt_double(prop_or(w, "page-step", "10")) << ");\n";
+        emit_scale_marks(o, w, var, prop_int(w, "minimum", 0),
+                         prop_int(w, "maximum", 100));
+        if (prop_bool(w, "show-sel-range", false))
+            o << "    " << var << ".w.set_show_sel_range(true);\n";
+        if (w.props.count("sel-start") &&
+            std::atof(prop_or(w, "sel-start", "0").c_str()) != 0.0)
+            o << "    " << var << ".w.set_sel_start("
+              << fmt_double(prop_or(w, "sel-start", "0")) << ");\n";
+        if (w.props.count("sel-end") &&
+            std::atof(prop_or(w, "sel-end", "0").c_str()) != 0.0)
+            o << "    " << var << ".w.set_sel_end("
+              << fmt_double(prop_or(w, "sel-end", "0")) << ");\n";
     } else if (t == "ProgressBar") {
         if (w.props.count("fraction"))
             o << "    " << var << ".w.set_fraction("
@@ -869,6 +1068,17 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
             notes.push_back("font-underline=true");
         if (prop_bool(w, "font-strikeout", false))
             notes.push_back("font-strikeout=true");
+        if (has("glyph"))
+            notes.push_back("glyph=\"" +
+                            esc_c(prop_or(w, "glyph", "")) + "\"");
+        if (has("focus-control"))
+            notes.push_back("focus-control=\"" +
+                            esc_c(prop_or(w, "focus-control", "")) + "\"");
+        if (w.props.count("columns") && prop_int(w, "columns", 1) != 1)
+            notes.push_back("columns=" +
+                            std::to_string(prop_int(w, "columns", 1)));
+        if (prop_bool(w, "integral-height", false))
+            notes.push_back("integral-height=true");
         if (!notes.empty()) {
             o << "    // NOTE (model-only, no XFrame setter): ";
             for (size_t i = 0; i < notes.size(); ++i) {
@@ -1408,6 +1618,25 @@ static std::string emit_main_cpp(const Project& project,
         o << "            default: break;\n"
           << "        }\n"
           << "    };\n";
+    }
+
+    // RadioButton groups (Phase 2): one shared vector per group id;
+    // each button in the group calls set_group on it, so turning one
+    // on turns the others off (GtkRadioButton::set_active).
+    {
+        std::vector<int> groups;
+        for (const Resolved& r : resolved) {
+            std::string kind = xframe_type_key(r.w->type);
+            if ((kind.empty() ? r.w->type : kind) == "Radiobutton") {
+                int g = prop_int(*r.w, "group", 0);
+                if (g != 0 &&
+                    std::find(groups.begin(), groups.end(), g) == groups.end())
+                    groups.push_back(g);
+            }
+        }
+        for (int g : groups)
+            o << "    std::vector<GtkRadioButton*> radio_group_" << g
+              << ";\n";
     }
 
     // Widgets, in design order (later = on top for event dispatch).
