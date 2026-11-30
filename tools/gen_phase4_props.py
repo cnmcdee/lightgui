@@ -290,6 +290,20 @@ def props_for_widget(widgets, w):
     rest.sort(key=lambda p: (0 if p[1] == "Color" else 1, p[0]))
     return head + rest, missing
 
+# Props handled by dedicated virtuals / apply code, NOT by the named_*
+# dispatch in registry.h (their setter needs more than one value, or a
+# pair): minimum/maximum -> set_range(mn, mx); y-min/y-max ->
+# set_y_range(lo, hi); anchor-*-bar/price -> set_anchor(i, bar, price).
+NAMED_SKIP_PROPS = {
+    "minimum", "maximum", "y-min", "y-max",
+    "anchor-1-bar", "anchor-1-price", "anchor-2-bar", "anchor-2-price",
+    "anchor-3-bar", "anchor-3-price",
+}
+
+# C++ argument type per Inspector kind (for the registry.h SFINAE traits).
+KIND_CTYPE = {"Color": "Srgb", "Double": "double", "Int": "int",
+              "Bool": "bool", "Str": "const std::string&"}
+
 def snake(name):
     return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
 
@@ -379,6 +393,122 @@ def main():
                     continue  # text is emitted by the shared path, not here
                 rows.append('{"%s", "%s"}' % (prop, setter))
             out.append('    {"%s", {%s}},' % (w, ", ".join(rows)))
+        print("\n".join(out))
+        return
+    if mode == "registry":
+        # Named dispatch for the C++ live-apply path (widgets/common/registry.h):
+        # 8 IWidget virtuals + one SFINAE trait per distinct Phase-4 setter +
+        # Holder overrides with if-chains over (prop -> setter). The trait
+        # signature follows the prop kind. set_value(string) gets its own
+        # trait (has_set_value is the double form, Phase 1); set_position(int)
+        # reuses has_set_position_int (Phase 3). Props in NAMED_SKIP_PROPS
+        # are handled by dedicated virtuals (set_range / set_y_range /
+        # set_anchor), not by named dispatch.
+        import os
+        reg = os.path.join(os.path.dirname(os.path.dirname(wdir)),
+                           "widgets", "common", "registry.h")
+        reg_text = open(reg).read()
+        existing_traits = set(re.findall(r"struct (has_\w+) :", reg_text))
+        by_kind = {}   # (prop, kind) -> setter; one setter per (prop, kind)
+        conflicts = []
+        for w, props in all_props.items():
+            for (prop, kind, lo, hi, default, setter) in props:
+                if prop in NAMED_SKIP_PROPS or prop == "text":
+                    continue
+                key = (prop, kind)
+                if key in by_kind and by_kind[key] != setter:
+                    conflicts.append((key, by_kind[key], setter))
+                by_kind[key] = setter
+        if conflicts:
+            print("CONFLICTS (same prop/kind, different setters):", file=sys.stderr)
+            for c in sorted(set(conflicts)):
+                print("  ", c, file=sys.stderr)
+            sys.exit(3)
+
+        def trait_for(setter, kind):
+            if setter == "set_value" and kind == "Str":
+                return "has_set_value_str"
+            if setter == "set_position" and kind == "Int":
+                return "has_set_position_int"
+            if setter == "set_value" and kind == "Double":
+                return "has_set_value"
+            return "has_set_" + setter[4:]
+
+        # Traits to emit: distinct setters, minus ones already in registry.h.
+        need = {}  # trait -> (setter, ctype)
+        for (prop, kind), setter in sorted(by_kind.items()):
+            need[trait_for(setter, kind)] = (setter, KIND_CTYPE[kind])
+        need["has_set_bg_color"] = ("set_bg_color", "Srgb")
+        need["has_set_anchor"] = ("set_anchor", "int, int, double")
+        need["has_set_y_range"] = ("set_y_range", "double, double")
+        out = []
+        out.append("// ===== Phase 4 IWidget virtuals (insert before get_text) =====")
+        out.append("    // Phase 4: Stock/Instrumentation families (proposal 2.22, Flag 12).")
+        out.append("    // Named dispatch: the Inspector passes the prop name and the")
+        out.append("    // Holder forwards to the widget's real setter. Default no-op,")
+        out.append("    // false = no such setter.")
+        out.append("    virtual bool set_named_color(const std::string&, Srgb) { return false; }")
+        out.append("    virtual bool set_named_double(const std::string&, double) { return false; }")
+        out.append("    virtual bool set_named_int(const std::string&, int) { return false; }")
+        out.append("    virtual bool set_named_bool(const std::string&, bool) { return false; }")
+        out.append("    virtual bool set_named_string(const std::string&, const std::string&) { return false; }")
+        out.append("    virtual bool set_y_range(double, double) { return false; }")
+        out.append("    virtual bool set_anchor(int, int, double) { return false; }")
+        out.append("    virtual bool set_value_str(const std::string&) { return false; }")
+        out.append("// ===== Phase 4 detail traits (insert before namespace detail close) =====")
+        for trait in sorted(need):
+            if trait in existing_traits:
+                continue
+            setter, ctype = need[trait]
+            out.append("template <typename, typename = void>")
+            out.append("struct %s : std::false_type {};" % trait)
+            out.append("template <typename T>")
+            out.append("struct %s<T, std::void_t<decltype(static_cast<void (T::*)(%s)>(&T::%s))>> : std::true_type {};" % (trait, ctype, setter))
+        out.append("// ===== Phase 4 Holder overrides (insert before get_text override) =====")
+        groups = {"Color": ("set_named_color", "Srgb c", "c"),
+                  "Double": ("set_named_double", "double v", "v"),
+                  "Int": ("set_named_int", "int v", "v"),
+                  "Bool": ("set_named_bool", "bool v", "v"),
+                  "Str": ("set_named_string", "const std::string& v", "v")}
+        for kind in ("Color", "Double", "Int", "Bool", "Str"):
+            vname, arg, var = groups[kind]
+            out.append("    bool %s(const std::string& name, %s) override {" % (vname, arg))
+            branches = []
+            if kind == "Color":
+                branches.append(("bg-color", "set_bg_color", "has_set_bg_color"))
+            for (prop, k), setter in sorted(by_kind.items()):
+                if k == kind:
+                    branches.append((prop, setter, trait_for(setter, kind)))
+            for prop, setter, trait in branches:
+                out.append('        if (name == "%s") {' % prop)
+                out.append("            if constexpr (detail::%s<T>::value) {" % trait)
+                out.append("                w.%s(%s);" % (setter, var))
+                out.append("                return true;")
+                out.append("            }")
+                out.append("        }")
+            out.append("        return false;")
+            out.append("    }")
+        out.append("    bool set_y_range(double lo, double hi) override {")
+        out.append("        if constexpr (detail::has_set_y_range<T>::value) {")
+        out.append("            w.set_y_range(lo, hi);")
+        out.append("            return true;")
+        out.append("        }")
+        out.append("        return false;")
+        out.append("    }")
+        out.append("    bool set_anchor(int i, int bar, double price) override {")
+        out.append("        if constexpr (detail::has_set_anchor<T>::value) {")
+        out.append("            w.set_anchor(i, bar, price);")
+        out.append("            return true;")
+        out.append("        }")
+        out.append("        return false;")
+        out.append("    }")
+        out.append("    bool set_value_str(const std::string& v) override {")
+        out.append("        if constexpr (detail::has_set_value_str<T>::value) {")
+        out.append("            w.set_value(v);")
+        out.append("            return true;")
+        out.append("        }")
+        out.append("        return false;")
+        out.append("    }")
         print("\n".join(out))
         return
     print("unknown mode: " + mode, file=sys.stderr)

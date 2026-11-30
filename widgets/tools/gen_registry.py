@@ -178,6 +178,79 @@ struct IWidget {{
     virtual bool set_want_returns(bool) {{ return false; }}
     virtual bool set_yalign(double) {{ return false; }}
     virtual bool set_checked_items(const std::string&) {{ return false; }}
+    virtual bool set_bar_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_trough_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_grid_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_selected_fill_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_selected_text_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_today_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_dim_text_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_weekends_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_disabled_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_default_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_none_color_rgb(int, int, int) {{ return false; }}
+    // Phase 3: per-widget custom properties (proposal §2.11–§2.22).
+    virtual bool set_show_text(bool) {{ return false; }}
+    virtual bool set_pulsing(bool) {{ return false; }}
+    virtual bool set_inverted(bool) {{ return false; }}
+    virtual bool set_position(double) {{ return false; }}
+    virtual bool set_min(double) {{ return false; }}
+    virtual bool set_max(double) {{ return false; }}
+    virtual bool set_show_week_numbers(bool) {{ return false; }}
+    virtual bool set_stretch(bool) {{ return false; }}
+    virtual bool set_proportional(bool) {{ return false; }}
+    virtual bool set_center(bool) {{ return false; }}
+    virtual bool set_tab_width(int) {{ return false; }}
+    virtual bool set_tab_position(int) {{ return false; }}
+    virtual bool set_group_index(int) {{ return false; }}
+    virtual bool set_allow_all_up(bool) {{ return false; }}
+    virtual bool set_flat(bool) {{ return false; }}
+    virtual bool set_view_style(int) {{ return false; }}
+    virtual bool set_grid_lines(bool) {{ return false; }}
+    virtual bool set_row_select(bool) {{ return false; }}
+    virtual bool set_sort_type(int) {{ return false; }}
+    virtual bool set_indent(int) {{ return false; }}
+    virtual bool set_show_buttons(bool) {{ return false; }}
+    virtual bool set_show_lines(bool) {{ return false; }}
+    virtual bool set_show_root(bool) {{ return false; }}
+    virtual bool set_min_size(int) {{ return false; }}
+    virtual bool set_resize_style(int) {{ return false; }}
+    virtual bool set_auto_snap(bool) {{ return false; }}
+    virtual bool set_position(int) {{ return false; }}
+    virtual bool set_size_grip(bool) {{ return false; }}
+    virtual bool set_show_captions(bool) {{ return false; }}
+    virtual bool set_button_width(int) {{ return false; }}
+    virtual bool set_button_height(int) {{ return false; }}
+    virtual bool set_shape(int) {{ return false; }}
+    virtual bool set_pen_color(Srgb) {{ return false; }}
+    virtual bool set_pen_width(int) {{ return false; }}
+    virtual bool set_frozen_cols(int) {{ return false; }}
+    virtual bool set_frozen_rows(int) {{ return false; }}
+    virtual bool set_default_col_width(int) {{ return false; }}
+    virtual bool set_grid_line_width(int) {{ return false; }}
+    virtual bool set_size(int, int) {{ return false; }}
+    virtual bool set_inset(int) {{ return false; }}
+    virtual bool set_top_inset(int) {{ return false; }}
+    virtual bool set_header_height(int) {{ return false; }}
+    virtual bool set_headers_visible(bool) {{ return false; }}
+    virtual bool set_current_page(int) {{ return false; }}
+    virtual bool set_tab_height(int) {{ return false; }}
+    virtual bool set_pixel_size(int) {{ return false; }}
+    virtual bool set_filename(const std::string&) {{ return false; }}
+    virtual bool set_date(int, int, int) {{ return false; }}
+    virtual bool set_orientation(int) {{ return false; }}
+    // Phase 4: Stock/Instrumentation families (proposal 2.22, Flag 12).
+    // Named dispatch: the Inspector passes the prop name and the
+    // Holder forwards to the widget's real setter. Default no-op,
+    // false = no such setter.
+    virtual bool set_named_color(const std::string&, Srgb) {{ return false; }}
+    virtual bool set_named_double(const std::string&, double) {{ return false; }}
+    virtual bool set_named_int(const std::string&, int) {{ return false; }}
+    virtual bool set_named_bool(const std::string&, bool) {{ return false; }}
+    virtual bool set_named_string(const std::string&, const std::string&) {{ return false; }}
+    virtual bool set_y_range(double, double) {{ return false; }}
+    virtual bool set_anchor(int, int, double) {{ return false; }}
+    virtual bool set_value_str(const std::string&) {{ return false; }}
     virtual std::string get_text() {{ return ""; }}
     // Phase 2, Flag 10: raw pointer/keyboard callbacks, set by the
     // generator on the Holder when the corresponding Lazarus event
@@ -479,6 +552,670 @@ template <typename, typename = void>
 struct has_set_checked_items : std::false_type {{}};
 template <typename T>
 struct has_set_checked_items<T, std::void_t<decltype(static_cast<void (T::*)(const std::string&)>(&T::set_checked_items))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_bar_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_bar_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_bar_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_trough_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_trough_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_trough_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_grid_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_grid_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_grid_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_selected_fill_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_selected_fill_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_selected_fill_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_selected_text_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_selected_text_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_selected_text_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_today_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_today_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_today_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_dim_text_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_dim_text_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_dim_text_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_weekends_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_weekends_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_weekends_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_disabled_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_disabled_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_disabled_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_default_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_default_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_default_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_none_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_none_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_none_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_show_text : std::false_type {{}};
+template <typename T>
+struct has_set_show_text<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_text))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_pulsing : std::false_type {{}};
+template <typename T>
+struct has_set_pulsing<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_pulsing))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_inverted : std::false_type {{}};
+template <typename T>
+struct has_set_inverted<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_inverted))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_position : std::false_type {{}};
+template <typename T>
+struct has_set_position<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_position))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_min : std::false_type {{}};
+template <typename T>
+struct has_set_min<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_min))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_max : std::false_type {{}};
+template <typename T>
+struct has_set_max<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_max))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_show_week_numbers : std::false_type {{}};
+template <typename T>
+struct has_set_show_week_numbers<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_week_numbers))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_stretch : std::false_type {{}};
+template <typename T>
+struct has_set_stretch<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_stretch))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_proportional : std::false_type {{}};
+template <typename T>
+struct has_set_proportional<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_proportional))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_center : std::false_type {{}};
+template <typename T>
+struct has_set_center<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_center))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_tab_width : std::false_type {{}};
+template <typename T>
+struct has_set_tab_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_tab_width))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_tab_position : std::false_type {{}};
+template <typename T>
+struct has_set_tab_position<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_tab_position))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_group_index : std::false_type {{}};
+template <typename T>
+struct has_set_group_index<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_group_index))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_allow_all_up : std::false_type {{}};
+template <typename T>
+struct has_set_allow_all_up<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_allow_all_up))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_flat : std::false_type {{}};
+template <typename T>
+struct has_set_flat<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_flat))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_view_style : std::false_type {{}};
+template <typename T>
+struct has_set_view_style<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_view_style))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_grid_lines : std::false_type {{}};
+template <typename T>
+struct has_set_grid_lines<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_grid_lines))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_row_select : std::false_type {{}};
+template <typename T>
+struct has_set_row_select<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_row_select))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_sort_type : std::false_type {{}};
+template <typename T>
+struct has_set_sort_type<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_sort_type))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_indent : std::false_type {{}};
+template <typename T>
+struct has_set_indent<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_indent))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_show_buttons : std::false_type {{}};
+template <typename T>
+struct has_set_show_buttons<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_buttons))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_show_lines : std::false_type {{}};
+template <typename T>
+struct has_set_show_lines<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_lines))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_show_root : std::false_type {{}};
+template <typename T>
+struct has_set_show_root<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_root))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_min_size : std::false_type {{}};
+template <typename T>
+struct has_set_min_size<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_min_size))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_resize_style : std::false_type {{}};
+template <typename T>
+struct has_set_resize_style<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_resize_style))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_auto_snap : std::false_type {{}};
+template <typename T>
+struct has_set_auto_snap<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_auto_snap))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_position_int : std::false_type {{}};
+template <typename T>
+struct has_set_position_int<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_position))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_size_grip : std::false_type {{}};
+template <typename T>
+struct has_set_size_grip<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_size_grip))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_show_captions : std::false_type {{}};
+template <typename T>
+struct has_set_show_captions<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_captions))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_button_width : std::false_type {{}};
+template <typename T>
+struct has_set_button_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_button_width))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_button_height : std::false_type {{}};
+template <typename T>
+struct has_set_button_height<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_button_height))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_shape : std::false_type {{}};
+template <typename T>
+struct has_set_shape<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_shape))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_pen_color : std::false_type {{}};
+template <typename T>
+struct has_set_pen_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_pen_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_pen_width : std::false_type {{}};
+template <typename T>
+struct has_set_pen_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_pen_width))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_frozen_cols : std::false_type {{}};
+template <typename T>
+struct has_set_frozen_cols<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_frozen_cols))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_frozen_rows : std::false_type {{}};
+template <typename T>
+struct has_set_frozen_rows<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_frozen_rows))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_default_col_width : std::false_type {{}};
+template <typename T>
+struct has_set_default_col_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_default_col_width))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_grid_line_width : std::false_type {{}};
+template <typename T>
+struct has_set_grid_line_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_grid_line_width))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_size : std::false_type {{}};
+template <typename T>
+struct has_set_size<T, std::void_t<decltype(static_cast<void (T::*)(int, int)>(&T::set_size))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_inset : std::false_type {{}};
+template <typename T>
+struct has_set_inset<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_inset))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_top_inset : std::false_type {{}};
+template <typename T>
+struct has_set_top_inset<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_top_inset))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_header_height : std::false_type {{}};
+template <typename T>
+struct has_set_header_height<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_header_height))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_headers_visible : std::false_type {{}};
+template <typename T>
+struct has_set_headers_visible<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_headers_visible))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_current_page : std::false_type {{}};
+template <typename T>
+struct has_set_current_page<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_current_page))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_tab_height : std::false_type {{}};
+template <typename T>
+struct has_set_tab_height<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_tab_height))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_pixel_size : std::false_type {{}};
+template <typename T>
+struct has_set_pixel_size<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_pixel_size))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_filename : std::false_type {{}};
+template <typename T>
+struct has_set_filename<T, std::void_t<decltype(std::declval<T&>().set_filename(std::declval<std::string>()))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_date : std::false_type {{}};
+template <typename T>
+struct has_set_date<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_date))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_orientation : std::false_type {{}};
+template <typename T>
+struct has_set_orientation<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_orientation))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_alarm_hi : std::false_type {{}};
+template <typename T>
+struct has_set_alarm_hi<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_alarm_hi))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_alarm_hi_hi : std::false_type {{}};
+template <typename T>
+struct has_set_alarm_hi_hi<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_alarm_hi_hi))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_alarm_lo : std::false_type {{}};
+template <typename T>
+struct has_set_alarm_lo<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_alarm_lo))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_alarm_lo_lo : std::false_type {{}};
+template <typename T>
+struct has_set_alarm_lo_lo<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_alarm_lo_lo))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_all : std::false_type {{}};
+template <typename T>
+struct has_set_all<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_all))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_amber : std::false_type {{}};
+template <typename T>
+struct has_set_amber<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_amber))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_amber_brightness : std::false_type {{}};
+template <typename T>
+struct has_set_amber_brightness<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_amber_brightness))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_amber_color : std::false_type {{}};
+template <typename T>
+struct has_set_amber_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_amber_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_anchor : std::false_type {{}};
+template <typename T>
+struct has_set_anchor<T, std::void_t<decltype(static_cast<void (T::*)(int, int, double)>(&T::set_anchor))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_annotation_text : std::false_type {{}};
+template <typename T>
+struct has_set_annotation_text<T, std::void_t<decltype(static_cast<void (T::*)(const std::string&)>(&T::set_annotation_text))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_auto_y : std::false_type {{}};
+template <typename T>
+struct has_set_auto_y<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_auto_y))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_axis_color : std::false_type {{}};
+template <typename T>
+struct has_set_axis_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_axis_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_axis_h : std::false_type {{}};
+template <typename T>
+struct has_set_axis_h<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_axis_h))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_axis_w : std::false_type {{}};
+template <typename T>
+struct has_set_axis_w<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_axis_w))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_base_line_color : std::false_type {{}};
+template <typename T>
+struct has_set_base_line_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_base_line_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_base_value : std::false_type {{}};
+template <typename T>
+struct has_set_base_value<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_base_value))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_baseline : std::false_type {{}};
+template <typename T>
+struct has_set_baseline<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_baseline))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_baseline_color : std::false_type {{}};
+template <typename T>
+struct has_set_baseline_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_baseline_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_beacon_color : std::false_type {{}};
+template <typename T>
+struct has_set_beacon_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_beacon_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_bezel_color : std::false_type {{}};
+template <typename T>
+struct has_set_bezel_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_bezel_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_bg_color : std::false_type {{}};
+template <typename T>
+struct has_set_bg_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_bg_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_bins : std::false_type {{}};
+template <typename T>
+struct has_set_bins<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_bins))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_blue : std::false_type {{}};
+template <typename T>
+struct has_set_blue<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_blue))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_blue_channel_color : std::false_type {{}};
+template <typename T>
+struct has_set_blue_channel_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_blue_channel_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_blue_color : std::false_type {{}};
+template <typename T>
+struct has_set_blue_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_blue_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_brick_size : std::false_type {{}};
+template <typename T>
+struct has_set_brick_size<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_brick_size))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_brightness : std::false_type {{}};
+template <typename T>
+struct has_set_brightness<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_brightness))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_candle_down_color : std::false_type {{}};
+template <typename T>
+struct has_set_candle_down_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_candle_down_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_candle_up_color : std::false_type {{}};
+template <typename T>
+struct has_set_candle_up_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_candle_up_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_color : std::false_type {{}};
+template <typename T>
+struct has_set_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_corr_color : std::false_type {{}};
+template <typename T>
+struct has_set_corr_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_corr_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_dark_color : std::false_type {{}};
+template <typename T>
+struct has_set_dark_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_dark_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_decimal_places : std::false_type {{}};
+template <typename T>
+struct has_set_decimal_places<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_decimal_places))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_dim_color : std::false_type {{}};
+template <typename T>
+struct has_set_dim_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_dim_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_dimred_color : std::false_type {{}};
+template <typename T>
+struct has_set_dimred_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_dimred_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_down_color : std::false_type {{}};
+template <typename T>
+struct has_set_down_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_down_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_down_fill_color : std::false_type {{}};
+template <typename T>
+struct has_set_down_fill_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_down_fill_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_engraved_color : std::false_type {{}};
+template <typename T>
+struct has_set_engraved_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_engraved_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_face_color : std::false_type {{}};
+template <typename T>
+struct has_set_face_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_face_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_face_down_color : std::false_type {{}};
+template <typename T>
+struct has_set_face_down_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_face_down_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_flash_rate : std::false_type {{}};
+template <typename T>
+struct has_set_flash_rate<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_flash_rate))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_green : std::false_type {{}};
+template <typename T>
+struct has_set_green<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_green))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_green_brightness : std::false_type {{}};
+template <typename T>
+struct has_set_green_brightness<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_green_brightness))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_green_channel_color : std::false_type {{}};
+template <typename T>
+struct has_set_green_channel_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_green_channel_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_green_color : std::false_type {{}};
+template <typename T>
+struct has_set_green_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_green_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_greenlit_color : std::false_type {{}};
+template <typename T>
+struct has_set_greenlit_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_greenlit_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_grey_color : std::false_type {{}};
+template <typename T>
+struct has_set_grey_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_grey_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_grid_color : std::false_type {{}};
+template <typename T>
+struct has_set_grid_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_grid_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_grid_cols : std::false_type {{}};
+template <typename T>
+struct has_set_grid_cols<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_grid_cols))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_grid_rows : std::false_type {{}};
+template <typename T>
+struct has_set_grid_rows<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_grid_rows))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_horizontal : std::false_type {{}};
+template <typename T>
+struct has_set_horizontal<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_horizontal))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_hover_color : std::false_type {{}};
+template <typename T>
+struct has_set_hover_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_hover_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_ink_color : std::false_type {{}};
+template <typename T>
+struct has_set_ink_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_ink_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_key_in : std::false_type {{}};
+template <typename T>
+struct has_set_key_in<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_key_in))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_label_color : std::false_type {{}};
+template <typename T>
+struct has_set_label_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_label_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_labels_text : std::false_type {{}};
+template <typename T>
+struct has_set_labels_text<T, std::void_t<decltype(static_cast<void (T::*)(const std::string&)>(&T::set_labels_text))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_lead_color : std::false_type {{}};
+template <typename T>
+struct has_set_lead_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_lead_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_lens_color : std::false_type {{}};
+template <typename T>
+struct has_set_lens_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_lens_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_level : std::false_type {{}};
+template <typename T>
+struct has_set_level<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_level))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_level_color : std::false_type {{}};
+template <typename T>
+struct has_set_level_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_level_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_lever_line_width : std::false_type {{}};
+template <typename T>
+struct has_set_lever_line_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_lever_line_width))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_line_color : std::false_type {{}};
+template <typename T>
+struct has_set_line_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_line_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_line_width : std::false_type {{}};
+template <typename T>
+struct has_set_line_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_line_width))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_lit_color : std::false_type {{}};
+template <typename T>
+struct has_set_lit_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_lit_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_marker_line_width : std::false_type {{}};
+template <typename T>
+struct has_set_marker_line_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_marker_line_width))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_mirror_color : std::false_type {{}};
+template <typename T>
+struct has_set_mirror_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_mirror_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_needle_color : std::false_type {{}};
+template <typename T>
+struct has_set_needle_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_needle_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_needle_line_width : std::false_type {{}};
+template <typename T>
+struct has_set_needle_line_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_needle_line_width))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_on : std::false_type {{}};
+template <typename T>
+struct has_set_on<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_on))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_pale_color : std::false_type {{}};
+template <typename T>
+struct has_set_pale_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_pale_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_panel_color : std::false_type {{}};
+template <typename T>
+struct has_set_panel_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_panel_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_phase : std::false_type {{}};
+template <typename T>
+struct has_set_phase<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_phase))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_plate_color : std::false_type {{}};
+template <typename T>
+struct has_set_plate_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_plate_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_poc_color : std::false_type {{}};
+template <typename T>
+struct has_set_poc_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_poc_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_pointer_line_width : std::false_type {{}};
+template <typename T>
+struct has_set_pointer_line_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_pointer_line_width))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_positions : std::false_type {{}};
+template <typename T>
+struct has_set_positions<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_positions))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_red : std::false_type {{}};
+template <typename T>
+struct has_set_red<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_red))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_red_brightness : std::false_type {{}};
+template <typename T>
+struct has_set_red_brightness<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_red_brightness))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_red_channel_color : std::false_type {{}};
+template <typename T>
+struct has_set_red_channel_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_red_channel_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_red_color : std::false_type {{}};
+template <typename T>
+struct has_set_red_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_red_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_redlit_color : std::false_type {{}};
+template <typename T>
+struct has_set_redlit_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_redlit_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_ring_color : std::false_type {{}};
+template <typename T>
+struct has_set_ring_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_ring_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_rocker_color : std::false_type {{}};
+template <typename T>
+struct has_set_rocker_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_rocker_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_scatter_color : std::false_type {{}};
+template <typename T>
+struct has_set_scatter_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_scatter_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_screw_color : std::false_type {{}};
+template <typename T>
+struct has_set_screw_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_screw_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_screw_ring_color : std::false_type {{}};
+template <typename T>
+struct has_set_screw_ring_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_screw_ring_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_segment_off_color : std::false_type {{}};
+template <typename T>
+struct has_set_segment_off_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_segment_off_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_segment_on_color : std::false_type {{}};
+template <typename T>
+struct has_set_segment_on_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_segment_on_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_steel_color : std::false_type {{}};
+template <typename T>
+struct has_set_steel_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_steel_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_surface_color : std::false_type {{}};
+template <typename T>
+struct has_set_surface_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_surface_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_surround_color : std::false_type {{}};
+template <typename T>
+struct has_set_surround_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_surround_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_swatch_outline_color : std::false_type {{}};
+template <typename T>
+struct has_set_swatch_outline_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_swatch_outline_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_symbol : std::false_type {{}};
+template <typename T>
+struct has_set_symbol<T, std::void_t<decltype(static_cast<void (T::*)(const std::string&)>(&T::set_symbol))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_text_color : std::false_type {{}};
+template <typename T>
+struct has_set_text_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_text_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_tick_color : std::false_type {{}};
+template <typename T>
+struct has_set_tick_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_tick_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_tier_outline_color : std::false_type {{}};
+template <typename T>
+struct has_set_tier_outline_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_tier_outline_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_up_color : std::false_type {{}};
+template <typename T>
+struct has_set_up_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_up_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_up_fill_color : std::false_type {{}};
+template <typename T>
+struct has_set_up_fill_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_up_fill_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_value_str : std::false_type {{}};
+template <typename T>
+struct has_set_value_str<T, std::void_t<decltype(static_cast<void (T::*)(const std::string&)>(&T::set_value))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_view_count : std::false_type {{}};
+template <typename T>
+struct has_set_view_count<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_view_count))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_view_first : std::false_type {{}};
+template <typename T>
+struct has_set_view_first<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_view_first))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_vwap_color : std::false_type {{}};
+template <typename T>
+struct has_set_vwap_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_vwap_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_white_color : std::false_type {{}};
+template <typename T>
+struct has_set_white_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_white_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_window : std::false_type {{}};
+template <typename T>
+struct has_set_window<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_window))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_y_range : std::false_type {{}};
+template <typename T>
+struct has_set_y_range<T, std::void_t<decltype(static_cast<void (T::*)(double, double)>(&T::set_y_range))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_zero_line_color : std::false_type {{}};
+template <typename T>
+struct has_set_zero_line_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_zero_line_color))>> : std::true_type {{}};
 }}  // namespace detail
 
 template <typename T>
@@ -1004,6 +1741,1104 @@ struct Holder : IWidget {{
     bool set_checked_items(const std::string& v) override {{
         if constexpr (detail::has_set_checked_items<T>::value) {{
             w.set_checked_items(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_bar_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_bar_color_rgb<T>::value) {{
+            w.set_bar_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_trough_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_trough_color_rgb<T>::value) {{
+            w.set_trough_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_grid_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_grid_color_rgb<T>::value) {{
+            w.set_grid_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_selected_fill_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_selected_fill_color_rgb<T>::value) {{
+            w.set_selected_fill_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_selected_text_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_selected_text_color_rgb<T>::value) {{
+            w.set_selected_text_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_today_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_today_color_rgb<T>::value) {{
+            w.set_today_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_dim_text_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_dim_text_color_rgb<T>::value) {{
+            w.set_dim_text_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_weekends_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_weekends_color_rgb<T>::value) {{
+            w.set_weekends_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_disabled_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_disabled_color_rgb<T>::value) {{
+            w.set_disabled_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_default_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_default_color_rgb<T>::value) {{
+            w.set_default_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_none_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_none_color_rgb<T>::value) {{
+            w.set_none_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_show_text(bool v) override {{
+        if constexpr (detail::has_set_show_text<T>::value) {{
+            w.set_show_text(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_pulsing(bool v) override {{
+        if constexpr (detail::has_set_pulsing<T>::value) {{
+            w.set_pulsing(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_inverted(bool v) override {{
+        if constexpr (detail::has_set_inverted<T>::value) {{
+            w.set_inverted(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_position(double v) override {{
+        if constexpr (detail::has_set_position<T>::value) {{
+            w.set_position(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_min(double v) override {{
+        if constexpr (detail::has_set_min<T>::value) {{
+            w.set_min(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_max(double v) override {{
+        if constexpr (detail::has_set_max<T>::value) {{
+            w.set_max(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_show_week_numbers(bool v) override {{
+        if constexpr (detail::has_set_show_week_numbers<T>::value) {{
+            w.set_show_week_numbers(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_stretch(bool v) override {{
+        if constexpr (detail::has_set_stretch<T>::value) {{
+            w.set_stretch(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_proportional(bool v) override {{
+        if constexpr (detail::has_set_proportional<T>::value) {{
+            w.set_proportional(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_center(bool v) override {{
+        if constexpr (detail::has_set_center<T>::value) {{
+            w.set_center(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_tab_width(int v) override {{
+        if constexpr (detail::has_set_tab_width<T>::value) {{
+            w.set_tab_width(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_tab_position(int v) override {{
+        if constexpr (detail::has_set_tab_position<T>::value) {{
+            w.set_tab_position(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_group_index(int v) override {{
+        if constexpr (detail::has_set_group_index<T>::value) {{
+            w.set_group_index(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_allow_all_up(bool v) override {{
+        if constexpr (detail::has_set_allow_all_up<T>::value) {{
+            w.set_allow_all_up(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_flat(bool v) override {{
+        if constexpr (detail::has_set_flat<T>::value) {{
+            w.set_flat(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_view_style(int v) override {{
+        if constexpr (detail::has_set_view_style<T>::value) {{
+            w.set_view_style(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_grid_lines(bool v) override {{
+        if constexpr (detail::has_set_grid_lines<T>::value) {{
+            w.set_grid_lines(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_row_select(bool v) override {{
+        if constexpr (detail::has_set_row_select<T>::value) {{
+            w.set_row_select(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_sort_type(int v) override {{
+        if constexpr (detail::has_set_sort_type<T>::value) {{
+            w.set_sort_type(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_indent(int v) override {{
+        if constexpr (detail::has_set_indent<T>::value) {{
+            w.set_indent(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_show_buttons(bool v) override {{
+        if constexpr (detail::has_set_show_buttons<T>::value) {{
+            w.set_show_buttons(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_show_lines(bool v) override {{
+        if constexpr (detail::has_set_show_lines<T>::value) {{
+            w.set_show_lines(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_show_root(bool v) override {{
+        if constexpr (detail::has_set_show_root<T>::value) {{
+            w.set_show_root(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_min_size(int v) override {{
+        if constexpr (detail::has_set_min_size<T>::value) {{
+            w.set_min_size(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_resize_style(int v) override {{
+        if constexpr (detail::has_set_resize_style<T>::value) {{
+            w.set_resize_style(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_auto_snap(bool v) override {{
+        if constexpr (detail::has_set_auto_snap<T>::value) {{
+            w.set_auto_snap(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_position(int v) override {{
+        if constexpr (detail::has_set_position_int<T>::value) {{
+            w.set_position(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_size_grip(bool v) override {{
+        if constexpr (detail::has_set_size_grip<T>::value) {{
+            w.set_size_grip(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_show_captions(bool v) override {{
+        if constexpr (detail::has_set_show_captions<T>::value) {{
+            w.set_show_captions(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_button_width(int v) override {{
+        if constexpr (detail::has_set_button_width<T>::value) {{
+            w.set_button_width(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_button_height(int v) override {{
+        if constexpr (detail::has_set_button_height<T>::value) {{
+            w.set_button_height(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_shape(int v) override {{
+        if constexpr (detail::has_set_shape<T>::value) {{
+            w.set_shape(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_pen_color(Srgb v) override {{
+        if constexpr (detail::has_set_pen_color<T>::value) {{
+            w.set_pen_color(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_pen_width(int v) override {{
+        if constexpr (detail::has_set_pen_width<T>::value) {{
+            w.set_pen_width(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_frozen_cols(int v) override {{
+        if constexpr (detail::has_set_frozen_cols<T>::value) {{
+            w.set_frozen_cols(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_frozen_rows(int v) override {{
+        if constexpr (detail::has_set_frozen_rows<T>::value) {{
+            w.set_frozen_rows(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_default_col_width(int v) override {{
+        if constexpr (detail::has_set_default_col_width<T>::value) {{
+            w.set_default_col_width(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_grid_line_width(int v) override {{
+        if constexpr (detail::has_set_grid_line_width<T>::value) {{
+            w.set_grid_line_width(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_size(int a, int b) override {{
+        if constexpr (detail::has_set_size<T>::value) {{
+            w.set_size(a, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_inset(int v) override {{
+        if constexpr (detail::has_set_inset<T>::value) {{
+            w.set_inset(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_top_inset(int v) override {{
+        if constexpr (detail::has_set_top_inset<T>::value) {{
+            w.set_top_inset(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_header_height(int v) override {{
+        if constexpr (detail::has_set_header_height<T>::value) {{
+            w.set_header_height(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_headers_visible(bool v) override {{
+        if constexpr (detail::has_set_headers_visible<T>::value) {{
+            w.set_headers_visible(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_current_page(int v) override {{
+        if constexpr (detail::has_set_current_page<T>::value) {{
+            w.set_current_page(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_tab_height(int v) override {{
+        if constexpr (detail::has_set_tab_height<T>::value) {{
+            w.set_tab_height(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_pixel_size(int v) override {{
+        if constexpr (detail::has_set_pixel_size<T>::value) {{
+            w.set_pixel_size(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_filename(const std::string& v) override {{
+        if constexpr (detail::has_set_filename<T>::value) {{
+            w.set_filename(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_date(int y, int m, int d) override {{
+        if constexpr (detail::has_set_date<T>::value) {{
+            w.set_date(y, m, d);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_orientation(int v) override {{
+        if constexpr (detail::has_set_orientation<T>::value) {{
+            w.set_orientation(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_named_color(const std::string& name, Srgb c) override {{
+        if (name == "bg-color") {{
+            if constexpr (detail::has_set_bg_color<T>::value) {{
+                w.set_bg_color(c);
+                return true;
+            }}
+        }}
+        if (name == "amber-color") {{
+            if constexpr (detail::has_set_amber_color<T>::value) {{
+                w.set_amber_color(c);
+                return true;
+            }}
+        }}
+        if (name == "axis-color") {{
+            if constexpr (detail::has_set_axis_color<T>::value) {{
+                w.set_axis_color(c);
+                return true;
+            }}
+        }}
+        if (name == "base-line-color") {{
+            if constexpr (detail::has_set_base_line_color<T>::value) {{
+                w.set_base_line_color(c);
+                return true;
+            }}
+        }}
+        if (name == "baseline-color") {{
+            if constexpr (detail::has_set_baseline_color<T>::value) {{
+                w.set_baseline_color(c);
+                return true;
+            }}
+        }}
+        if (name == "beacon-color") {{
+            if constexpr (detail::has_set_beacon_color<T>::value) {{
+                w.set_beacon_color(c);
+                return true;
+            }}
+        }}
+        if (name == "bezel-color") {{
+            if constexpr (detail::has_set_bezel_color<T>::value) {{
+                w.set_bezel_color(c);
+                return true;
+            }}
+        }}
+        if (name == "blue-channel-color") {{
+            if constexpr (detail::has_set_blue_channel_color<T>::value) {{
+                w.set_blue_channel_color(c);
+                return true;
+            }}
+        }}
+        if (name == "blue-color") {{
+            if constexpr (detail::has_set_blue_color<T>::value) {{
+                w.set_blue_color(c);
+                return true;
+            }}
+        }}
+        if (name == "candle-down-color") {{
+            if constexpr (detail::has_set_candle_down_color<T>::value) {{
+                w.set_candle_down_color(c);
+                return true;
+            }}
+        }}
+        if (name == "candle-up-color") {{
+            if constexpr (detail::has_set_candle_up_color<T>::value) {{
+                w.set_candle_up_color(c);
+                return true;
+            }}
+        }}
+        if (name == "color") {{
+            if constexpr (detail::has_set_color<T>::value) {{
+                w.set_color(c);
+                return true;
+            }}
+        }}
+        if (name == "corr-color") {{
+            if constexpr (detail::has_set_corr_color<T>::value) {{
+                w.set_corr_color(c);
+                return true;
+            }}
+        }}
+        if (name == "dark-color") {{
+            if constexpr (detail::has_set_dark_color<T>::value) {{
+                w.set_dark_color(c);
+                return true;
+            }}
+        }}
+        if (name == "dim-color") {{
+            if constexpr (detail::has_set_dim_color<T>::value) {{
+                w.set_dim_color(c);
+                return true;
+            }}
+        }}
+        if (name == "dimred-color") {{
+            if constexpr (detail::has_set_dimred_color<T>::value) {{
+                w.set_dimred_color(c);
+                return true;
+            }}
+        }}
+        if (name == "down-color") {{
+            if constexpr (detail::has_set_down_color<T>::value) {{
+                w.set_down_color(c);
+                return true;
+            }}
+        }}
+        if (name == "down-fill-color") {{
+            if constexpr (detail::has_set_down_fill_color<T>::value) {{
+                w.set_down_fill_color(c);
+                return true;
+            }}
+        }}
+        if (name == "engraved-color") {{
+            if constexpr (detail::has_set_engraved_color<T>::value) {{
+                w.set_engraved_color(c);
+                return true;
+            }}
+        }}
+        if (name == "face-color") {{
+            if constexpr (detail::has_set_face_color<T>::value) {{
+                w.set_face_color(c);
+                return true;
+            }}
+        }}
+        if (name == "face-down-color") {{
+            if constexpr (detail::has_set_face_down_color<T>::value) {{
+                w.set_face_down_color(c);
+                return true;
+            }}
+        }}
+        if (name == "fill-color") {{
+            if constexpr (detail::has_set_fill_color<T>::value) {{
+                w.set_fill_color(c);
+                return true;
+            }}
+        }}
+        if (name == "green-channel-color") {{
+            if constexpr (detail::has_set_green_channel_color<T>::value) {{
+                w.set_green_channel_color(c);
+                return true;
+            }}
+        }}
+        if (name == "green-color") {{
+            if constexpr (detail::has_set_green_color<T>::value) {{
+                w.set_green_color(c);
+                return true;
+            }}
+        }}
+        if (name == "greenlit-color") {{
+            if constexpr (detail::has_set_greenlit_color<T>::value) {{
+                w.set_greenlit_color(c);
+                return true;
+            }}
+        }}
+        if (name == "grey-color") {{
+            if constexpr (detail::has_set_grey_color<T>::value) {{
+                w.set_grey_color(c);
+                return true;
+            }}
+        }}
+        if (name == "grid-color") {{
+            if constexpr (detail::has_set_grid_color<T>::value) {{
+                w.set_grid_color(c);
+                return true;
+            }}
+        }}
+        if (name == "hover-color") {{
+            if constexpr (detail::has_set_hover_color<T>::value) {{
+                w.set_hover_color(c);
+                return true;
+            }}
+        }}
+        if (name == "ink-color") {{
+            if constexpr (detail::has_set_ink_color<T>::value) {{
+                w.set_ink_color(c);
+                return true;
+            }}
+        }}
+        if (name == "label-color") {{
+            if constexpr (detail::has_set_label_color<T>::value) {{
+                w.set_label_color(c);
+                return true;
+            }}
+        }}
+        if (name == "lead-color") {{
+            if constexpr (detail::has_set_lead_color<T>::value) {{
+                w.set_lead_color(c);
+                return true;
+            }}
+        }}
+        if (name == "lens-color") {{
+            if constexpr (detail::has_set_lens_color<T>::value) {{
+                w.set_lens_color(c);
+                return true;
+            }}
+        }}
+        if (name == "level-color") {{
+            if constexpr (detail::has_set_level_color<T>::value) {{
+                w.set_level_color(c);
+                return true;
+            }}
+        }}
+        if (name == "line-color") {{
+            if constexpr (detail::has_set_line_color<T>::value) {{
+                w.set_line_color(c);
+                return true;
+            }}
+        }}
+        if (name == "lit-color") {{
+            if constexpr (detail::has_set_lit_color<T>::value) {{
+                w.set_lit_color(c);
+                return true;
+            }}
+        }}
+        if (name == "mirror-color") {{
+            if constexpr (detail::has_set_mirror_color<T>::value) {{
+                w.set_mirror_color(c);
+                return true;
+            }}
+        }}
+        if (name == "needle-color") {{
+            if constexpr (detail::has_set_needle_color<T>::value) {{
+                w.set_needle_color(c);
+                return true;
+            }}
+        }}
+        if (name == "pale-color") {{
+            if constexpr (detail::has_set_pale_color<T>::value) {{
+                w.set_pale_color(c);
+                return true;
+            }}
+        }}
+        if (name == "panel-color") {{
+            if constexpr (detail::has_set_panel_color<T>::value) {{
+                w.set_panel_color(c);
+                return true;
+            }}
+        }}
+        if (name == "plate-color") {{
+            if constexpr (detail::has_set_plate_color<T>::value) {{
+                w.set_plate_color(c);
+                return true;
+            }}
+        }}
+        if (name == "poc-color") {{
+            if constexpr (detail::has_set_poc_color<T>::value) {{
+                w.set_poc_color(c);
+                return true;
+            }}
+        }}
+        if (name == "red-channel-color") {{
+            if constexpr (detail::has_set_red_channel_color<T>::value) {{
+                w.set_red_channel_color(c);
+                return true;
+            }}
+        }}
+        if (name == "red-color") {{
+            if constexpr (detail::has_set_red_color<T>::value) {{
+                w.set_red_color(c);
+                return true;
+            }}
+        }}
+        if (name == "redlit-color") {{
+            if constexpr (detail::has_set_redlit_color<T>::value) {{
+                w.set_redlit_color(c);
+                return true;
+            }}
+        }}
+        if (name == "ring-color") {{
+            if constexpr (detail::has_set_ring_color<T>::value) {{
+                w.set_ring_color(c);
+                return true;
+            }}
+        }}
+        if (name == "rocker-color") {{
+            if constexpr (detail::has_set_rocker_color<T>::value) {{
+                w.set_rocker_color(c);
+                return true;
+            }}
+        }}
+        if (name == "scatter-color") {{
+            if constexpr (detail::has_set_scatter_color<T>::value) {{
+                w.set_scatter_color(c);
+                return true;
+            }}
+        }}
+        if (name == "screw-color") {{
+            if constexpr (detail::has_set_screw_color<T>::value) {{
+                w.set_screw_color(c);
+                return true;
+            }}
+        }}
+        if (name == "screw-ring-color") {{
+            if constexpr (detail::has_set_screw_ring_color<T>::value) {{
+                w.set_screw_ring_color(c);
+                return true;
+            }}
+        }}
+        if (name == "segment-off-color") {{
+            if constexpr (detail::has_set_segment_off_color<T>::value) {{
+                w.set_segment_off_color(c);
+                return true;
+            }}
+        }}
+        if (name == "segment-on-color") {{
+            if constexpr (detail::has_set_segment_on_color<T>::value) {{
+                w.set_segment_on_color(c);
+                return true;
+            }}
+        }}
+        if (name == "steel-color") {{
+            if constexpr (detail::has_set_steel_color<T>::value) {{
+                w.set_steel_color(c);
+                return true;
+            }}
+        }}
+        if (name == "surface-color") {{
+            if constexpr (detail::has_set_surface_color<T>::value) {{
+                w.set_surface_color(c);
+                return true;
+            }}
+        }}
+        if (name == "surround-color") {{
+            if constexpr (detail::has_set_surround_color<T>::value) {{
+                w.set_surround_color(c);
+                return true;
+            }}
+        }}
+        if (name == "swatch-outline-color") {{
+            if constexpr (detail::has_set_swatch_outline_color<T>::value) {{
+                w.set_swatch_outline_color(c);
+                return true;
+            }}
+        }}
+        if (name == "text-color") {{
+            if constexpr (detail::has_set_text_color<T>::value) {{
+                w.set_text_color(c);
+                return true;
+            }}
+        }}
+        if (name == "tick-color") {{
+            if constexpr (detail::has_set_tick_color<T>::value) {{
+                w.set_tick_color(c);
+                return true;
+            }}
+        }}
+        if (name == "tier-outline-color") {{
+            if constexpr (detail::has_set_tier_outline_color<T>::value) {{
+                w.set_tier_outline_color(c);
+                return true;
+            }}
+        }}
+        if (name == "up-color") {{
+            if constexpr (detail::has_set_up_color<T>::value) {{
+                w.set_up_color(c);
+                return true;
+            }}
+        }}
+        if (name == "up-fill-color") {{
+            if constexpr (detail::has_set_up_fill_color<T>::value) {{
+                w.set_up_fill_color(c);
+                return true;
+            }}
+        }}
+        if (name == "vwap-color") {{
+            if constexpr (detail::has_set_vwap_color<T>::value) {{
+                w.set_vwap_color(c);
+                return true;
+            }}
+        }}
+        if (name == "white-color") {{
+            if constexpr (detail::has_set_white_color<T>::value) {{
+                w.set_white_color(c);
+                return true;
+            }}
+        }}
+        if (name == "zero-line-color") {{
+            if constexpr (detail::has_set_zero_line_color<T>::value) {{
+                w.set_zero_line_color(c);
+                return true;
+            }}
+        }}
+        return false;
+    }}
+    bool set_named_double(const std::string& name, double v) override {{
+        if (name == "alarm-hi") {{
+            if constexpr (detail::has_set_alarm_hi<T>::value) {{
+                w.set_alarm_hi(v);
+                return true;
+            }}
+        }}
+        if (name == "alarm-hi-hi") {{
+            if constexpr (detail::has_set_alarm_hi_hi<T>::value) {{
+                w.set_alarm_hi_hi(v);
+                return true;
+            }}
+        }}
+        if (name == "alarm-lo") {{
+            if constexpr (detail::has_set_alarm_lo<T>::value) {{
+                w.set_alarm_lo(v);
+                return true;
+            }}
+        }}
+        if (name == "alarm-lo-lo") {{
+            if constexpr (detail::has_set_alarm_lo_lo<T>::value) {{
+                w.set_alarm_lo_lo(v);
+                return true;
+            }}
+        }}
+        if (name == "base-value") {{
+            if constexpr (detail::has_set_base_value<T>::value) {{
+                w.set_base_value(v);
+                return true;
+            }}
+        }}
+        if (name == "baseline") {{
+            if constexpr (detail::has_set_baseline<T>::value) {{
+                w.set_baseline(v);
+                return true;
+            }}
+        }}
+        if (name == "brick-size") {{
+            if constexpr (detail::has_set_brick_size<T>::value) {{
+                w.set_brick_size(v);
+                return true;
+            }}
+        }}
+        if (name == "flash-rate") {{
+            if constexpr (detail::has_set_flash_rate<T>::value) {{
+                w.set_flash_rate(v);
+                return true;
+            }}
+        }}
+        if (name == "level") {{
+            if constexpr (detail::has_set_level<T>::value) {{
+                w.set_level(v);
+                return true;
+            }}
+        }}
+        if (name == "value") {{
+            if constexpr (detail::has_set_value<T>::value) {{
+                w.set_value(v);
+                return true;
+            }}
+        }}
+        if (name == "view-count") {{
+            if constexpr (detail::has_set_view_count<T>::value) {{
+                w.set_view_count(v);
+                return true;
+            }}
+        }}
+        if (name == "view-first") {{
+            if constexpr (detail::has_set_view_first<T>::value) {{
+                w.set_view_first(v);
+                return true;
+            }}
+        }}
+        return false;
+    }}
+    bool set_named_int(const std::string& name, int v) override {{
+        if (name == "amber-brightness") {{
+            if constexpr (detail::has_set_amber_brightness<T>::value) {{
+                w.set_amber_brightness(v);
+                return true;
+            }}
+        }}
+        if (name == "axis-height") {{
+            if constexpr (detail::has_set_axis_h<T>::value) {{
+                w.set_axis_h(v);
+                return true;
+            }}
+        }}
+        if (name == "axis-width") {{
+            if constexpr (detail::has_set_axis_w<T>::value) {{
+                w.set_axis_w(v);
+                return true;
+            }}
+        }}
+        if (name == "bins") {{
+            if constexpr (detail::has_set_bins<T>::value) {{
+                w.set_bins(v);
+                return true;
+            }}
+        }}
+        if (name == "brightness") {{
+            if constexpr (detail::has_set_brightness<T>::value) {{
+                w.set_brightness(v);
+                return true;
+            }}
+        }}
+        if (name == "decimal-places") {{
+            if constexpr (detail::has_set_decimal_places<T>::value) {{
+                w.set_decimal_places(v);
+                return true;
+            }}
+        }}
+        if (name == "green-brightness") {{
+            if constexpr (detail::has_set_green_brightness<T>::value) {{
+                w.set_green_brightness(v);
+                return true;
+            }}
+        }}
+        if (name == "grid-cols") {{
+            if constexpr (detail::has_set_grid_cols<T>::value) {{
+                w.set_grid_cols(v);
+                return true;
+            }}
+        }}
+        if (name == "grid-rows") {{
+            if constexpr (detail::has_set_grid_rows<T>::value) {{
+                w.set_grid_rows(v);
+                return true;
+            }}
+        }}
+        if (name == "lever-line-width") {{
+            if constexpr (detail::has_set_lever_line_width<T>::value) {{
+                w.set_lever_line_width(v);
+                return true;
+            }}
+        }}
+        if (name == "line-width") {{
+            if constexpr (detail::has_set_line_width<T>::value) {{
+                w.set_line_width(v);
+                return true;
+            }}
+        }}
+        if (name == "marker-line-width") {{
+            if constexpr (detail::has_set_marker_line_width<T>::value) {{
+                w.set_marker_line_width(v);
+                return true;
+            }}
+        }}
+        if (name == "needle-line-width") {{
+            if constexpr (detail::has_set_needle_line_width<T>::value) {{
+                w.set_needle_line_width(v);
+                return true;
+            }}
+        }}
+        if (name == "pointer-line-width") {{
+            if constexpr (detail::has_set_pointer_line_width<T>::value) {{
+                w.set_pointer_line_width(v);
+                return true;
+            }}
+        }}
+        if (name == "position") {{
+            if constexpr (detail::has_set_position_int<T>::value) {{
+                w.set_position(v);
+                return true;
+            }}
+        }}
+        if (name == "positions") {{
+            if constexpr (detail::has_set_positions<T>::value) {{
+                w.set_positions(v);
+                return true;
+            }}
+        }}
+        if (name == "red-brightness") {{
+            if constexpr (detail::has_set_red_brightness<T>::value) {{
+                w.set_red_brightness(v);
+                return true;
+            }}
+        }}
+        if (name == "window") {{
+            if constexpr (detail::has_set_window<T>::value) {{
+                w.set_window(v);
+                return true;
+            }}
+        }}
+        return false;
+    }}
+    bool set_named_bool(const std::string& name, bool v) override {{
+        if (name == "all-on") {{
+            if constexpr (detail::has_set_all<T>::value) {{
+                w.set_all(v);
+                return true;
+            }}
+        }}
+        if (name == "amber-on") {{
+            if constexpr (detail::has_set_amber<T>::value) {{
+                w.set_amber(v);
+                return true;
+            }}
+        }}
+        if (name == "auto-y") {{
+            if constexpr (detail::has_set_auto_y<T>::value) {{
+                w.set_auto_y(v);
+                return true;
+            }}
+        }}
+        if (name == "blue-on") {{
+            if constexpr (detail::has_set_blue<T>::value) {{
+                w.set_blue(v);
+                return true;
+            }}
+        }}
+        if (name == "green-on") {{
+            if constexpr (detail::has_set_green<T>::value) {{
+                w.set_green(v);
+                return true;
+            }}
+        }}
+        if (name == "horizontal") {{
+            if constexpr (detail::has_set_horizontal<T>::value) {{
+                w.set_horizontal(v);
+                return true;
+            }}
+        }}
+        if (name == "key-in") {{
+            if constexpr (detail::has_set_key_in<T>::value) {{
+                w.set_key_in(v);
+                return true;
+            }}
+        }}
+        if (name == "on") {{
+            if constexpr (detail::has_set_on<T>::value) {{
+                w.set_on(v);
+                return true;
+            }}
+        }}
+        if (name == "phase") {{
+            if constexpr (detail::has_set_phase<T>::value) {{
+                w.set_phase(v);
+                return true;
+            }}
+        }}
+        if (name == "red-on") {{
+            if constexpr (detail::has_set_red<T>::value) {{
+                w.set_red(v);
+                return true;
+            }}
+        }}
+        return false;
+    }}
+    bool set_named_string(const std::string& name, const std::string& v) override {{
+        if (name == "annotation-text") {{
+            if constexpr (detail::has_set_annotation_text<T>::value) {{
+                w.set_annotation_text(v);
+                return true;
+            }}
+        }}
+        if (name == "labels") {{
+            if constexpr (detail::has_set_labels_text<T>::value) {{
+                w.set_labels_text(v);
+                return true;
+            }}
+        }}
+        if (name == "symbol") {{
+            if constexpr (detail::has_set_symbol<T>::value) {{
+                w.set_symbol(v);
+                return true;
+            }}
+        }}
+        if (name == "value") {{
+            if constexpr (detail::has_set_value_str<T>::value) {{
+                w.set_value(v);
+                return true;
+            }}
+        }}
+        return false;
+    }}
+    bool set_y_range(double lo, double hi) override {{
+        if constexpr (detail::has_set_y_range<T>::value) {{
+            w.set_y_range(lo, hi);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_anchor(int i, int bar, double price) override {{
+        if constexpr (detail::has_set_anchor<T>::value) {{
+            w.set_anchor(i, bar, price);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_value_str(const std::string& v) override {{
+        if constexpr (detail::has_set_value_str<T>::value) {{
+            w.set_value(v);
             return true;
         }}
         return false;
