@@ -766,6 +766,8 @@ public:
 
         (void)y;
 
+        (void)button;
+
         return false;
 
     }
