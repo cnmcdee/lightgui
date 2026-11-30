@@ -46,6 +46,22 @@ private:
 
     bool pressed_ = false;
 
+    int style_ = 0;   // 0 = DropDown, 1 = Simple, 2 = DropDownList
+
+    int drop_down_count_ = 8;
+
+    int drop_down_width_ = 0;   // 0 = same width as the widget
+
+    bool sorted_ = false;
+
+    bool read_only_ = false;   // stored; the widget has no text editing
+
+    int max_length_ = 0;   // stored; the widget has no text editing
+
+    bool auto_complete_ = false;   // stored; the widget has no text editing
+
+    int char_case_ = 0;   // stored; the widget has no text editing
+
     int row_height()
 
     {
@@ -58,7 +74,15 @@ private:
 
     {
 
-        return 8;
+        return drop_down_count_;
+
+    }
+
+    int popup_width()
+
+    {
+
+        return drop_down_width_ > 0 ? drop_down_width_ : width();
 
     }
 
@@ -82,7 +106,7 @@ private:
 
     {
 
-        return open_ && x >= x1_ && x <= x2_ && y >= list_y1() && y <= list_y1() + shown_rows() * row_height();
+        return open_ && x >= x1_ && x <= x1_ + popup_width() && y >= list_y1() && y <= list_y1() + shown_rows() * row_height();
 
     }
 
@@ -431,9 +455,153 @@ public:
 
         }
 
+        if (sorted_)
+
+        {
+
+            std::sort(texts_.begin(), texts_.end());
+
+        }
+
     }
 
 
+
+    int get_style()
+
+    {
+
+        return style_;
+
+    }
+
+    void set_style(int v)
+
+    {
+
+        style_ = v;
+
+    }
+
+    int get_drop_down_count()
+
+    {
+
+        return drop_down_count_;
+
+    }
+
+    void set_drop_down_count(int v)
+
+    {
+
+        drop_down_count_ = v < 1 ? 1 : v;
+
+    }
+
+    int get_drop_down_width()
+
+    {
+
+        return drop_down_width_;
+
+    }
+
+    void set_drop_down_width(int v)
+
+    {
+
+        drop_down_width_ = v < 0 ? 0 : v;
+
+    }
+
+    bool get_sorted()
+
+    {
+
+        return sorted_;
+
+    }
+
+    void set_sorted(bool v)
+
+    {
+
+        sorted_ = v;
+
+        if (sorted_)
+
+        {
+
+            std::sort(texts_.begin(), texts_.end());
+
+        }
+
+    }
+
+    bool get_read_only()
+
+    {
+
+        return read_only_;
+
+    }
+
+    void set_read_only(bool v)
+
+    {
+
+        read_only_ = v;
+
+    }
+
+    int get_max_length()
+
+    {
+
+        return max_length_;
+
+    }
+
+    void set_max_length(int v)
+
+    {
+
+        max_length_ = v < 0 ? 0 : v;
+
+    }
+
+    bool get_auto_complete()
+
+    {
+
+        return auto_complete_;
+
+    }
+
+    void set_auto_complete(bool v)
+
+    {
+
+        auto_complete_ = v;
+
+    }
+
+    int get_char_case()
+
+    {
+
+        return char_case_;
+
+    }
+
+    void set_char_case(int v)
+
+    {
+
+        char_case_ = v;
+
+    }
 
     std::string get_items()
 
@@ -611,11 +779,11 @@ public:
 
             XSetForeground(display_, gc_, styles_->get_color_rgb(fill_color_.r, fill_color_.g, fill_color_.b));
 
-            XFillRectangle(display_, window_, gc_, x1_, ly, width(), lh);
+            XFillRectangle(display_, window_, gc_, x1_, ly, popup_width(), lh);
 
             XSetForeground(display_, gc_, st.lineColor_);
 
-            XDrawRectangle(display_, window_, gc_, x1_, ly, width(), lh);
+            XDrawRectangle(display_, window_, gc_, x1_, ly, popup_width(), lh);
 
             for (int row = 0; row < shown_rows(); ++row)
 
@@ -639,7 +807,7 @@ public:
 
                     XSetForeground(display_, gc_, styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b));
 
-                    XFillRectangle(display_, window_, gc_, x1_ + 1, ry + 1, width() - 2, row_height() - 1);
+                    XFillRectangle(display_, window_, gc_, x1_ + 1, ry + 1, popup_width() - 2, row_height() - 1);
 
                 }
 

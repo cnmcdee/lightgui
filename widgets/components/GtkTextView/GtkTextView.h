@@ -44,6 +44,18 @@ private:
 
     bool wrap_ = true;
 
+    int max_length_ = 0;   // 0 = unlimited
+
+    int alignment_ = 0;   // 0 = left, 1 = center, 2 = right
+
+    int scroll_bars_ = 0;   // 0 = none, 1 = horizontal, 2 = vertical, 3 = both (stored; no scrollbars are drawn)
+
+    bool want_tabs_ = true;
+
+    bool want_returns_ = true;
+
+    bool hide_selection_ = false;   // stored; no selection is drawn
+
     bool blink_on_ = true;
 
     int pad_ = 6;
@@ -245,6 +257,34 @@ private:
 
     }
 
+    int line_tx(const SStyle& st, const std::string& line_text)
+
+    {
+
+        if (alignment_ == 0)
+
+        {
+
+            return x1_ + pad_;
+
+        }
+
+        int tw = xf::text_width(st, line_text);
+
+        int extra = width() - 2 * pad_ - tw;
+
+        if (extra <= 0)
+
+        {
+
+            return x1_ + pad_;
+
+        }
+
+        return x1_ + pad_ + (alignment_ == 1 ? extra / 2 : extra);
+
+    }
+
     void ensure_cursor_visible()
 
     {
@@ -424,6 +464,14 @@ public:
 
         text_ = t;
 
+        if (max_length_ > 0 && (int)text_.size() > max_length_)
+
+        {
+
+            text_ = text_.substr(0, (size_t)max_length_);
+
+        }
+
         cursor_ = 0;
 
         top_line_ = 0;
@@ -516,6 +564,102 @@ public:
 
     }
 
+    int get_max_length()
+
+    {
+
+        return max_length_;
+
+    }
+
+    void set_max_length(int v)
+
+    {
+
+        max_length_ = v < 0 ? 0 : v;
+
+    }
+
+    int get_alignment()
+
+    {
+
+        return alignment_;
+
+    }
+
+    void set_alignment(int v)
+
+    {
+
+        alignment_ = v;
+
+    }
+
+    int get_scroll_bars()
+
+    {
+
+        return scroll_bars_;
+
+    }
+
+    void set_scroll_bars(int v)
+
+    {
+
+        scroll_bars_ = v;
+
+    }
+
+    bool get_want_tabs()
+
+    {
+
+        return want_tabs_;
+
+    }
+
+    void set_want_tabs(bool v)
+
+    {
+
+        want_tabs_ = v;
+
+    }
+
+    bool get_want_returns()
+
+    {
+
+        return want_returns_;
+
+    }
+
+    void set_want_returns(bool v)
+
+    {
+
+        want_returns_ = v;
+
+    }
+
+    bool get_hide_selection()
+
+    {
+
+        return hide_selection_;
+
+    }
+
+    void set_hide_selection(bool v)
+
+    {
+
+        hide_selection_ = v;
+
+    }
+
     void get_cursor_line_col(int& line, int& col)
 
     {
@@ -554,9 +698,19 @@ public:
 
         }
 
-        text_.insert((size_t)cursor_, s);
+        std::string ins = s;
 
-        cursor_ += (int)s.size();
+        if (max_length_ > 0 && (int)text_.size() + (int)ins.size() > max_length_)
+
+        {
+
+            ins = ins.substr(0, (size_t)std::max(0, max_length_ - (int)text_.size()));
+
+        }
+
+        text_.insert((size_t)cursor_, ins);
+
+        cursor_ += (int)ins.size();
 
         ensure_cursor_visible();
 
@@ -708,7 +862,9 @@ public:
 
             int baseline = y1_ + pad_ + row * lh + ascent;
 
-            xf::draw_text_at(display_, window_, gc_, ink, x1_ + pad_, baseline, text_.substr((size_t)s, (size_t)len));
+            std::string lt = text_.substr((size_t)s, (size_t)len);
+
+            xf::draw_text_at(display_, window_, gc_, ink, line_tx(st, lt), baseline, lt);
 
         }
 
@@ -728,7 +884,7 @@ public:
 
                 int s = lines[(size_t)cl].first;
 
-                int cx = x1_ + pad_ + xf::text_width(st, text_.substr((size_t)s, (size_t)(cursor_ - s)));
+                int cx = line_tx(st, text_.substr((size_t)s, (size_t)lines[(size_t)cl].second)) + xf::text_width(st, text_.substr((size_t)s, (size_t)(cursor_ - s)));
 
                 int ty = y1_ + pad_ + row * lh;
 
@@ -779,6 +935,8 @@ public:
         int best_dist = 1 << 30;
 
         SStyle st = style();
+
+        px = x - line_tx(st, text_.substr((size_t)s, (size_t)len));
 
         for (int i = 0; i <= len; ++i)
 
@@ -1018,6 +1176,22 @@ public:
 
         {
 
+            if (!want_returns_)
+
+            {
+
+                return false;
+
+            }
+
+            if (max_length_ > 0 && (int)text_.size() >= max_length_)
+
+            {
+
+                return true;
+
+            }
+
             text_.insert((size_t)cursor_, 1, '\n');
 
             ++cursor_;
@@ -1074,7 +1248,31 @@ public:
 
         {
 
-            return false;   // let Tab move focus, like the real widget
+            if (!want_tabs_)
+
+            {
+
+                return false;   // let Tab move focus, like the real widget
+
+            }
+
+            if (max_length_ > 0 && (int)text_.size() >= max_length_)
+
+            {
+
+                return true;
+
+            }
+
+            text_.insert((size_t)cursor_, 1, '\t');
+
+            ++cursor_;
+
+            ensure_cursor_visible();
+
+            changed();
+
+            return true;
 
         }
 
@@ -1091,6 +1289,14 @@ public:
                 {
 
                     continue;
+
+                }
+
+                if (max_length_ > 0 && (int)text_.size() >= max_length_)
+
+                {
+
+                    break;
 
                 }
 

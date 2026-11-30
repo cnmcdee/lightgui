@@ -44,6 +44,9 @@ private:
 
     std::vector<GtkRadioButton*> *group_ = nullptr;
 
+    int group_id_ = 0;   // Inspector group id; the generator wires buttons
+                         // sharing an id into one shared group vector.
+
     // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
 
     Srgb disabled_text_color_ = {140, 140, 140};
@@ -281,6 +284,22 @@ public:
     {
 
         return group_;
+
+    }
+
+    int get_group_id()
+
+    {
+
+        return group_id_;
+
+    }
+
+    void set_group_id(int v)
+
+    {
+
+        group_id_ = v;
 
     }
 

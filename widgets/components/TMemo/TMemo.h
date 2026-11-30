@@ -44,6 +44,22 @@ private:
 
     bool wordwrap_ = true;
 
+    bool editable_ = true;
+
+    bool cursor_visible_ = true;
+
+    int max_length_ = 0;   // 0 = unlimited
+
+    int alignment_ = 0;   // 0 = left, 1 = center, 2 = right
+
+    int scroll_bars_ = 3;   // 0 = none, 1 = horizontal, 2 = vertical, 3 = both
+
+    bool want_tabs_ = true;
+
+    bool want_returns_ = true;
+
+    bool hide_selection_ = false;   // stored; no selection is drawn
+
     int padding_ = 4;
 
     int line_height()
@@ -351,6 +367,14 @@ public:
 
     {
 
+        if (max_length_ > 0 && (int)t.size() > max_length_)
+
+        {
+
+            t = t.substr(0, (size_t)max_length_);
+
+        }
+
         lines_.clear();
 
         std::string line;
@@ -515,6 +539,134 @@ public:
 
     }
 
+    bool get_editable()
+
+    {
+
+        return editable_;
+
+    }
+
+    void set_editable(bool v)
+
+    {
+
+        editable_ = v;
+
+    }
+
+    bool get_cursor_visible()
+
+    {
+
+        return cursor_visible_;
+
+    }
+
+    void set_cursor_visible(bool v)
+
+    {
+
+        cursor_visible_ = v;
+
+    }
+
+    int get_max_length()
+
+    {
+
+        return max_length_;
+
+    }
+
+    void set_max_length(int v)
+
+    {
+
+        max_length_ = v < 0 ? 0 : v;
+
+    }
+
+    int get_alignment()
+
+    {
+
+        return alignment_;
+
+    }
+
+    void set_alignment(int v)
+
+    {
+
+        alignment_ = v;
+
+    }
+
+    int get_scroll_bars()
+
+    {
+
+        return scroll_bars_;
+
+    }
+
+    void set_scroll_bars(int v)
+
+    {
+
+        scroll_bars_ = v;
+
+    }
+
+    bool get_want_tabs()
+
+    {
+
+        return want_tabs_;
+
+    }
+
+    void set_want_tabs(bool v)
+
+    {
+
+        want_tabs_ = v;
+
+    }
+
+    bool get_want_returns()
+
+    {
+
+        return want_returns_;
+
+    }
+
+    void set_want_returns(bool v)
+
+    {
+
+        want_returns_ = v;
+
+    }
+
+    bool get_hide_selection()
+
+    {
+
+        return hide_selection_;
+
+    }
+
+    void set_hide_selection(bool v)
+
+    {
+
+        hide_selection_ = v;
+
+    }
+
     //region TMemo colours (getter/setter pass: formerly hardcoded in draw()/helpers)
     void set_white_inset_color(Srgb c) { white_inset_color_ = c; }
     Srgb get_white_inset_color() { return white_inset_color_; }
@@ -536,6 +688,44 @@ public:
     void set_padding(int v) { padding_ = v; }
     int get_padding() { return padding_; }
     //endregion
+
+    int text_len()
+
+    {
+
+        sync_text();
+
+        return (int)text_.size();
+
+    }
+
+    int line_tx(const SStyle& st, const std::string& line_text)
+
+    {
+
+        if (alignment_ == 0)
+
+        {
+
+            return x1_ + padding_;
+
+        }
+
+        int tw = xf::text_width(st, line_text);
+
+        int extra = width() - 2 * padding_ - tw;
+
+        if (extra <= 0)
+
+        {
+
+            return x1_ + padding_;
+
+        }
+
+        return x1_ + padding_ + (alignment_ == 1 ? extra / 2 : extra);
+
+    }
 
     void draw()
 
@@ -607,11 +797,11 @@ public:
 
             int baseline = y1_ + padding_ + row * lh + (st.font_ ? st.font_->ascent : 12);
 
-            xf::draw_text_at(display_, window_, gc_, st, x1_ + padding_, baseline, lines_[index]);
+            xf::draw_text_at(display_, window_, gc_, st, line_tx(st, lines_[index]), baseline, lines_[index]);
 
         }
 
-        if (focused_ && enabled_)
+        if (focused_ && enabled_ && cursor_visible_)
 
         {
 
@@ -623,7 +813,7 @@ public:
 
                 std::string before = lines_[cursor_line_].substr(0, cursor_col_);
 
-                int cursor_x = x1_ + padding_ + xf::text_width(st, before);
+                int cursor_x = line_tx(st, lines_[cursor_line_]) + xf::text_width(st, before);
 
                 int cursor_top = y1_ + padding_ + row * lh;
 
@@ -641,7 +831,7 @@ public:
 
         // Scrollbar hint on the right edge when the text overflows.
 
-        if ((int)lines_.size() > count)
+        if ((int)lines_.size() > count && (scroll_bars_ == 2 || scroll_bars_ == 3))
 
         {
 
@@ -705,7 +895,7 @@ public:
 
         SStyle st = style();
 
-        int target_x = x - x1_ - padding_;
+        int target_x = x - line_tx(st, lines_[cursor_line_]);
 
         int col = 0;
 
@@ -787,6 +977,22 @@ public:
 
         {
 
+            if (!editable_ || !want_returns_)
+
+            {
+
+                return false;
+
+            }
+
+            if (max_length_ > 0 && text_len() >= max_length_)
+
+            {
+
+                return true;
+
+            }
+
             std::string tail = lines_[cursor_line_].substr(cursor_col_);
 
             lines_[cursor_line_] = lines_[cursor_line_].substr(0, cursor_col_);
@@ -806,6 +1012,14 @@ public:
         if (key == XK_BackSpace)
 
         {
+
+            if (!editable_)
+
+            {
+
+                return false;
+
+            }
 
             if (cursor_col_ > 0)
 
@@ -844,6 +1058,14 @@ public:
         if (key == XK_Delete)
 
         {
+
+            if (!editable_)
+
+            {
+
+                return false;
+
+            }
 
             if (cursor_col_ < (int)lines_[cursor_line_].size())
 
@@ -1019,6 +1241,14 @@ public:
 
         {
 
+            if (!editable_ || !want_tabs_)
+
+            {
+
+                return false;
+
+            }
+
             lines_[cursor_line_].insert(cursor_col_, "  ");
 
             cursor_col_ += 2;
@@ -1044,6 +1274,38 @@ public:
                 {
 
                     insert += str[i];
+
+                }
+
+            }
+
+            if (!editable_)
+
+            {
+
+                return false;
+
+            }
+
+            if (max_length_ > 0)
+
+            {
+
+                int rem = max_length_ - text_len();
+
+                if (rem <= 0)
+
+                {
+
+                    return true;
+
+                }
+
+                if ((int)insert.size() > rem)
+
+                {
+
+                    insert = insert.substr(0, (size_t)rem);
 
                 }
 

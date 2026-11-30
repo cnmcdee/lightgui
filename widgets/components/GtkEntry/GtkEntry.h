@@ -50,6 +50,16 @@ private:
 
     bool show_password_ = false;  // reveal the real text when set
 
+    int alignment_ = 0;   // 0 = left, 1 = center, 2 = right
+
+    int char_case_ = 0;   // 0 = normal, 1 = upper, 2 = lower
+
+    bool numbers_only_ = false;
+
+    bool hide_selection_ = false;
+
+    bool auto_select_ = false;
+
     bool dragging_ = false;   // mouse held down, extending the selection
 
     bool blink_on_ = true;    // cursor blink phase
@@ -147,6 +157,78 @@ private:
         }
 
         return best;
+
+    }
+
+    std::string filter_text(const std::string& t)
+
+    {
+
+        std::string out;
+
+        for (size_t i = 0; i < t.size(); ++i)
+
+        {
+
+            char c = t[i];
+
+            if (numbers_only_ && (c < '0' || c > '9'))
+
+            {
+
+                continue;
+
+            }
+
+            if (char_case_ == 1 && c >= 'a' && c <= 'z')
+
+            {
+
+                c = (char)(c - 'a' + 'A');
+
+            }
+
+            else if (char_case_ == 2 && c >= 'A' && c <= 'Z')
+
+            {
+
+                c = (char)(c - 'A' + 'a');
+
+            }
+
+            out += c;
+
+        }
+
+        return out;
+
+    }
+
+    int text_x()
+
+    {
+
+        int tx = x1_ + 8;
+
+        if (alignment_ > 0 && !text_.empty())
+
+        {
+
+            int tw = char_x((int)text_.size());
+
+            int extra = inner_width() - tw;
+
+            if (extra > 0)
+
+            {
+
+                tx += (alignment_ == 1) ? extra / 2 : extra;
+
+            }
+
+        }
+
+        return tx;
 
     }
 
@@ -307,7 +389,15 @@ public:
 
     {
 
-        text_ = t;
+        text_ = filter_text(t);
+
+        if (max_length_ > 0 && (int)text_.size() > max_length_)
+
+        {
+
+            text_ = text_.substr(0, (size_t)max_length_);
+
+        }
 
         cursor_ = (int)text_.size();
 
@@ -324,6 +414,86 @@ public:
     {
 
         return text_;
+
+    }
+
+    int get_alignment()
+
+    {
+
+        return alignment_;
+
+    }
+
+    void set_alignment(int v)
+
+    {
+
+        alignment_ = v;
+
+    }
+
+    int get_char_case()
+
+    {
+
+        return char_case_;
+
+    }
+
+    void set_char_case(int v)
+
+    {
+
+        char_case_ = v;
+
+    }
+
+    bool get_numbers_only()
+
+    {
+
+        return numbers_only_;
+
+    }
+
+    void set_numbers_only(bool v)
+
+    {
+
+        numbers_only_ = v;
+
+    }
+
+    bool get_hide_selection()
+
+    {
+
+        return hide_selection_;
+
+    }
+
+    void set_hide_selection(bool v)
+
+    {
+
+        hide_selection_ = v;
+
+    }
+
+    bool get_auto_select()
+
+    {
+
+        return auto_select_;
+
+    }
+
+    void set_auto_select(bool v)
+
+    {
+
+        auto_select_ = v;
 
     }
 
@@ -603,11 +773,11 @@ public:
 
         }
 
-        int tx = x1_ + 8;
+        int tx = text_x();
 
         // Selection highlight behind the text.
 
-        if (has_selection() && focused_)
+        if (has_selection() && (focused_ || !hide_selection_))
 
         {
 
@@ -715,9 +885,19 @@ public:
 
         blink_on_ = true;
 
-        cursor_ = index_at_pixel(x - (x1_ + 8) + scroll_px_);
+        cursor_ = index_at_pixel(x - text_x() + scroll_px_);
 
         sel_anchor_ = cursor_;
+
+        if (auto_select_)
+
+        {
+
+            sel_anchor_ = 0;
+
+            cursor_ = (int)text_.size();
+
+        }
 
         dragging_ = true;
 
@@ -763,7 +943,7 @@ public:
 
         }
 
-        cursor_ = index_at_pixel(x - (x1_ + 8) + scroll_px_);
+        cursor_ = index_at_pixel(x - text_x() + scroll_px_);
 
         ensure_cursor_visible();
 
@@ -1009,6 +1189,32 @@ public:
 
                 }
 
+                char c = str[i];
+
+                if (numbers_only_ && (c < '0' || c > '9'))
+
+                {
+
+                    continue;
+
+                }
+
+                if (char_case_ == 1 && c >= 'a' && c <= 'z')
+
+                {
+
+                    c = (char)(c - 'a' + 'A');
+
+                }
+
+                else if (char_case_ == 2 && c >= 'A' && c <= 'Z')
+
+                {
+
+                    c = (char)(c - 'A' + 'a');
+
+                }
+
                 if (max_length_ > 0 && (int)text_.size() >= max_length_)
 
                 {
@@ -1017,7 +1223,7 @@ public:
 
                 }
 
-                text_.insert((size_t)cursor_, 1, str[i]);
+                text_.insert((size_t)cursor_, 1, c);
 
                 ++cursor_;
 

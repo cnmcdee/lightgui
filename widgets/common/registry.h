@@ -1247,6 +1247,42 @@ struct IWidget {
     virtual bool set_direction(int) { return false; }
     virtual bool set_cursor_visible(bool) { return false; }
     virtual bool set_multi_select(bool) { return false; }
+    // Phase 2: per-widget custom properties (proposal §2.1–§2.10) + CheckListBox.
+    virtual bool set_default(bool) { return false; }
+    virtual bool set_cancel(bool) { return false; }
+    virtual bool set_modal_result(int) { return false; }
+    virtual bool set_kind(int) { return false; }
+    virtual bool set_layout(int) { return false; }
+    virtual bool set_alignment(int) { return false; }
+    virtual bool set_char_case(int) { return false; }
+    virtual bool set_numbers_only(bool) { return false; }
+    virtual bool set_hide_selection(bool) { return false; }
+    virtual bool set_auto_select(bool) { return false; }
+    virtual bool set_transparent(bool) { return false; }
+    virtual bool set_show_accel_char(bool) { return false; }
+    virtual bool set_focus_control(const std::string&) { return false; }
+    virtual bool set_allow_grayed(bool) { return false; }
+    virtual bool set_value_checked(const std::string&) { return false; }
+    virtual bool set_value_unchecked(const std::string&) { return false; }
+    virtual bool set_group_id(int) { return false; }
+    virtual bool set_style(int) { return false; }
+    virtual bool set_drop_down_count(int) { return false; }
+    virtual bool set_drop_down_width(int) { return false; }
+    virtual bool set_sorted(bool) { return false; }
+    virtual bool set_read_only(bool) { return false; }
+    virtual bool set_auto_complete(bool) { return false; }
+    virtual bool set_selected_row(int) { return false; }
+    virtual bool set_row_height(int) { return false; }
+    virtual bool set_page_step(double) { return false; }
+    virtual bool set_marks(const std::vector<double>&) { return false; }
+    virtual bool set_show_sel_range(bool) { return false; }
+    virtual bool set_sel_start(double) { return false; }
+    virtual bool set_sel_end(double) { return false; }
+    virtual bool set_scroll_bars(int) { return false; }
+    virtual bool set_want_tabs(bool) { return false; }
+    virtual bool set_want_returns(bool) { return false; }
+    virtual bool set_yalign(double) { return false; }
+    virtual bool set_checked_items(const std::string&) { return false; }
     virtual std::string get_text() { return ""; }
     // Phase 2, Flag 10: raw pointer/keyboard callbacks, set by the
     // generator on the Holder when the corresponding Lazarus event
@@ -1408,6 +1444,146 @@ template <typename, typename = void>
 struct has_get_text : std::false_type {};
 template <typename T>
 struct has_get_text<T, std::void_t<decltype(std::declval<T&>().get_text())>> : std::bool_constant<std::is_convertible_v<decltype(std::declval<T&>().get_text()), std::string>> {};
+template <typename, typename = void>
+struct has_set_default : std::false_type {};
+template <typename T>
+struct has_set_default<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_default))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_cancel : std::false_type {};
+template <typename T>
+struct has_set_cancel<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_cancel))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_modal_result : std::false_type {};
+template <typename T>
+struct has_set_modal_result<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_modal_result))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_kind : std::false_type {};
+template <typename T>
+struct has_set_kind<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_kind))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_layout : std::false_type {};
+template <typename T>
+struct has_set_layout<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_layout))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_alignment : std::false_type {};
+template <typename T>
+struct has_set_alignment<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_alignment))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_char_case : std::false_type {};
+template <typename T>
+struct has_set_char_case<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_char_case))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_numbers_only : std::false_type {};
+template <typename T>
+struct has_set_numbers_only<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_numbers_only))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_hide_selection : std::false_type {};
+template <typename T>
+struct has_set_hide_selection<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_hide_selection))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_auto_select : std::false_type {};
+template <typename T>
+struct has_set_auto_select<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_auto_select))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_transparent : std::false_type {};
+template <typename T>
+struct has_set_transparent<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_transparent))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_show_accel_char : std::false_type {};
+template <typename T>
+struct has_set_show_accel_char<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_accel_char))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_focus_control : std::false_type {};
+template <typename T>
+struct has_set_focus_control<T, std::void_t<decltype(static_cast<void (T::*)(std::string)>(&T::set_focus_control))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_allow_grayed : std::false_type {};
+template <typename T>
+struct has_set_allow_grayed<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_allow_grayed))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_value_checked : std::false_type {};
+template <typename T>
+struct has_set_value_checked<T, std::void_t<decltype(static_cast<void (T::*)(std::string)>(&T::set_value_checked))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_value_unchecked : std::false_type {};
+template <typename T>
+struct has_set_value_unchecked<T, std::void_t<decltype(static_cast<void (T::*)(std::string)>(&T::set_value_unchecked))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_group_id : std::false_type {};
+template <typename T>
+struct has_set_group_id<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_group_id))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_style : std::false_type {};
+template <typename T>
+struct has_set_style<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_style))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_drop_down_count : std::false_type {};
+template <typename T>
+struct has_set_drop_down_count<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_drop_down_count))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_drop_down_width : std::false_type {};
+template <typename T>
+struct has_set_drop_down_width<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_drop_down_width))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_sorted : std::false_type {};
+template <typename T>
+struct has_set_sorted<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_sorted))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_read_only : std::false_type {};
+template <typename T>
+struct has_set_read_only<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_read_only))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_auto_complete : std::false_type {};
+template <typename T>
+struct has_set_auto_complete<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_auto_complete))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_selected_row : std::false_type {};
+template <typename T>
+struct has_set_selected_row<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_selected_row))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_row_height : std::false_type {};
+template <typename T>
+struct has_set_row_height<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_row_height))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_page_step : std::false_type {};
+template <typename T>
+struct has_set_page_step<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_page_step))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_marks : std::false_type {};
+template <typename T>
+struct has_set_marks<T, std::void_t<decltype(static_cast<void (T::*)(const std::vector<double>&)>(&T::set_marks))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_show_sel_range : std::false_type {};
+template <typename T>
+struct has_set_show_sel_range<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_sel_range))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_sel_start : std::false_type {};
+template <typename T>
+struct has_set_sel_start<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_sel_start))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_sel_end : std::false_type {};
+template <typename T>
+struct has_set_sel_end<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_sel_end))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_scroll_bars : std::false_type {};
+template <typename T>
+struct has_set_scroll_bars<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_scroll_bars))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_want_tabs : std::false_type {};
+template <typename T>
+struct has_set_want_tabs<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_want_tabs))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_want_returns : std::false_type {};
+template <typename T>
+struct has_set_want_returns<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_want_returns))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_yalign : std::false_type {};
+template <typename T>
+struct has_set_yalign<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_yalign))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_checked_items : std::false_type {};
+template <typename T>
+struct has_set_checked_items<T, std::void_t<decltype(static_cast<void (T::*)(const std::string&)>(&T::set_checked_items))>> : std::true_type {};
 }  // namespace detail
 
 template <typename T>
@@ -1688,6 +1864,251 @@ struct Holder : IWidget {
     bool set_multi_select(bool v) override {
         if constexpr (detail::has_set_multi_select<T>::value) {
             w.set_multi_select(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_default(bool v) override {
+        if constexpr (detail::has_set_default<T>::value) {
+            w.set_default(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_cancel(bool v) override {
+        if constexpr (detail::has_set_cancel<T>::value) {
+            w.set_cancel(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_modal_result(int v) override {
+        if constexpr (detail::has_set_modal_result<T>::value) {
+            w.set_modal_result(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_kind(int v) override {
+        if constexpr (detail::has_set_kind<T>::value) {
+            w.set_kind(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_layout(int v) override {
+        if constexpr (detail::has_set_layout<T>::value) {
+            w.set_layout(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_alignment(int v) override {
+        if constexpr (detail::has_set_alignment<T>::value) {
+            w.set_alignment(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_char_case(int v) override {
+        if constexpr (detail::has_set_char_case<T>::value) {
+            w.set_char_case(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_numbers_only(bool v) override {
+        if constexpr (detail::has_set_numbers_only<T>::value) {
+            w.set_numbers_only(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_hide_selection(bool v) override {
+        if constexpr (detail::has_set_hide_selection<T>::value) {
+            w.set_hide_selection(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_auto_select(bool v) override {
+        if constexpr (detail::has_set_auto_select<T>::value) {
+            w.set_auto_select(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_transparent(bool v) override {
+        if constexpr (detail::has_set_transparent<T>::value) {
+            w.set_transparent(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_show_accel_char(bool v) override {
+        if constexpr (detail::has_set_show_accel_char<T>::value) {
+            w.set_show_accel_char(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_focus_control(const std::string& v) override {
+        if constexpr (detail::has_set_focus_control<T>::value) {
+            w.set_focus_control(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_allow_grayed(bool v) override {
+        if constexpr (detail::has_set_allow_grayed<T>::value) {
+            w.set_allow_grayed(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_value_checked(const std::string& v) override {
+        if constexpr (detail::has_set_value_checked<T>::value) {
+            w.set_value_checked(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_value_unchecked(const std::string& v) override {
+        if constexpr (detail::has_set_value_unchecked<T>::value) {
+            w.set_value_unchecked(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_group_id(int v) override {
+        if constexpr (detail::has_set_group_id<T>::value) {
+            w.set_group_id(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_style(int v) override {
+        if constexpr (detail::has_set_style<T>::value) {
+            w.set_style(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_drop_down_count(int v) override {
+        if constexpr (detail::has_set_drop_down_count<T>::value) {
+            w.set_drop_down_count(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_drop_down_width(int v) override {
+        if constexpr (detail::has_set_drop_down_width<T>::value) {
+            w.set_drop_down_width(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_sorted(bool v) override {
+        if constexpr (detail::has_set_sorted<T>::value) {
+            w.set_sorted(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_read_only(bool v) override {
+        if constexpr (detail::has_set_read_only<T>::value) {
+            w.set_read_only(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_auto_complete(bool v) override {
+        if constexpr (detail::has_set_auto_complete<T>::value) {
+            w.set_auto_complete(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_selected_row(int v) override {
+        if constexpr (detail::has_set_selected_row<T>::value) {
+            w.set_selected_row(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_row_height(int v) override {
+        if constexpr (detail::has_set_row_height<T>::value) {
+            w.set_row_height(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_page_step(double v) override {
+        if constexpr (detail::has_set_page_step<T>::value) {
+            w.set_page_step(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_marks(const std::vector<double>& v) override {
+        if constexpr (detail::has_set_marks<T>::value) {
+            w.set_marks(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_show_sel_range(bool v) override {
+        if constexpr (detail::has_set_show_sel_range<T>::value) {
+            w.set_show_sel_range(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_sel_start(double v) override {
+        if constexpr (detail::has_set_sel_start<T>::value) {
+            w.set_sel_start(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_sel_end(double v) override {
+        if constexpr (detail::has_set_sel_end<T>::value) {
+            w.set_sel_end(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_scroll_bars(int v) override {
+        if constexpr (detail::has_set_scroll_bars<T>::value) {
+            w.set_scroll_bars(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_want_tabs(bool v) override {
+        if constexpr (detail::has_set_want_tabs<T>::value) {
+            w.set_want_tabs(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_want_returns(bool v) override {
+        if constexpr (detail::has_set_want_returns<T>::value) {
+            w.set_want_returns(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_yalign(double v) override {
+        if constexpr (detail::has_set_yalign<T>::value) {
+            w.set_yalign(v);
+            return true;
+        }
+        return false;
+    }
+    bool set_checked_items(const std::string& v) override {
+        if constexpr (detail::has_set_checked_items<T>::value) {
+            w.set_checked_items(v);
             return true;
         }
         return false;

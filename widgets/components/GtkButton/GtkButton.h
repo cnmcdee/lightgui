@@ -36,6 +36,16 @@ private:
 
     bool pressed_ = false;
 
+    bool default_ = false;
+
+    bool cancel_ = false;
+
+    int modal_result_ = 0;
+
+    int kind_ = 0;
+
+    int layout_ = 0;
+
     // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
 
     Srgb disabled_text_color_ = {140, 140, 140};
@@ -168,6 +178,100 @@ public:
 
     }
 
+    bool get_default()
+
+    {
+
+        return default_;
+
+    }
+
+    void set_default(bool v)
+
+    {
+
+        default_ = v;
+
+    }
+
+    bool get_cancel()
+
+    {
+
+        return cancel_;
+
+    }
+
+    void set_cancel(bool v)
+
+    {
+
+        cancel_ = v;
+
+    }
+
+    int get_modal_result()
+
+    {
+
+        return modal_result_;
+
+    }
+
+    void set_modal_result(int v)
+
+    {
+
+        modal_result_ = v;
+
+    }
+
+    int get_kind()
+
+    {
+
+        return kind_;
+
+    }
+
+    void set_kind(int k)
+
+    {
+
+        kind_ = k;
+
+        static const char* texts[] = {"", "OK", "Cancel", "Yes", "No", "Close", "Help", "Retry", "Ignore", "Abort"};
+
+        static const int results[] = {0, 1, 2, 6, 7, 8, 9, 4, 5, 3};
+
+        if (k >= 1 && k <= 9)
+
+        {
+
+            text_ = texts[k];
+
+            modal_result_ = results[k];
+
+        }
+
+    }
+
+    int get_layout()
+
+    {
+
+        return layout_;
+
+    }
+
+    void set_layout(int v)
+
+    {
+
+        layout_ = v;
+
+    }
+
     Srgb get_disabled_text_color()
 
     {
@@ -237,6 +341,16 @@ public:
         }
 
         xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
+
+        if (default_)
+
+        {
+
+            XSetForeground(display_, gc_, st.lineColor_);
+
+            XDrawRectangle(display_, window_, gc_, x1_ + 1, y1_ + 1, width() > 2 ? width() - 2 : 0, height() > 2 ? height() - 2 : 0);
+
+        }
 
         xf::draw_text_centered(display_, window_, gc_, st, x1_, y1_, x2_, y2_, text_);
 

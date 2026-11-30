@@ -44,6 +44,8 @@ private:
 
     int row_height_ = 18;
 
+    bool sorted_ = false;
+
     int visible_rows()
 
     {
@@ -366,6 +368,234 @@ public:
         item_index_ = -1;
 
         top_index_ = 0;
+
+    }
+
+    void sort_items()
+
+    {
+
+        std::vector<std::pair<std::string, bool>> pairs;
+
+        for (size_t i = 0; i < items_.size(); ++i)
+
+        {
+
+            pairs.push_back({items_[i], checked_[i]});
+
+        }
+
+        std::sort(pairs.begin(), pairs.end(), [](const std::pair<std::string, bool>& a, const std::pair<std::string, bool>& b) { return a.first < b.first; });
+
+        for (size_t i = 0; i < pairs.size(); ++i)
+
+        {
+
+            items_[i] = pairs[i].first;
+
+            checked_[i] = pairs[i].second;
+
+        }
+
+    }
+
+    void set_items(const std::string& items)
+
+    {
+
+        items_.clear();
+
+        checked_.clear();
+
+        size_t start = 0;
+
+        while (start <= items.size()) {
+
+            size_t bar = items.find('|', start);
+
+            std::string one = items.substr(start, bar == std::string::npos ? bar : bar - start);
+
+            if (!one.empty()) add_item(one, false);
+
+            if (bar == std::string::npos) break;
+
+            start = bar + 1;
+
+        }
+
+        if (sorted_)
+
+        {
+
+            sort_items();
+
+        }
+
+        item_index_ = items_.empty() ? -1 : 0;
+
+        top_index_ = 0;
+
+    }
+
+    std::string get_items()
+
+    {
+
+        std::string out;
+
+        for (size_t i = 0; i < items_.size(); ++i)
+
+        {
+
+            if (i > 0)
+
+            {
+
+                out += '|';
+
+            }
+
+            out += items_[i];
+
+        }
+
+        return out;
+
+    }
+
+    void set_checked_items(const std::string& csv)
+
+    {
+
+        for (size_t i = 0; i < checked_.size(); ++i)
+
+        {
+
+            checked_[i] = false;
+
+        }
+
+        size_t start = 0;
+
+        while (start <= csv.size()) {
+
+            size_t comma = csv.find(',', start);
+
+            std::string one = csv.substr(start, comma == std::string::npos ? comma : comma - start);
+
+            if (!one.empty())
+
+            {
+
+                int idx = 0;
+
+                bool ok = true;
+
+                for (size_t k = 0; k < one.size(); ++k)
+
+                {
+
+                    if (one[k] < '0' || one[k] > '9')
+
+                    {
+
+                        ok = false;
+
+                        break;
+
+                    }
+
+                    idx = idx * 10 + (one[k] - '0');
+
+                }
+
+                if (ok && idx >= 0 && idx < (int)checked_.size())
+
+                {
+
+                    checked_[(size_t)idx] = true;
+
+                }
+
+            }
+
+            if (comma == std::string::npos) break;
+
+            start = comma + 1;
+
+        }
+
+    }
+
+    std::string get_checked_items()
+
+    {
+
+        std::string out;
+
+        for (size_t i = 0; i < checked_.size(); ++i)
+
+        {
+
+            if (checked_[i])
+
+            {
+
+                if (!out.empty())
+
+                {
+
+                    out += ',';
+
+                }
+
+                out += std::to_string(i);
+
+            }
+
+        }
+
+        return out;
+
+    }
+
+    void set_selected_row(int i)
+
+    {
+
+        set_item_index(i);
+
+    }
+
+    int get_selected_row()
+
+    {
+
+        return get_item_index();
+
+    }
+
+    bool get_sorted()
+
+    {
+
+        return sorted_;
+
+    }
+
+    void set_sorted(bool v)
+
+    {
+
+        sorted_ = v;
+
+        if (sorted_)
+
+        {
+
+            sort_items();
+
+        }
 
     }
 

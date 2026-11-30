@@ -42,6 +42,12 @@ private:
 
     bool selectable_ = false;
 
+    bool transparent_ = false;   // labels never fill a background; stored for the model
+
+    bool show_accel_char_ = true;
+
+    std::string focus_control_;
+
     int selection_start_ = -1; // character offsets when selectable_
 
     int selection_end_ = -1;
@@ -280,6 +286,56 @@ public:
 
     }
 
+    std::string display_text()
+
+    {
+
+        if (!show_accel_char_)
+
+        {
+
+            return text_;
+
+        }
+
+        std::string out;
+
+        for (size_t i = 0; i < text_.size(); ++i)
+
+        {
+
+            if (text_[i] == '&' && i + 1 < text_.size() && text_[i + 1] == '&')
+
+            {
+
+                out += '&';
+
+                ++i;
+
+            }
+
+            else if (text_[i] == '&')
+
+            {
+
+                continue;
+
+            }
+
+            else
+
+            {
+
+                out += text_[i];
+
+            }
+
+        }
+
+        return out;
+
+    }
+
     // Split text_ into lines that fit the widget width (word wrap).
 
     std::vector<std::string> wrap_lines(const SStyle& st)
@@ -288,11 +344,13 @@ public:
 
         std::vector<std::string> lines;
 
+        std::string dt = display_text();
+
         if (!wrap_)
 
         {
 
-            lines.push_back(text_);
+            lines.push_back(dt);
 
             return lines;
 
@@ -302,13 +360,13 @@ public:
 
         size_t pos = 0;
 
-        while (pos <= text_.size())
+        while (pos <= dt.size())
 
         {
 
-            size_t sp = text_.find(' ', pos);
+            size_t sp = dt.find(' ', pos);
 
-            std::string word = text_.substr(pos, sp == std::string::npos ? std::string::npos : sp - pos);
+            std::string word = dt.substr(pos, sp == std::string::npos ? std::string::npos : sp - pos);
 
             std::string trial = line.empty() ? word : line + " " + word;
 
@@ -349,6 +407,54 @@ public:
     }
 
     //endregion
+
+    bool get_transparent()
+
+    {
+
+        return transparent_;
+
+    }
+
+    void set_transparent(bool v)
+
+    {
+
+        transparent_ = v;
+
+    }
+
+    bool get_show_accel_char()
+
+    {
+
+        return show_accel_char_;
+
+    }
+
+    void set_show_accel_char(bool v)
+
+    {
+
+        show_accel_char_ = v;
+
+    }
+
+    std::string get_focus_control()
+
+    {
+
+        return focus_control_;
+
+    }
+
+    void set_focus_control(std::string v)
+
+    {
+
+        focus_control_ = v;
+
+    }
 
     //region GtkLabel colours (getter/setter pass: formerly hardcoded in draw()/helpers)
     void set_text_color(Srgb c) { text_color_ = c; }

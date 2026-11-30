@@ -52,6 +52,12 @@ private:
 
     std::vector<double> marks_;
 
+    bool show_sel_range_ = false;
+
+    double sel_start_ = 0.0;
+
+    double sel_end_ = 0.0;
+
     int pad_ = 12;              // room for the handle at each end
 
     double clamp_value(double v)
@@ -59,6 +65,14 @@ private:
     {
 
         return std::max(min_, std::min(max_, v));
+
+    }
+
+    double sel_frac(double v)
+
+    {
+
+        return (max_ > min_) ? (v - min_) / (max_ - min_) : 0.0;
 
     }
 
@@ -420,6 +434,54 @@ public:
     void set_marks(const std::vector<double>& v) { marks_ = v; }
     const std::vector<double>& get_marks() { return marks_; }
     void set_page_step(double v) { page_step_ = v; }
+
+    bool get_show_sel_range()
+
+    {
+
+        return show_sel_range_;
+
+    }
+
+    void set_show_sel_range(bool v)
+
+    {
+
+        show_sel_range_ = v;
+
+    }
+
+    double get_sel_start()
+
+    {
+
+        return sel_start_;
+
+    }
+
+    void set_sel_start(double v)
+
+    {
+
+        sel_start_ = clamp_value(v);
+
+    }
+
+    double get_sel_end()
+
+    {
+
+        return sel_end_;
+
+    }
+
+    void set_sel_end(double v)
+
+    {
+
+        sel_end_ = clamp_value(v);
+
+    }
     double get_page_step() { return page_step_; }
     //endregion
 
@@ -466,6 +528,20 @@ public:
             XSetForeground(display_, gc_, fill_part);
 
             XFillRectangle(display_, window_, gc_, x1_ + pad_, cy - 2, hp - x1_ - pad_, 5);
+
+            if (show_sel_range_)
+
+            {
+
+                int sx1 = x1_ + pad_ + (int)(sel_frac(sel_start_) * (width() - 2 * pad_));
+
+                int sx2 = x1_ + pad_ + (int)(sel_frac(sel_end_) * (width() - 2 * pad_));
+
+                XSetForeground(display_, gc_, st.lineColor_);
+
+                XFillRectangle(display_, window_, gc_, sx1, cy - 2, sx2 - sx1, 5);
+
+            }
 
             // Marks under the trough.
 
@@ -514,6 +590,20 @@ public:
             XSetForeground(display_, gc_, fill_part);
 
             XFillRectangle(display_, window_, gc_, cx - 2, hp, 5, y2_ - pad_ - hp);
+
+            if (show_sel_range_)
+
+            {
+
+                int sy1 = y2_ - pad_ - (int)(sel_frac(sel_end_) * (height() - 2 * pad_));
+
+                int sy2 = y2_ - pad_ - (int)(sel_frac(sel_start_) * (height() - 2 * pad_));
+
+                XSetForeground(display_, gc_, st.lineColor_);
+
+                XFillRectangle(display_, window_, gc_, cx - 2, sy1, 5, sy2 - sy1);
+
+            }
 
             XSetForeground(display_, gc_, st.lineColor_);
 

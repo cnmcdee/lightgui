@@ -40,6 +40,14 @@ private:
 
     bool inconsistent_ = false;
 
+    bool allow_grayed_ = false;
+
+    int alignment_ = 0;   // 0 = box left, 1 = box right
+
+    std::string value_checked_;
+
+    std::string value_unchecked_;
+
     // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
 
     Srgb disabled_text_color_ = {140, 140, 140};
@@ -272,6 +280,14 @@ public:
 
     {
 
+        if (i && !allow_grayed_)
+
+        {
+
+            return;
+
+        }
+
         inconsistent_ = i;
 
     }
@@ -281,6 +297,70 @@ public:
     {
 
         return inconsistent_;
+
+    }
+
+    bool get_allow_grayed()
+
+    {
+
+        return allow_grayed_;
+
+    }
+
+    void set_allow_grayed(bool v)
+
+    {
+
+        allow_grayed_ = v;
+
+    }
+
+    int get_alignment()
+
+    {
+
+        return alignment_;
+
+    }
+
+    void set_alignment(int v)
+
+    {
+
+        alignment_ = v;
+
+    }
+
+    std::string get_value_checked()
+
+    {
+
+        return value_checked_;
+
+    }
+
+    void set_value_checked(std::string v)
+
+    {
+
+        value_checked_ = v;
+
+    }
+
+    std::string get_value_unchecked()
+
+    {
+
+        return value_unchecked_;
+
+    }
+
+    void set_value_unchecked(std::string v)
+
+    {
+
+        value_unchecked_ = v;
 
     }
 
@@ -320,6 +400,20 @@ public:
 
         int by2 = by1 + box;
 
+        int tx = bx2 + 6;
+
+        if (alignment_ == 1)
+
+        {
+
+            bx1 = x2_ - 2 - box;
+
+            bx2 = bx1 + box;
+
+            tx = x1_ + 2;
+
+        }
+
         XSetForeground(display_, gc_, styles_->get_color_Srgb(box_color_));
 
         XFillRectangle(display_, window_, gc_, bx1, by1, box, box);
@@ -358,7 +452,7 @@ public:
 
         }
 
-        xf::draw_text_left(display_, window_, gc_, st, bx2 + 6, y1_, y2_, text_);
+        xf::draw_text_left(display_, window_, gc_, st, tx, y1_, y2_, text_);
 
         if (focused_)
 

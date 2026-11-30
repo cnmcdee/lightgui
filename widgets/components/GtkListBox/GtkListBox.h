@@ -42,6 +42,8 @@ private:
 
     bool multi_select_ = false;
 
+    bool sorted_ = false;
+
     std::vector<int> selected_rows_;  // toggled rows when multi_select_
 
     int scroll_offset_ = 0;   // first visible row index
@@ -353,6 +355,14 @@ public:
 
         }
 
+        if (sorted_)
+
+        {
+
+            std::sort(rows_.begin(), rows_.end());
+
+        }
+
         selected_row_ = rows_.empty() ? -1 : 0;
 
         scroll_offset_ = 0;
@@ -535,6 +545,36 @@ public:
     void set_inset(int v) { inset_ = v; }
     int get_inset() { return inset_; }
     void set_row_height(int v) { row_height_ = v; }
+
+    bool get_sorted()
+
+    {
+
+        return sorted_;
+
+    }
+
+    void set_sorted(bool v)
+
+    {
+
+        sorted_ = v;
+
+        if (sorted_)
+
+        {
+
+            std::sort(rows_.begin(), rows_.end());
+
+            selected_row_ = rows_.empty() ? -1 : 0;
+
+            selected_rows_.clear();
+
+            scroll_offset_ = 0;
+
+        }
+
+    }
     int get_row_height() { return row_height_; }
     //endregion
 
