@@ -1,14 +1,16 @@
 // LightGUI code generator.
-// Turns the designed window (Project + widgets) into a compilable C++/GTK
-// project. The output is ALL CODE — no .ui file — and every widget is a
-// STANDALONE CLASS in its own .h/.cpp pair, mirroring the Python
-// generator's boilerplate: the class creates and configures its widget in
-// its constructor and carries the same nine mouse-event stub handlers
-// (buttonPress1-3, dblbuttonPress1-3, buttonRelease1-3) plus a
-// util_error_print helper. The generated window class just instantiates
-// one widget class per designed widget. Because construction is ordinary
-// sequential code in per-widget classes, a stepping debugger can walk it
-// line by line, and adding a widget by hand means copying one class.
+//
+// Turns the designed window (Project + widgets) into a compilable,
+// self-contained C++/XFrame project (step 4 of the unified XFrame-native
+// canvas, Nov 29 2026). The output is ALL CODE — one main.cpp that opens
+// the display, creates the top-level window, sets up the SStyle_Manager,
+// constructs one lg::Holder<T> per placed widget (T is the XFrame class
+// for the palette type), applies the widget's properties through the
+// getter/setter API, wires connected signals to stub handlers via the
+// widgets' std::function callbacks, and runs an X event loop dispatching
+// through lg::IWidget — plus a CMakeLists.txt, a Makefile, and a README.
+// No GTK, no .ui file. Because construction is ordinary sequential code,
+// a stepping debugger can walk it line by line.
 
 #pragma once
 
