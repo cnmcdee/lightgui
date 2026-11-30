@@ -1365,6 +1365,19 @@ static std::string emit_main_cpp(const Project& project,
              "design geometry when the window resizes; top+left alone "
              "is static and needs no code.\n"
           << "    auto apply_anchors = [&](int new_w, int new_h) {\n";
+        // Silence -Wunused-parameter when the lambda body uses only
+        // one of the two sizes (menubar-only designs use new_w alone;
+        // bottom-only anchor sets use new_h alone).
+        {
+            bool uses_w = !menus.empty(), uses_h = false;
+            for (const Resolved& r : resolved) {
+                Anchors a = effective_anchors(*r.w);
+                if (a.right) uses_w = true;
+                if (a.bottom) uses_h = true;
+            }
+            if (!uses_w) o << "        (void)new_w;\n";
+            if (!uses_h) o << "        (void)new_h;\n";
+        }
         if (!menus.empty()) {
             o << "        menubar.set_bounds(0, 0, new_w, " << menubar_h
               << ");\n";
