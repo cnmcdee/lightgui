@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "core/xframe_core.h"
@@ -1202,7 +1203,32 @@ struct IWidget {
     virtual bool on_key(KeySym k, const char* s) = 0;
     virtual int width() = 0;
     virtual int height() = 0;
+    // Inspector live-apply (Fix 6): default no-op, false = this widget
+    // has no such setter. Holder overrides via SFINAE so only widgets
+    // that actually define the setter are called.
+    virtual bool set_text(const std::string&) { return false; }
+    virtual bool set_enabled(bool) { return false; }
+    virtual bool set_visible(bool) { return false; }
 };
+
+namespace detail {
+// SFINAE detection: true when T has a setter callable with the arg.
+template <typename, typename = void>
+struct has_set_text : std::false_type {};
+template <typename T>
+struct has_set_text<T, std::void_t<decltype(std::declval<T&>().set_text(
+                          std::declval<std::string>()))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_enabled : std::false_type {};
+template <typename T>
+struct has_set_enabled<T, std::void_t<decltype(std::declval<T&>().set_enabled(
+                             std::declval<bool>()))>> : std::true_type {};
+template <typename, typename = void>
+struct has_set_visible : std::false_type {};
+template <typename T>
+struct has_set_visible<T, std::void_t<decltype(std::declval<T&>().set_visible(
+                             std::declval<bool>()))>> : std::true_type {};
+}  // namespace detail
 
 template <typename T>
 struct Holder : IWidget {
@@ -1220,6 +1246,27 @@ struct Holder : IWidget {
     bool on_key(KeySym k, const char* s) override { return w.on_key(k, s); }
     int width() override { return w.width(); }
     int height() override { return w.height(); }
+    bool set_text(const std::string& t) override {
+        if constexpr (detail::has_set_text<T>::value) {
+            w.set_text(t);
+            return true;
+        }
+        return false;
+    }
+    bool set_enabled(bool e) override {
+        if constexpr (detail::has_set_enabled<T>::value) {
+            w.set_enabled(e);
+            return true;
+        }
+        return false;
+    }
+    bool set_visible(bool v) override {
+        if constexpr (detail::has_set_visible<T>::value) {
+            w.set_visible(v);
+            return true;
+        }
+        return false;
+    }
 };
 
 inline std::unique_ptr<IWidget> create_widget(int type, Display* d, int s,

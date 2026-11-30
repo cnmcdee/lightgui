@@ -41,6 +41,22 @@ int s_border_radius = 0;
 void (*s_empty_click_cb)(void*) = nullptr;
 void* s_empty_click_data = nullptr;
 
+void (*s_selection_cb)(int, void*) = nullptr;
+void* s_selection_data = nullptr;
+int s_last_notified_sel = -1;
+void (*s_motion_cb)(void*) = nullptr;
+void* s_motion_data = nullptr;
+
+// Fix 6: tell the designer when the canvas selection changed (and only
+// then) so the Inspector can follow it.
+void maybe_notify_selection() {
+    if (!s_core || !s_selection_cb) return;
+    int id = xframe_core_selected_id(s_core);
+    if (id == s_last_notified_sel) return;
+    s_last_notified_sel = id;
+    s_selection_cb(id, s_selection_data);
+}
+
 void on_area_realize(GtkWidget* area, gpointer) {
     if (s_core) return;  // realise fires once; never rebuild the core
     GdkDisplay* gd = gdk_display_get_default();
@@ -100,9 +116,10 @@ gboolean on_area_button_press(GtkWidget* area, GdkEventButton* ev,
     // Take keyboard focus so Delete/Escape reach the canvas (same as
     // the standalone layout window).
     gtk_widget_grab_focus(area);
-    if (xframe_core_button_press(s_core, (int)ev->x, (int)ev->y,
-                                 ev->button) == 1 &&
-        s_empty_click_cb)
+    int rc = xframe_core_button_press(s_core, (int)ev->x, (int)ev->y,
+                                      ev->button);
+    maybe_notify_selection();
+    if (rc == 1 && s_empty_click_cb)
         s_empty_click_cb(s_empty_click_data);
     return TRUE;  // do not let the GtkFixed also see the click
 }
@@ -116,6 +133,7 @@ gboolean on_area_button_release(GtkWidget*, GdkEventButton* ev, gpointer) {
 
 gboolean on_area_motion(GtkWidget*, GdkEventMotion* ev, gpointer) {
     if (s_core) xframe_core_motion(s_core, (int)ev->x, (int)ev->y);
+    if (s_motion_cb) s_motion_cb(s_motion_data);
     return TRUE;
 }
 
@@ -124,7 +142,10 @@ gboolean on_area_key_press(GtkWidget*, GdkEventKey* ev, gpointer) {
     // (Ctrl+E, Ctrl+S, ...) must propagate to the main window.
     if (ev->keyval == GDK_KEY_Delete || ev->keyval == GDK_KEY_BackSpace ||
         ev->keyval == GDK_KEY_Escape) {
-        if (s_core) xframe_core_key(s_core, (KeySym)ev->keyval);
+        if (s_core) {
+            xframe_core_key(s_core, (KeySym)ev->keyval);
+            maybe_notify_selection();
+        }
         return TRUE;
     }
     return FALSE;
@@ -211,7 +232,10 @@ int xframe_canvas_height() { return s_height; }
 int xframe_canvas_place(int type, int x, int y, int w, int h) {
     if (!s_core) return -1;
     int id = xframe_core_place(s_core, type, x, y, w, h);
-    if (id >= 0) xframe_core_redraw(s_core);
+    if (id >= 0) {
+        xframe_core_redraw(s_core);
+        maybe_notify_selection();
+    }
     return id;
 }
 
@@ -233,6 +257,7 @@ bool xframe_canvas_delete(int id) {
     if (!s_core) return false;
     if (!xframe_core_delete(s_core, id)) return false;
     xframe_core_redraw(s_core);
+    maybe_notify_selection();
     return true;
 }
 
@@ -240,6 +265,7 @@ bool xframe_canvas_select(int id) {
     if (!s_core) return false;
     if (!xframe_core_select(s_core, id)) return false;
     xframe_core_redraw(s_core);
+    maybe_notify_selection();
     return true;
 }
 
@@ -270,4 +296,35 @@ void xframe_canvas_set_empty_click_callback(void (*cb)(void*),
                                             void* data) {
     s_empty_click_cb = cb;
     s_empty_click_data = data;
+}
+
+int xframe_canvas_selected_id() {
+    if (!s_core) return -1;
+    return xframe_core_selected_id(s_core);
+}
+
+bool xframe_canvas_apply_prop(int id, const std::string& name,
+                              const std::string& value) {
+    if (!s_core) return false;
+    bool ok = xframe_core_apply_prop(s_core, id, name, value);
+    // The value is stored even when the widget has no live setter;
+    // redraw so an applied change shows immediately.
+    xframe_core_redraw(s_core);
+    return ok;
+}
+
+bool xframe_canvas_set_signal(int id, const std::string& signal, bool on) {
+    if (!s_core) return false;
+    return xframe_core_set_signal(s_core, id, signal, on);
+}
+
+void xframe_canvas_set_selection_callback(void (*cb)(int id, void*),
+                                          void* data) {
+    s_selection_cb = cb;
+    s_selection_data = data;
+}
+
+void xframe_canvas_set_motion_callback(void (*cb)(void*), void* data) {
+    s_motion_cb = cb;
+    s_motion_data = data;
 }

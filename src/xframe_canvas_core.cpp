@@ -20,9 +20,11 @@
 
 #include <time.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -66,6 +68,8 @@ struct XFrameCanvasCore {
         std::string border_color;  // "#rrggbb" or "" for none
         int border_radius = 0;
         std::unique_ptr<lg::IWidget> wdg;
+        std::map<std::string, std::string> props;
+        std::vector<std::string> signals;
     };
     std::vector<Placed> placed;
     int next_id = 1;
@@ -298,7 +302,7 @@ int xframe_core_place(XFrameCanvasCore* c, int type, int x, int y, int w,
     c->last_placed_id = id;
     c->placed.push_back({id, type, x, y, w, h, c->border_width,
                          c->border_color, c->border_radius,
-                         std::move(wdg)});
+                         std::move(wdg), {}, {}});
     c->selected_id = id;
     c->handles_on = false;
     write_state(c);
@@ -388,6 +392,8 @@ std::vector<XFramePlacedInfo> xframe_core_placed(XFrameCanvasCore* c) {
         info.border_width = p.border_width;
         info.border_color = p.border_color;
         info.border_radius = p.border_radius;
+        info.props = p.props;
+        info.signals = p.signals;
         info.selected = (p.id == c->selected_id);
         info.handles_on = c->handles_on && p.id == c->selected_id;
         out.push_back(info);
@@ -407,6 +413,39 @@ void xframe_core_set_selected_type(XFrameCanvasCore* c, int index) {
 int xframe_core_selected_type(XFrameCanvasCore* c) {
     if (!c) return -1;
     return c->sel_type;
+}
+
+int xframe_core_selected_id(XFrameCanvasCore* c) {
+    if (!c) return -1;
+    return c->selected_id;
+}
+
+bool xframe_core_apply_prop(XFrameCanvasCore* c, int id,
+                            const std::string& name,
+                            const std::string& value) {
+    if (!c) return false;
+    XFrameCanvasCore::Placed* p = find_placed(c, id);
+    if (!p) return false;
+    p->props[name] = value;
+    if (name == "text" || name == "label" || name == "caption")
+        return p->wdg->set_text(value);
+    if (name == "enabled") return p->wdg->set_enabled(value == "true");
+    if (name == "visible") return p->wdg->set_visible(value == "true");
+    return true;  // stored only; live-apply for other props is later work
+}
+
+bool xframe_core_set_signal(XFrameCanvasCore* c, int id,
+                            const std::string& signal, bool on) {
+    if (!c) return false;
+    XFrameCanvasCore::Placed* p = find_placed(c, id);
+    if (!p) return false;
+    auto it = std::find(p->signals.begin(), p->signals.end(), signal);
+    if (on) {
+        if (it == p->signals.end()) p->signals.push_back(signal);
+    } else if (it != p->signals.end()) {
+        p->signals.erase(it);
+    }
+    return true;
 }
 
 void xframe_core_set_border(XFrameCanvasCore* c, int width,

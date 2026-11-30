@@ -71,6 +71,13 @@ bool xframe_canvas_move(int id, int x, int y);
 bool xframe_canvas_resize_widget(int id, int w, int h);
 bool xframe_canvas_delete(int id);
 bool xframe_canvas_select(int id);
+int xframe_canvas_selected_id();
+// Inspector live-apply (Fix 6): store name=value on the placed widget
+// and apply it live when it has a matching setter. False when there is
+// no such widget.
+bool xframe_canvas_apply_prop(int id, const std::string& name,
+                              const std::string& value);
+bool xframe_canvas_set_signal(int id, const std::string& signal, bool on);
 bool xframe_canvas_show_handles(int id);
 int xframe_canvas_count();
 std::vector<XFramePlacedInfo> xframe_canvas_placed();
@@ -82,3 +89,10 @@ std::string xframe_canvas_state_path();
 // Called when the user clicks empty canvas space with no placement
 // pending, so the designer can clear its GTK selection.
 void xframe_canvas_set_empty_click_callback(void (*cb)(void*), void* data);
+// Called with the newly selected widget id, or -1 when deselected
+// (Fix 6: the Inspector tracks canvas selection).
+void xframe_canvas_set_selection_callback(void (*cb)(int id, void*),
+                                          void* data);
+// Called on canvas pointer motion (Fix 6: the Inspector geometry spins
+// follow drags).
+void xframe_canvas_set_motion_callback(void (*cb)(void*), void* data);

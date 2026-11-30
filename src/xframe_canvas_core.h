@@ -18,6 +18,7 @@
 // keys (Delete/BackSpace and Escape only).
 #pragma once
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -41,6 +42,10 @@ struct XFramePlacedInfo {
     int border_width = 0;
     std::string border_color;  // "#rrggbb" or "" for none
     int border_radius = 0;
+    // Inspector edits, stored per widget so they survive re-selection
+    // and reach codegen via snapshot_project() (Fix 6).
+    std::map<std::string, std::string> props;
+    std::vector<std::string> signals;  // connected GTK signals
     bool selected = false;
     bool handles_on = false;
 };
@@ -77,6 +82,18 @@ void xframe_core_key(XFrameCanvasCore* core, unsigned long key);
 // (click repeatedly to place many), like the standalone layout.
 void xframe_core_set_selected_type(XFrameCanvasCore* core, int index);
 int xframe_core_selected_type(XFrameCanvasCore* core);
+int xframe_core_selected_id(XFrameCanvasCore* core);
+// Inspector live-apply (Fix 6): store name=value on the placed widget,
+// then apply it live when the widget has a matching setter
+// (text/label/caption -> set_text, enabled, visible). Other names are
+// stored only. False when there is no such widget.
+bool xframe_core_apply_prop(XFrameCanvasCore* core, int id,
+                            const std::string& name,
+                            const std::string& value);
+// Connect/disconnect one GTK signal on a placed widget (Fix 6: the
+// Inspector Events pane). Stored so snapshot_project() carries it.
+bool xframe_core_set_signal(XFrameCanvasCore* core, int id,
+                            const std::string& signal, bool on);
 
 // Border for widgets placed from here (Inspector XFrame border).
 void xframe_core_set_border(XFrameCanvasCore* core, int width,

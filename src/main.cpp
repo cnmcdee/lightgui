@@ -215,6 +215,11 @@ static GtkCssProvider* g_canvas_css = nullptr;
 
 static std::vector<Item*> g_items;
 static Item* g_selected = nullptr;
+// Fix 6: the Inspector model for the XFrame canvas selection. The real
+// canvas never creates GTK Items, so g_selected stays null in real use;
+// g_xframe_sel mirrors the selected XFramePlacedInfo instead.
+static Widget g_xframe_sel;
+static int g_xframe_sel_id = -1;
 static std::string g_current_file;  // .fdj path, "" = untitled
 // ---- CMake (cmake_build.h) ----
 static std::string g_last_generated_dir;  // folder of the last Generate
@@ -245,9 +250,22 @@ struct EventBinding {
     Item* item;
     std::string signal;
 };
+// Fix 6: Inspector bindings for an XFrame canvas widget: the canvas id
+// (not an Item*) plus the property/event definition. The PropDef/EventDef
+// tables are static, so the binding only owns the id + signal copy.
+struct XPropBinding {
+    int id;
+    const PropDef* def;
+};
+struct XEventBinding {
+    int id;
+    std::string signal;
+};
 static std::vector<PropBinding*> g_prop_bindings;
 static std::vector<PickBinding*> g_pick_bindings;
 static std::vector<EventBinding*> g_event_bindings;
+static std::vector<XPropBinding*> g_xprop_bindings;
+static std::vector<XEventBinding*> g_xevent_bindings;
 
 // Bulk-parameter inputs
 static GtkWidget* g_bulk_param = nullptr;   // editable combo
@@ -1749,6 +1767,15 @@ static void on_event_toggled(GtkToggleButton*, gpointer binding);
 static void on_prop_spin_changed(GtkSpinButton*, gpointer binding);
 static void on_prop_enum_changed(GtkComboBoxText*, gpointer binding);
 static void on_prop_pick_clicked(GtkButton*, gpointer binding);
+static void on_xframe_selection_changed(int id);
+static void on_xframe_motion();
+static void on_xframe_spin_changed(GtkSpinButton*, gpointer which);
+static void on_xframe_delete_clicked(GtkButton*, gpointer);
+static void on_xframe_entry_changed(GtkEntry*, gpointer binding);
+static void on_xframe_bool_toggled(GtkToggleButton*, gpointer binding);
+static void on_xframe_spin_prop_changed(GtkSpinButton*, gpointer binding);
+static void on_xframe_enum_changed(GtkComboBoxText*, gpointer binding);
+static void on_xframe_event_toggled(GtkToggleButton*, gpointer binding);
 static void on_win_entry_changed(GtkEntry*, gpointer which);
 static void on_win_spin_changed(GtkSpinButton*, gpointer which);
 static void on_edit_menus_clicked(GtkButton*, gpointer);
@@ -1762,9 +1789,13 @@ static void clear_props() {
     for (PropBinding* b : g_prop_bindings) delete b;
     for (PickBinding* b : g_pick_bindings) delete b;
     for (EventBinding* b : g_event_bindings) delete b;
+    for (XPropBinding* b : g_xprop_bindings) delete b;
+    for (XEventBinding* b : g_xevent_bindings) delete b;
     g_prop_bindings.clear();
     g_pick_bindings.clear();
     g_event_bindings.clear();
+    g_xprop_bindings.clear();
+    g_xevent_bindings.clear();
     g_spin_x = g_spin_y = g_spin_w = g_spin_h = nullptr;
 }
 
@@ -1781,6 +1812,45 @@ static GtkWidget* make_geo_spin(double value, double lo, double hi,
     gtk_spin_button_set_value(GTK_SPIN_BUTTON(s), value);
     g_signal_connect(s, "value-changed", G_CALLBACK(on_spin_changed),
                      (gpointer)which);
+    return s;
+}
+
+// Fix 6: map an XFrame class name ("GtkButton", "TButton",
+// "GtkTextView") to the GTK palette key props_for()/events_for()
+// understand ("Button", "Text"). Case-insensitive match over the
+// palette keys, plus aliases where the names differ. "" when nothing
+// matches (common props + no events only).
+static std::string xframe_type_key(const std::string& cls) {
+    std::string s = cls;
+    if (s.rfind("xframe::", 0) == 0) s = s.substr(8);
+    if (s.rfind("Gtk", 0) == 0)
+        s = s.substr(3);
+    else if (s.rfind("T", 0) == 0 && s.size() > 1 && s[1] >= 'A' &&
+             s[1] <= 'Z')
+        s = s.substr(1);
+    std::string l;
+    for (char c : s)
+        l += (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
+    if (l == "textview") return "Text";
+    if (l == "spinbutton") return "SpinEdit";
+    if (l == "comboboxtext") return "Combobox";
+    if (l == "passwordentry" || l == "searchentry") return "Entry";
+    if (l == "togglebutton") return "Checkbutton";
+    for (const TypeInfo& t : kTypes) {
+        std::string k;
+        for (const char* p = t.key; *p; ++p)
+            k += (*p >= 'A' && *p <= 'Z') ? (char)(*p - 'A' + 'a') : *p;
+        if (k == l) return t.key;
+    }
+    return "";
+}
+
+static GtkWidget* make_xframe_geo_spin(double value, double lo, double hi,
+                                       const char* which) {
+    GtkWidget* s = gtk_spin_button_new_with_range(lo, hi, 1);
+    gtk_spin_button_set_value(GTK_SPIN_BUTTON(s), value);
+    g_signal_connect(s, "value-changed",
+                     G_CALLBACK(on_xframe_spin_changed), (gpointer)which);
     return s;
 }
 
@@ -1869,13 +1939,174 @@ static GtkWidget* make_prop_editor(Item* it, const PropDef& def) {
     return gtk_label_new("");
 }
 
+// Fix 6: one editor widget for a property definition, bound to an
+// XFrame canvas widget by id (parallel to make_prop_editor, which binds
+// to a GTK Item*). The change handlers store into g_xframe_sel.props
+// and live-apply via xframe_canvas_apply_prop().
+static GtkWidget* make_xframe_prop_editor(int id, const Widget& model,
+                                          const PropDef& def) {
+    XPropBinding* b = new XPropBinding{id, &def};
+    g_xprop_bindings.push_back(b);
+    auto cur = model.props.find(def.name);
+    std::string value =
+        cur != model.props.end() ? cur->second : (def.def ? def.def : "");
+    switch (def.kind) {
+        case PropKind::Str: {
+            GtkWidget* e = gtk_entry_new();
+            gtk_entry_set_text(GTK_ENTRY(e), value.c_str());
+            g_signal_connect(e, "changed",
+                             G_CALLBACK(on_xframe_entry_changed), b);
+            return e;
+        }
+        case PropKind::Color: {
+            GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+            GtkWidget* e = gtk_entry_new();
+            gtk_entry_set_text(GTK_ENTRY(e), value.c_str());
+            g_signal_connect(e, "changed",
+                             G_CALLBACK(on_xframe_entry_changed), b);
+            GtkWidget* pick = gtk_button_new_with_label("Pick…");
+            PickBinding* pb = new PickBinding{GTK_ENTRY(e)};
+            g_pick_bindings.push_back(pb);
+            g_signal_connect(pick, "clicked",
+                             G_CALLBACK(on_prop_pick_clicked), pb);
+            gtk_box_pack_start(GTK_BOX(box), e, TRUE, TRUE, 0);
+            gtk_box_pack_start(GTK_BOX(box), pick, FALSE, FALSE, 0);
+            return box;
+        }
+        case PropKind::Bool: {
+            GtkWidget* c = gtk_check_button_new();
+            gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(c),
+                                         value == "true");
+            g_signal_connect(c, "toggled",
+                             G_CALLBACK(on_xframe_bool_toggled), b);
+            return c;
+        }
+        case PropKind::Int: {
+            GtkWidget* s =
+                gtk_spin_button_new_with_range(def.lo, def.hi, 1);
+            gtk_spin_button_set_value(
+                GTK_SPIN_BUTTON(s), value.empty() ? 0 : std::atof(value.c_str()));
+            g_signal_connect(s, "value-changed",
+                             G_CALLBACK(on_xframe_spin_prop_changed), b);
+            return s;
+        }
+        case PropKind::Double: {
+            double step = def.hi <= 1.0 ? 0.05 : 1.0;
+            GtkWidget* s =
+                gtk_spin_button_new_with_range(def.lo, def.hi, step);
+            gtk_spin_button_set_digits(GTK_SPIN_BUTTON(s), 2);
+            gtk_spin_button_set_value(
+                GTK_SPIN_BUTTON(s), value.empty() ? 0 : std::atof(value.c_str()));
+            g_signal_connect(s, "value-changed",
+                             G_CALLBACK(on_xframe_spin_prop_changed), b);
+            return s;
+        }
+        case PropKind::Enum: {
+            GtkWidget* c = gtk_combo_box_text_new();
+            std::string labels = def.enum_labels ? def.enum_labels : "";
+            size_t pos = 0;
+            int idx = 0, active = 0;
+            while (true) {
+                size_t bar = labels.find('|', pos);
+                std::string one = labels.substr(
+                    pos, bar == std::string::npos ? bar : bar - pos);
+                gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(c),
+                                               one.c_str());
+                if (!value.empty() &&
+                    def.enum_values[idx] == std::atoi(value.c_str()))
+                    active = idx;
+                if (bar == std::string::npos) break;
+                pos = bar + 1;
+                ++idx;
+            }
+            gtk_combo_box_set_active(GTK_COMBO_BOX(c), active);
+            g_signal_connect(c, "changed",
+                             G_CALLBACK(on_xframe_enum_changed), b);
+            return c;
+        }
+    }
+    return gtk_label_new("");
+}
+
+// Fix 6: the Inspector pane for a selected XFrame canvas widget —
+// same layout as the GTK branch of refresh_props() (label, geometry
+// spins, property editors, events, delete), bound to the canvas id.
+static void refresh_xframe_props() {
+    int row = 0;
+    const Widget& m = g_xframe_sel;
+    gtk_label_set_text(GTK_LABEL(g_selected_label),
+                       (m.name + "  (" + m.type + ")").c_str());
+    g_spin_x = make_xframe_geo_spin(m.x, -100, 5000, "x");
+    add_row(row++, "x", g_spin_x);
+    g_spin_y = make_xframe_geo_spin(m.y, -100, 5000, "y");
+    add_row(row++, "y", g_spin_y);
+    g_spin_w = make_xframe_geo_spin(m.width, 10, 5000, "w");
+    add_row(row++, "width", g_spin_w);
+    g_spin_h = make_xframe_geo_spin(m.height, 10, 5000, "h");
+    add_row(row++, "height", g_spin_h);
+
+    GtkWidget* hdr = gtk_label_new("<b>Widget properties</b>");
+    gtk_label_set_use_markup(GTK_LABEL(hdr), TRUE);
+    gtk_widget_set_halign(hdr, GTK_ALIGN_START);
+    gtk_grid_attach(GTK_GRID(g_props_grid), hdr, 0, row++, 2, 1);
+
+    std::string key = xframe_type_key(m.type);
+    std::vector<const PropDef*> defs;
+    for (const PropDef& d : props_for(key)) defs.push_back(&d);
+    for (const PropDef& d : common_props()) defs.push_back(&d);
+    for (const PropDef* d : defs)
+        add_row(row++, d->name,
+                make_xframe_prop_editor(g_xframe_sel_id, g_xframe_sel, *d));
+
+    GtkWidget* ev_hdr = gtk_label_new("<b>Events</b>");
+    gtk_label_set_use_markup(GTK_LABEL(ev_hdr), TRUE);
+    gtk_widget_set_halign(ev_hdr, GTK_ALIGN_START);
+    gtk_grid_attach(GTK_GRID(g_props_grid), ev_hdr, 0, row++, 2, 1);
+    const std::vector<EventDef>& evs = events_for(key);
+    if (evs.empty()) {
+        GtkWidget* note = gtk_label_new(
+            no_events_note(key.empty() ? m.type : key).c_str());
+        gtk_label_set_line_wrap(GTK_LABEL(note), TRUE);
+        gtk_widget_set_halign(note, GTK_ALIGN_START);
+        gtk_grid_attach(GTK_GRID(g_props_grid), note, 0, row++, 2, 1);
+    }
+    for (const EventDef& d : evs) {
+        std::string text = std::string(d.signal) + "  →  " + d.handler +
+                           "()";
+        if (d.builtin) text += "  (always connected)";
+        GtkWidget* c = gtk_check_button_new_with_label(text.c_str());
+        bool on = d.builtin ||
+                  std::find(m.signals.begin(), m.signals.end(),
+                            d.signal) != m.signals.end();
+        gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(c), on);
+        if (d.builtin) {
+            gtk_widget_set_sensitive(c, FALSE);
+        } else {
+            XEventBinding* b =
+                new XEventBinding{g_xframe_sel_id, d.signal};
+            g_xevent_bindings.push_back(b);
+            g_signal_connect(c, "toggled",
+                             G_CALLBACK(on_xframe_event_toggled), b);
+        }
+        gtk_widget_set_halign(c, GTK_ALIGN_START);
+        gtk_grid_attach(GTK_GRID(g_props_grid), c, 0, row++, 2, 1);
+    }
+
+    GtkWidget* del = gtk_button_new_with_label("Delete widget");
+    g_signal_connect(del, "clicked", G_CALLBACK(on_xframe_delete_clicked),
+                     nullptr);
+    gtk_grid_attach(GTK_GRID(g_props_grid), del, 0, row, 2, 1);
+    gtk_widget_show_all(g_props_grid);
+    g_syncing_props = false;
+}
+
 // Rebuild the property pane: window properties when nothing is selected,
 // geometry + property editors for the selected widget otherwise.
 static void refresh_props() {
     clear_props();
     g_syncing_props = true;
     int row = 0;
-    if (!g_selected) {
+    if (!g_selected && g_xframe_sel_id < 0) {
         gtk_label_set_text(GTK_LABEL(g_selected_label), "Window (Root)");
         GtkWidget* title = gtk_entry_new();
         gtk_entry_set_text(GTK_ENTRY(title), g_project.title.c_str());
@@ -1951,6 +2182,11 @@ static void refresh_props() {
         g_syncing_props = false;
         return;
     }
+    if (!g_selected) {
+        // Fix 6: an XFrame canvas widget is selected (no GTK Item*).
+        refresh_xframe_props();
+        return;
+    }
     const Widget& m = g_selected->model;
     gtk_label_set_text(GTK_LABEL(g_selected_label),
                        (m.name + "  (" + m.type + ")").c_str());
@@ -2018,14 +2254,29 @@ static void refresh_props() {
 
 // Push the selected item's geometry into the spins (during drags).
 static void sync_spins() {
-    if (!g_selected || !g_spin_x) return;
+    if (!g_spin_x) return;
     g_syncing_props = true;
-    gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_x), g_selected->model.x);
-    gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_y), g_selected->model.y);
-    gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_w),
-                              g_selected->model.width);
-    gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_h),
-                              g_selected->model.height);
+    if (g_selected) {
+        gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_x),
+                                  g_selected->model.x);
+        gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_y),
+                                  g_selected->model.y);
+        gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_w),
+                                  g_selected->model.width);
+        gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_h),
+                                  g_selected->model.height);
+    } else if (g_xframe_sel_id >= 0) {
+        // Fix 6: push the XFrame selection's geometry into the spins
+        // (used during drags).
+        gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_x),
+                                  g_xframe_sel.x);
+        gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_y),
+                                  g_xframe_sel.y);
+        gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_w),
+                                  g_xframe_sel.width);
+        gtk_spin_button_set_value(GTK_SPIN_BUTTON(g_spin_h),
+                                  g_xframe_sel.height);
+    }
     g_syncing_props = false;
 }
 
@@ -2058,7 +2309,71 @@ static void select_item(Item* it) {
         status(g_selected->model.name + " selected — drag to move, " +
                "Delete removes it");
     }
+    // Fix 6: an empty-click deselect also clears the XFrame selection,
+    // but only when the canvas itself reports no selection — never
+    // clobber a real canvas selection.
+    if (!g_selected && xframe_canvas_selected_id() < 0)
+        g_xframe_sel_id = -1;
     refresh_props();
+}
+
+// Fix 6: keep the Inspector model in sync with the XFrame canvas
+// geometry (used after Inspector geometry edits and during drags).
+static void sync_xframe_sel_geometry() {
+    if (g_xframe_sel_id < 0) return;
+    for (const XFramePlacedInfo& info : xframe_canvas_placed()) {
+        if (info.id == g_xframe_sel_id) {
+            g_xframe_sel.x = info.x;
+            g_xframe_sel.y = info.y;
+            g_xframe_sel.width = info.w;
+            g_xframe_sel.height = info.h;
+            return;
+        }
+    }
+}
+
+// Fix 6: the canvas selection changed (selection callback in
+// xframe_canvas.cpp). Mirror the selected widget into g_xframe_sel and
+// rebuild the Inspector; -1 (or an unknown id) means nothing selected.
+static void on_xframe_selection_changed(int id) {
+    if (id >= 0) {
+        bool found = false;
+        for (const XFramePlacedInfo& info : xframe_canvas_placed()) {
+            if (info.id != id) continue;
+            found = true;
+            char name[64];
+            std::snprintf(name, sizeof name, "%s_%03d", info.name.c_str(),
+                          info.id);
+            g_xframe_sel.name = name;
+            g_xframe_sel.type = info.name;
+            g_xframe_sel.x = info.x;
+            g_xframe_sel.y = info.y;
+            g_xframe_sel.width = info.w;
+            g_xframe_sel.height = info.h;
+            g_xframe_sel.props = info.props;
+            g_xframe_sel.signals = info.signals;
+            // The placement border shows in the Inspector unless the
+            // widget already has an edited border prop.
+            if (!g_xframe_sel.props.count("border-width") &&
+                info.border_width > 0)
+                g_xframe_sel.props["border-width"] =
+                    std::to_string(info.border_width);
+            if (!g_xframe_sel.props.count("border-color") &&
+                !info.border_color.empty())
+                g_xframe_sel.props["border-color"] = info.border_color;
+            if (!g_xframe_sel.props.count("border-radius") &&
+                info.border_radius > 0)
+                g_xframe_sel.props["border-radius"] =
+                    std::to_string(info.border_radius);
+            break;
+        }
+        g_xframe_sel_id = found ? id : -1;
+        if (found) status(g_xframe_sel.name + " selected");
+    } else {
+        g_xframe_sel_id = -1;
+        status("No selection");
+    }
+    if (g_props_grid) refresh_props();
 }
 
 static void delete_item(Item* it) {
@@ -2250,9 +2565,16 @@ static void load_into_canvas(const Project& p) {
         it = w.props.find("border-color");
         if (it != w.props.end()) bc = colour_to_hex(it->second);
         xframe_canvas_set_border(bw, bc, br);
-        if (xframe_canvas_place(idx, w.x, w.y, w.width, w.height) >= 0)
+        int nid = xframe_canvas_place(idx, w.x, w.y, w.width, w.height);
+        if (nid >= 0) {
             ++placed;
-        else
+            // Fix 6: re-apply saved Inspector props (e.g. label/text)
+            // so a reloaded project looks like the saved one.
+            for (const auto& kv : w.props)
+                xframe_canvas_apply_prop(nid, kv.first, kv.second);
+            for (const std::string& sig : w.signals)
+                xframe_canvas_set_signal(nid, sig, true);
+        } else
             ++skipped;
     }
     xframe_canvas_set_border(g_xframe_border_width,
@@ -2349,6 +2671,109 @@ static void on_prop_enum_changed(GtkComboBoxText* c, gpointer binding) {
     std::string err;
     set_prop(b->item, b->def->name, std::to_string(b->def->enum_values[idx]),
              err);
+}
+
+// Fix 6: Inspector handlers for an XFrame canvas widget. Parallel to
+// the on_prop_* handlers, but they store into g_xframe_sel.props and
+// live-apply through the canvas instead of a GTK Item*.
+static void on_xframe_entry_changed(GtkEntry* e, gpointer binding) {
+    if (g_syncing_props) return;
+    XPropBinding* b = (XPropBinding*)binding;
+    std::string value = gtk_entry_get_text(e);
+    g_xframe_sel.props[b->def->name] = value;
+    xframe_canvas_apply_prop(b->id, b->def->name, value);
+    if (b->def->kind == PropKind::Str)
+        status(g_xframe_sel.name + ": " + b->def->name + " = " + value);
+}
+
+static void on_xframe_bool_toggled(GtkToggleButton* t, gpointer binding) {
+    if (g_syncing_props) return;
+    XPropBinding* b = (XPropBinding*)binding;
+    std::string value =
+        gtk_toggle_button_get_active(t) ? "true" : "false";
+    g_xframe_sel.props[b->def->name] = value;
+    xframe_canvas_apply_prop(b->id, b->def->name, value);
+}
+
+static void on_xframe_spin_prop_changed(GtkSpinButton* s,
+                                        gpointer binding) {
+    if (g_syncing_props) return;
+    XPropBinding* b = (XPropBinding*)binding;
+    char buf[64];
+    if (b->def->kind == PropKind::Int)
+        std::snprintf(buf, sizeof buf, "%d",
+                      gtk_spin_button_get_value_as_int(s));
+    else
+        std::snprintf(buf, sizeof buf, "%g",
+                      gtk_spin_button_get_value(s));
+    g_xframe_sel.props[b->def->name] = buf;
+    xframe_canvas_apply_prop(b->id, b->def->name, buf);
+}
+
+static void on_xframe_enum_changed(GtkComboBoxText* c, gpointer binding) {
+    if (g_syncing_props) return;
+    XPropBinding* b = (XPropBinding*)binding;
+    int idx = gtk_combo_box_get_active(GTK_COMBO_BOX(c));
+    if (idx < 0) return;
+    std::string value = std::to_string(b->def->enum_values[idx]);
+    g_xframe_sel.props[b->def->name] = value;
+    xframe_canvas_apply_prop(b->id, b->def->name, value);
+}
+
+// Fix 6: Events pane for an XFrame widget. The signal is validated
+// against the mapped palette key's events, stored on the model and in
+// the canvas core (snapshot_project() carries it to codegen).
+static void on_xframe_event_toggled(GtkToggleButton* t, gpointer binding) {
+    if (g_syncing_props) return;
+    XEventBinding* b = (XEventBinding*)binding;
+    bool on = gtk_toggle_button_get_active(t) != 0;
+    if (!find_event(xframe_type_key(g_xframe_sel.type), b->signal)) return;
+    auto& sigs = g_xframe_sel.signals;
+    auto it = std::find(sigs.begin(), sigs.end(), b->signal);
+    if (on) {
+        if (it == sigs.end()) sigs.push_back(b->signal);
+    } else if (it != sigs.end()) {
+        sigs.erase(it);
+    }
+    xframe_canvas_set_signal(b->id, b->signal, on);
+    status(g_xframe_sel.name + ": signal \"" + b->signal + "\" " +
+           (on ? "connected" : "disconnected"));
+}
+
+// Fix 6: geometry spins for an XFrame widget — move/resize the canvas
+// widget live (parallel to on_spin_changed, which drives GTK Items).
+static void on_xframe_spin_changed(GtkSpinButton* spin, gpointer which) {
+    if (g_syncing_props || g_xframe_sel_id < 0) return;
+    int v = gtk_spin_button_get_value_as_int(spin);
+    const char* w = (const char*)which;
+    if (std::strcmp(w, "x") == 0)
+        xframe_canvas_move(g_xframe_sel_id, v, g_xframe_sel.y);
+    else if (std::strcmp(w, "y") == 0)
+        xframe_canvas_move(g_xframe_sel_id, g_xframe_sel.x, v);
+    else if (std::strcmp(w, "w") == 0)
+        xframe_canvas_resize_widget(g_xframe_sel_id, v,
+                                    g_xframe_sel.height);
+    else if (std::strcmp(w, "h") == 0)
+        xframe_canvas_resize_widget(g_xframe_sel_id, g_xframe_sel.width,
+                                    v);
+    sync_xframe_sel_geometry();
+}
+
+static void on_xframe_delete_clicked(GtkButton*, gpointer) {
+    if (g_xframe_sel_id < 0) return;
+    std::string name = g_xframe_sel.name;
+    int id = g_xframe_sel_id;
+    xframe_canvas_delete(id);  // the selection callback clears + refreshes
+    if (g_xframe_sel_id == id) on_xframe_selection_changed(-1);
+    status(name + " deleted");
+}
+
+// Fix 6: canvas pointer motion (motion callback) — during a drag, push
+// the canvas geometry into the Inspector spins.
+static void on_xframe_motion() {
+    if (g_xframe_sel_id < 0 || g_selected) return;
+    sync_xframe_sel_geometry();
+    sync_spins();
 }
 
 // Shared colour-picker: fills the bound entry with the chosen #rrggbb.
@@ -2960,11 +3385,16 @@ static Project snapshot_project() {
         w.y = info.y;
         w.width = info.w;
         w.height = info.h;
-        if (info.border_width > 0)
+        // Fix 6: Inspector edits (stored per widget in the core) ride
+        // along to codegen; the placement border fills in only when
+        // the widget has no edited border prop of its own.
+        for (const auto& kv : info.props) w.props[kv.first] = kv.second;
+        w.signals = info.signals;
+        if (info.border_width > 0 && !w.props.count("border-width"))
             w.props["border-width"] = std::to_string(info.border_width);
-        if (!info.border_color.empty())
+        if (!info.border_color.empty() && !w.props.count("border-color"))
             w.props["border-color"] = info.border_color;
-        if (info.border_radius > 0)
+        if (info.border_radius > 0 && !w.props.count("border-radius"))
             w.props["border-radius"] = std::to_string(info.border_radius);
         p.widgets.push_back(w);
     }
@@ -5212,6 +5642,12 @@ int main(int argc, char** argv) {
         gtk_widget_set_size_request(g_xframe_canvas, 800, 600);
         xframe_canvas_set_empty_click_callback(
             +[](void*) { select_item(nullptr); }, nullptr);
+        // Fix 6: the Inspector follows canvas selection (and drags).
+        xframe_canvas_set_selection_callback(
+            +[](int id, void*) { on_xframe_selection_changed(id); },
+            nullptr);
+        xframe_canvas_set_motion_callback(
+            +[](void*) { on_xframe_motion(); }, nullptr);
     }
 
     // Clicking empty canvas deselects: the GtkFixed has no window of its
