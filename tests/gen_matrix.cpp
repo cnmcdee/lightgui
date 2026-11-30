@@ -96,10 +96,17 @@ int main(int argc, char** argv) {
                         break;
                     }
                     case PropKind::Enum: {
+                        // Last value: the values array is NOT
+                        // 0-terminated (every table starts at 0), so
+                        // count the labels in enum_labels and take
+                        // values[count - 1].
                         int last = 0;
-                        for (int k = 0; d->enum_values && d->enum_values[k];
-                             ++k)
-                            last = d->enum_values[k];
+                        if (d->enum_values && d->enum_labels) {
+                            int n = 1;
+                            for (const char* q = d->enum_labels; *q; ++q)
+                                if (*q == '|') ++n;
+                            last = d->enum_values[n - 1];
+                        }
                         w.props[d->name] = std::to_string(last);
                         break;
                     }
@@ -143,6 +150,40 @@ int main(int argc, char** argv) {
                 std::to_string(v));
         for (int v = 0; v <= 3; ++v)
             add("Text", "Txt_wrap_" + std::to_string(v), "wrap-mode",
+                std::to_string(v));
+        // Phase 2 enums: every value of every new enum prop.
+        for (int v = 0; v <= 9; ++v)
+            add("Button", "Btn_kind_" + std::to_string(v), "kind",
+                std::to_string(v));
+        for (int v = 0; v <= 3; ++v)
+            add("Button", "Btn_layout_" + std::to_string(v), "layout",
+                std::to_string(v));
+        for (int v = 0; v <= 2; ++v)
+            add("Entry", "Ent_align_" + std::to_string(v), "alignment",
+                std::to_string(v));
+        for (int v = 0; v <= 2; ++v)
+            add("Entry", "Ent_case_" + std::to_string(v), "char-case",
+                std::to_string(v));
+        for (int v = 0; v <= 1; ++v)
+            add("Checkbutton", "Chk_align_" + std::to_string(v),
+                "alignment", std::to_string(v));
+        for (int v = 0; v <= 2; ++v)
+            add("Combobox", "Cmb_style_" + std::to_string(v), "style",
+                std::to_string(v));
+        for (int v = 0; v <= 3; ++v)
+            add("Scale", "Scl_ticks_" + std::to_string(v), "tick-marks",
+                std::to_string(v));
+        for (int v = 0; v <= 1; ++v)
+            add("Scrollbar", "Scr_orient_" + std::to_string(v),
+                "orientation", std::to_string(v));
+        for (int v = 0; v <= 3; ++v)
+            add("Text", "Txt_scroll_" + std::to_string(v), "scroll-bars",
+                std::to_string(v));
+        for (int v = 0; v <= 3; ++v)
+            add("Memo", "Mem_scroll_" + std::to_string(v), "scroll-bars",
+                std::to_string(v));
+        for (int v = 0; v <= 3; ++v)
+            add("TrackBar", "Trk_ticks_" + std::to_string(v), "tick-marks",
                 std::to_string(v));
         emit("04_enum_values", p);
     }
