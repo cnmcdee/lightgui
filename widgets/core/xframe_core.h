@@ -25,6 +25,7 @@
 //
 
 #include <X11/Xlib.h>
+#include <cstdio>
 
 #include <X11/Xutil.h>
 
