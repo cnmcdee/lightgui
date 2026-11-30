@@ -993,18 +993,24 @@ static std::string emit_main_cpp(const Project& project,
       << "#include <cstdlib>\n"
       << "#include <memory>\n"
       << "#include <string>\n"
-      << "#include <vector>\n\n"
-      << "// Allocate an RGB colour on the default colormap.\n"
-      << "static unsigned long alloc_rgb(Display* display, int screen,\n"
-      << "                             int r, int g, int b) {\n"
-      << "    XColor c;\n"
-      << "    c.red = (unsigned short)(r << 8);\n"
-      << "    c.green = (unsigned short)(g << 8);\n"
-      << "    c.blue = (unsigned short)(b << 8);\n"
-      << "    if (XAllocColor(display, DefaultColormap(display, screen), &c))\n"
-      << "        return c.pixel;\n"
-      << "    return WhitePixel(display, screen);\n"
-      << "}\n\n";
+      << "#include <vector>\n\n";
+    // alloc_rgb is only emitted when the window background needs it;
+    // otherwise it would warn as unused under -Wall -Wextra.
+    int bg_r = 0, bg_g = 0, bg_b = 0;
+    bool has_bg = parse_color(project.background, bg_r, bg_g, bg_b);
+    if (has_bg) {
+        o << "// Allocate an RGB colour on the default colormap.\n"
+          << "static unsigned long alloc_rgb(Display* display, int screen,\n"
+          << "                             int r, int g, int b) {\n"
+          << "    XColor c;\n"
+          << "    c.red = (unsigned short)(r << 8);\n"
+          << "    c.green = (unsigned short)(g << 8);\n"
+          << "    c.blue = (unsigned short)(b << 8);\n"
+          << "    if (XAllocColor(display, DefaultColormap(display, screen), &c))\n"
+          << "        return c.pixel;\n"
+          << "    return WhitePixel(display, screen);\n"
+          << "}\n\n";
+    }
 
     // Event handler stubs (free functions; wired to the widgets below).
     for (const Resolved& r : resolved) emit_event_stubs(o, *r.w);
@@ -1021,8 +1027,6 @@ static std::string emit_main_cpp(const Project& project,
       << "    if (!display) { std::fprintf(stderr, \"cannot open display\\n\"); return 1; }\n"
       << "    int screen = DefaultScreen(display);\n"
       << "    Window root = RootWindow(display, screen);\n";
-    int bg_r = 0, bg_g = 0, bg_b = 0;
-    bool has_bg = parse_color(project.background, bg_r, bg_g, bg_b);
     o << "    Window window = XCreateSimpleWindow(display, root, 100, 100, "
       << win_w << ", " << win_h << ", 1, BlackPixel(display, screen), ";
     if (has_bg)

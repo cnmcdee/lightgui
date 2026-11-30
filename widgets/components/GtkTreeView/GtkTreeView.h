@@ -36,6 +36,11 @@ private:
 
     //region Tree data
 
+    // Column and Node are public: set_columns/set_roots/get_roots
+    // expose them in public signatures, so callers must be able to
+    // name and construct them.
+public:
+
     struct Column
 
     {
@@ -57,6 +62,8 @@ private:
         bool expanded = true;
 
     };
+
+private:
 
     struct FlatRow
 
