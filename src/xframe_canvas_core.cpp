@@ -444,7 +444,7 @@ int xframe_core_button_press(XFrameCanvasCore* c, int x, int y,
     if (hit) {
         // Double-click rule: two presses within 450 ms on the same
         // widget show the handles, regardless of a small jiggle
-        // between them — a human double-click jiggles beyond the 3px
+        // between them — a human double-click jiggles beyond the 8px
         // drag threshold, so the first press may drag the widget a
         // few px; the widget follows the pointer (grab offset is
         // fixed), so the second press still lands on it.
@@ -523,10 +523,10 @@ void xframe_core_motion(XFrameCanvasCore* c, int x, int y) {
     } else if (c->dragging && c->selected_id >= 0) {
         XFrameCanvasCore::Placed* p = find_placed(c, c->selected_id);
         if (p) {
-            // Drag threshold: ignore sub-3px jitter so a double-click
+            // Drag threshold: ignore sub-8px jitter so a double-click
             // does not shift the widget out from under the second press.
             if (!c->drag_active) {
-                if (abs(x - c->press_x) <= 3 && abs(y - c->press_y) <= 3)
+                if (abs(x - c->press_x) <= 8 && abs(y - c->press_y) <= 8)
                     return;
                 c->drag_active = true;
             }

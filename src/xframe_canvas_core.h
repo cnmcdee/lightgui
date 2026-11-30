@@ -12,7 +12,7 @@
 // The interaction logic is ported from widgets/layout/main_layout.cpp
 // (which is NOT modified): the same Placed vector, 16px handles with an
 // 8px hit pad, dashed selection outline, 450 ms double-click rule with
-// a 3px drag threshold, and the same one-line-per-widget state file.
+// an 8px drag threshold, and the same one-line-per-widget state file.
 // Differences from the standalone layout: no status bar (the designer
 // has its own GTK status bar), no script mode, no s save / q quit
 // keys (Delete/BackSpace and Escape only).
