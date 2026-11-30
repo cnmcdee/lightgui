@@ -66,6 +66,10 @@ public:
     void set_level(double pct) { level_ = xframe::inst_clamp_level(pct); }
     double get_level() { return level_; }
     void set_alarm_bands(const xframe::InstAlarmBands& b) { bands_ = b; }
+    void set_alarm_hi_hi(double v) { bands_.hi_hi = v; }
+    void set_alarm_hi(double v) { bands_.hi = v; }
+    void set_alarm_lo(double v) { bands_.lo = v; }
+    void set_alarm_lo_lo(double v) { bands_.lo_lo = v; }
     const xframe::InstAlarmBands& alarm_bands() { return bands_; }
     void set_on_click(std::function<void()> f) { on_click_ = f; }
     static std::string fmt(double v) {

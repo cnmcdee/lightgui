@@ -70,6 +70,8 @@ public:
         rows_ = rows; cols_ = cols;
         labels_.assign((size_t)(rows * cols), "");
     }
+    void set_grid_rows(int rows) { set_grid(rows, cols_); }
+    void set_grid_cols(int cols) { set_grid(rows_, cols); }
     int rows() const { return rows_; }
     int cols() const { return cols_; }
     void place_cell(int r, int c, const std::string& label) {
