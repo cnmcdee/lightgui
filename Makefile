@@ -28,7 +28,7 @@ MAKEFLAGS += -j$(NPROC)
 #   make widgets    build widgets/build (all widget demos + palette + layout)
 #   make test       run the layout -> LightGUI seam test (no display needed)
 #   make clean      remove built artefacts
-#   ./ide           start the combined IDE (designer + palette + layout)
+#   ./ide           start the designer (single process)
 .PHONY: all lightgui widgets test clean
 
 SRCS := $(wildcard src/*.cpp)

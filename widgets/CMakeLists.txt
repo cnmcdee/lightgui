@@ -22,6 +22,8 @@ foreach(dir IN LISTS COMPONENT_DIRS)
   endif()
 endforeach()
 
-# Phase 2: selector palette + layout/design window (built with XFrame itself).
+# Phase 2: selector palette (built with XFrame itself). The standalone
+# layout window is gone (step 6): the canvas is embedded in the designer.
+# NOTE: lightgui_palette is now dead code too — ./ide no longer launches
+# it — kept only because this step authorises deleting the layout.
 add_subdirectory(palette)
-add_subdirectory(layout)
