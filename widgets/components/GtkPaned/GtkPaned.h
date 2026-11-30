@@ -54,6 +54,15 @@ private:
 
     int position_ = 160;
 
+    // Phase 3 (§2.19): MinSize / ResizeStyle / AutoSnap.
+    int min_size_ = 0;
+
+    int resize_style_ = 0;   // 0 live update, 1 rubber-band line
+
+    bool auto_snap_ = false;
+
+    int drag_pos_ = -1;      // rubber-band position while dragging
+
     bool dragging_ = false;
 
     int handle_size_ = 10;
@@ -308,19 +317,56 @@ public:
 
         int span = (orientation_ == 0) ? width() : height();
 
-        if (position_ < 40)
+        int lo = std::max(40, min_size_);
+
+        int hi = span - std::max(40, min_size_);
+
+        if (position_ < lo)
 
         {
 
-            position_ = 40;
+            position_ = lo;
 
         }
 
-        if (position_ > span - 40 && span - 40 >= 40)
+        if (position_ > hi && hi >= lo)
 
         {
 
-            position_ = span - 40;
+            position_ = hi;
+
+        }
+
+    }
+
+    // Phase 3 (§2.19): AutoSnap pulls the divider to the nearest edge
+    // when it is released (or set) within 16px of it.
+
+    void maybe_snap()
+
+    {
+
+        if (!auto_snap_) return;
+
+        int span = (orientation_ == 0) ? width() : height();
+
+        int lo = std::max(handle_size_, min_size_);
+
+        int hi = std::max(lo, span - std::max(handle_size_, min_size_));
+
+        if (position_ - lo <= 16)
+
+        {
+
+            position_ = lo;
+
+        }
+
+        else if (hi - position_ <= 16)
+
+        {
+
+            position_ = hi;
 
         }
 
@@ -333,6 +379,8 @@ public:
         position_ = p;
 
         clamp_position();
+
+        maybe_snap();
 
     }
 
@@ -359,6 +407,56 @@ public:
     {
 
         return orientation_;
+
+    }
+
+    void set_min_size(int v)
+
+    {
+
+        min_size_ = v;
+
+        clamp_position();
+
+    }
+
+    int get_min_size()
+
+    {
+
+        return min_size_;
+
+    }
+
+    void set_resize_style(int v)
+
+    {
+
+        resize_style_ = v;
+
+    }
+
+    int get_resize_style()
+
+    {
+
+        return resize_style_;
+
+    }
+
+    void set_auto_snap(bool v)
+
+    {
+
+        auto_snap_ = v;
+
+    }
+
+    bool get_auto_snap()
+
+    {
+
+        return auto_snap_;
 
     }
 
@@ -500,6 +598,32 @@ public:
 
         }
 
+        // Rubber-band divider while dragging with resize-style 1.
+
+        if (dragging_ && resize_style_ == 1 && drag_pos_ >= 0)
+
+        {
+
+            XSetForeground(display_, gc_, st.lineColor_);
+
+            if (orientation_ == 0)
+
+            {
+
+                XDrawLine(display_, window_, gc_, x1_ + drag_pos_, y1_, x1_ + drag_pos_, y2_);
+
+            }
+
+            else
+
+            {
+
+                XDrawLine(display_, window_, gc_, x1_, y1_ + drag_pos_, x2_, y1_ + drag_pos_);
+
+            }
+
+        }
+
         if (focused_)
 
         {
@@ -558,6 +682,26 @@ public:
 
         }
 
+        // Rubber-band (resize-style 1): the divider moves on release.
+
+        if (resize_style_ == 1 && drag_pos_ >= 0)
+
+        {
+
+            set_position(drag_pos_);
+
+            drag_pos_ = -1;
+
+            if (on_position_changed)
+
+            {
+
+                on_position_changed(position_);
+
+            }
+
+        }
+
         dragging_ = false;
 
         return true;
@@ -576,23 +720,35 @@ public:
 
         }
 
-        if (orientation_ == 0)
+        int np = (orientation_ == 0) ? x - x1_ : y - y1_;
+
+        if (resize_style_ == 1)
 
         {
 
-            position_ = x - x1_;
+            // Rubber-band: show the line, move the divider on release.
+
+            int span = (orientation_ == 0) ? width() : height();
+
+            int lo = std::max(handle_size_, min_size_);
+
+            int hi = std::max(lo, span - std::max(handle_size_, min_size_));
+
+            drag_pos_ = np;
+
+            if (drag_pos_ < lo) drag_pos_ = lo;
+
+            if (drag_pos_ > hi) drag_pos_ = hi;
+
+            return true;
 
         }
 
-        else
-
-        {
-
-            position_ = y - y1_;
-
-        }
+        position_ = np;
 
         clamp_position();
+
+        maybe_snap();
 
         if (on_position_changed)
 

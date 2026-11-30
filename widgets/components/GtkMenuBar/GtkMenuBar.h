@@ -392,6 +392,20 @@ public:
     void set_dropdowns(const std::vector<std::vector<std::string>>& v) { dropdowns_ = v; }
     const std::vector<std::vector<std::string>>& get_dropdowns() { return dropdowns_; }
     void set_items(const std::vector<std::string>& v) { items_ = v; }
+
+    // Phase 3 (§2.19): rebuild the top-level menus from "File|Edit" text.
+    void set_items(const std::string& menus)
+    {
+        items_.clear();
+        size_t pos = 0;
+        while (true)
+        {
+            size_t bar = menus.find('|', pos);
+            items_.push_back(menus.substr(pos, bar == std::string::npos ? bar : bar - pos));
+            if (bar == std::string::npos) break;
+            pos = bar + 1;
+        }
+    }
     const std::vector<std::string>& get_items() { return items_; }
     //endregion
 

@@ -44,6 +44,18 @@ private:
 
     int row_height_ = 22;
 
+    // Phase 3 (§2.17): ViewStyle / GridLines / RowSelect /
+    // MultiSelect / SortType.
+    int view_style_ = 0;     // 0 report, 1 icon, 2 small icon, 3 list
+
+    bool grid_lines_ = false;
+
+    bool row_select_ = true;
+
+    bool multi_select_ = false;
+
+    int sort_type_ = 0;      // 0 none, 1 ascending, 2 descending
+
     bool dragging_ = false;
 
     int band_x0_ = 0;
@@ -363,6 +375,50 @@ public:
 
     }
 
+    void set_selected_row(int r)
+
+    {
+
+        select_row(r);
+
+    }
+
+    // Phase 3 (§2.17): rebuild items from "Row 1;Row 2" text.
+
+    void set_items(const std::string& items)
+
+    {
+
+        clear_items();
+
+        size_t pos = 0;
+
+        while (true)
+
+        {
+
+            size_t semi = items.find(';', pos);
+
+            add_item(items.substr(pos, semi == std::string::npos ? semi : semi - pos));
+
+            if (semi == std::string::npos) break;
+
+            pos = semi + 1;
+
+        }
+
+        if (!selected_.empty())
+
+        {
+
+            selected_[0] = true;
+
+            anchor_row_ = 0;
+
+        }
+
+    }
+
     void set_scroll_row(int row)
 
     {
@@ -389,6 +445,83 @@ public:
     int get_row_height() { return row_height_; }
     void set_selected(const std::vector<bool>& v) { selected_ = v; }
     const std::vector<bool>& get_selected() { return selected_; }
+
+    //region GtkListView view properties (Phase 3, §2.17)
+    void set_view_style(int v) { view_style_ = v; }
+    int get_view_style() { return view_style_; }
+    void set_grid_lines(bool v) { grid_lines_ = v; }
+    bool get_grid_lines() { return grid_lines_; }
+    void set_row_select(bool v) { row_select_ = v; }
+    bool get_row_select() { return row_select_; }
+    void set_multi_select(bool v) { multi_select_ = v; }
+    bool get_multi_select() { return multi_select_; }
+    void set_sort_type(int s)
+    {
+        sort_type_ = s;
+        if (sort_type_ == 0) return;
+        std::vector<std::pair<std::string, bool>> pairs;
+        for (size_t i = 0; i < items_.size(); ++i)
+        {
+            pairs.push_back({items_[i], selected_[i]});
+        }
+        std::sort(pairs.begin(), pairs.end(),
+                  [this](const std::pair<std::string, bool>& a,
+                         const std::pair<std::string, bool>& b) {
+                      return sort_type_ == 1 ? a.first < b.first
+                                             : a.first > b.first;
+                  });
+        for (size_t i = 0; i < pairs.size(); ++i)
+        {
+            items_[i] = pairs[i].first;
+            selected_[i] = pairs[i].second;
+        }
+    }
+    int get_sort_type() { return sort_type_; }
+    //endregion
+    // Icon grid (1) and multi-column list (3) views.
+    void draw_alt_view(unsigned long sel_fill)
+    {
+        SStyle st = style();
+        if (view_style_ == 1)
+        {
+            int cw = 76, ch = 60;
+            int cols = std::max(1, (width() - 4) / cw);
+            for (int i = scroll_row_; i < (int)items_.size(); ++i)
+            {
+                int pos = i - scroll_row_;
+                int cx = x1_ + 2 + (pos % cols) * cw;
+                int cy = y1_ + 2 + (pos / cols) * ch;
+                if (cy + ch > y2_ - 2) break;
+                if (selected_[i])
+                {
+                    XSetForeground(display_, gc_, sel_fill);
+                    XFillRectangle(display_, window_, gc_, cx, cy, cw - 2, ch - 2);
+                }
+                XSetForeground(display_, gc_, st.lineColor_);
+                XDrawRectangle(display_, window_, gc_, cx + cw / 2 - 12, cy + 4, 24, 24);
+                xf::draw_text_centered(display_, window_, gc_, st, cx, cy + 30, cx + cw - 2, cy + ch, items_[i]);
+            }
+            return;
+        }
+        int col_w = 150;
+        int cols = std::max(1, (width() - 4) / col_w);
+        int rows_per_col = std::max(1, (height() - 4) / row_height_);
+        for (int i = scroll_row_; i < (int)items_.size(); ++i)
+        {
+            int pos = i - scroll_row_;
+            int col = pos / rows_per_col;
+            int row = pos % rows_per_col;
+            if (col >= cols) break;
+            int cx = x1_ + 2 + col * col_w;
+            int ry = y1_ + 2 + row * row_height_;
+            if (selected_[i])
+            {
+                XSetForeground(display_, gc_, sel_fill);
+                XFillRectangle(display_, window_, gc_, cx, ry, col_w - 2, row_height_);
+            }
+            xf::draw_text_left(display_, window_, gc_, st, cx + 6, ry, ry + row_height_, items_[i]);
+        }
+    }
     //endregion
 
     void draw()
@@ -410,6 +543,18 @@ public:
         unsigned long sel_fill = styles_->get_color_rgb(selection_fill_color_.r, selection_fill_color_.g, selection_fill_color_.b);
 
         unsigned long band_fill = styles_->get_color_rgb(band_fill_color_.r, band_fill_color_.g, band_fill_color_.b);
+
+        // Phase 3 (§2.17): icon / list views branch out of the report loop.
+
+        if (view_style_ == 1 || view_style_ == 3)
+
+        {
+
+            draw_alt_view(sel_fill);
+
+        }
+
+        else
 
         for (int i = scroll_row_; i < (int)items_.size(); ++i)
 
@@ -439,7 +584,35 @@ public:
 
             }
 
-            xf::draw_text_left(display_, window_, gc_, row_style, x1_ + 8, ry, ry + row_height_, items_[i]);
+            if (view_style_ == 2)
+
+            {
+
+                XSetForeground(display_, gc_, st.lineColor_);
+
+                XDrawRectangle(display_, window_, gc_, x1_ + 8, ry + (row_height_ - 14) / 2, 14, 14);
+
+                xf::draw_text_left(display_, window_, gc_, row_style, x1_ + 26, ry, ry + row_height_, items_[i]);
+
+            }
+
+            else
+
+            {
+
+                xf::draw_text_left(display_, window_, gc_, row_style, x1_ + 8, ry, ry + row_height_, items_[i]);
+
+            }
+
+            if (grid_lines_)
+
+            {
+
+                XSetForeground(display_, gc_, st.lineColor_);
+
+                XDrawLine(display_, window_, gc_, x1_ + 2, ry + row_height_, x2_ - 2, ry + row_height_);
+
+            }
 
         }
 
@@ -521,21 +694,45 @@ public:
 
         int row = row_at(y);
 
-        for (size_t i = 0; i < selected_.size(); ++i)
+        // Phase 3 (§2.17): multi-select toggles; single-select replaces.
+
+        if (multi_select_ && row >= 0 && selected_[row])
 
         {
 
-            selected_[i] = false;
+            selected_[row] = false;
+
+            anchor_row_ = row;
 
         }
 
-        if (row >= 0)
+        else
 
         {
 
-            selected_[row] = true;
+            if (!multi_select_)
 
-            anchor_row_ = row;
+            {
+
+                for (size_t i = 0; i < selected_.size(); ++i)
+
+                {
+
+                    selected_[i] = false;
+
+                }
+
+            }
+
+            if (row >= 0)
+
+            {
+
+                selected_[row] = true;
+
+                anchor_row_ = row;
+
+            }
 
         }
 

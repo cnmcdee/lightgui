@@ -47,6 +47,15 @@ private:
 
     int pixel_size_ = -1;      // -1 = use the widget bounds
 
+    // Phase 3 (§2.12): Stretch / Proportional / Center / Transparent.
+    bool stretch_ = false;
+
+    bool proportional_ = true;
+
+    bool center_ = true;
+
+    bool transparent_ = false;
+
     // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
     Srgb sky_color_{135, 190, 235};
     Srgb sun_color_{250, 215, 60};
@@ -265,11 +274,95 @@ public:
 
     }
 
+    void set_stretch(bool s)
+
+    {
+
+        stretch_ = s;
+
+    }
+
+    bool get_stretch()
+
+    {
+
+        return stretch_;
+
+    }
+
+    void set_proportional(bool s)
+
+    {
+
+        proportional_ = s;
+
+    }
+
+    bool get_proportional()
+
+    {
+
+        return proportional_;
+
+    }
+
+    void set_center(bool s)
+
+    {
+
+        center_ = s;
+
+    }
+
+    bool get_center()
+
+    {
+
+        return center_;
+
+    }
+
+    void set_transparent(bool s)
+
+    {
+
+        transparent_ = s;
+
+    }
+
+    bool get_transparent()
+
+    {
+
+        return transparent_;
+
+    }
+
     // The square the picture itself is drawn into, centred.
 
     void image_rect(int& rx, int& ry, int& rw, int& rh)
 
     {
+
+        // Phase 3 (§2.12): Stretch fills the bounds; otherwise the
+        // picture stays square (its natural aspect here) and is
+        // centred unless Center is off.
+
+        if (stretch_)
+
+        {
+
+            rw = width();
+
+            rh = height();
+
+            rx = x1_;
+
+            ry = y1_;
+
+            return;
+
+        }
 
         int side = pixel_size_ > 0 ? pixel_size_ : std::min(width(), height());
 
@@ -277,9 +370,9 @@ public:
 
         rh = side;
 
-        rx = x1_ + (width() - rw) / 2;
+        rx = center_ ? x1_ + (width() - rw) / 2 : x1_;
 
-        ry = y1_ + (height() - rh) / 2;
+        ry = center_ ? y1_ + (height() - rh) / 2 : y1_;
 
     }
 
@@ -442,9 +535,17 @@ public:
 
         }
 
-        XSetForeground(display_, gc_, st.lineColor_);
+        // Phase 3 (§2.12): Transparent draws no frame around the picture.
 
-        XDrawRectangle(display_, window_, gc_, rx, ry, rw - 1, rh - 1);
+        if (!transparent_)
+
+        {
+
+            XSetForeground(display_, gc_, st.lineColor_);
+
+            XDrawRectangle(display_, window_, gc_, rx, ry, rw - 1, rh - 1);
+
+        }
 
         if (!filename_.empty())
 

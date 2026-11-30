@@ -54,6 +54,15 @@ private:
 
     bool inverted_ = false;
 
+    // Phase 3 (§2.13): Position/Min/Max/Step over fraction_.
+    double min_ = 0.0;
+
+    double max_ = 100.0;
+
+    double position_ = 45.0;
+
+    double step_ = 1.0;
+
     // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
     Srgb trough_color_{225, 225, 225};
     Srgb bar_color_{52, 101, 164};
@@ -203,6 +212,8 @@ public:
 
         fraction_ = std::max(0.0, std::min(1.0, f));
 
+        position_ = min_ + fraction_ * (max_ - min_);
+
     }
 
     double get_fraction()
@@ -258,6 +269,109 @@ public:
     {
 
         return inverted_;
+
+    }
+
+    // Phase 3 (§2.13): Position/Min/Max/Step as a convenience over
+    // fraction_ — fraction_ is always (position_ - min_) / (max_ - min_).
+
+    void recompute_fraction()
+
+    {
+
+        if (max_ > min_)
+
+        {
+
+            fraction_ = std::max(0.0, std::min(1.0, (position_ - min_) / (max_ - min_)));
+
+        }
+
+        else
+
+        {
+
+            fraction_ = 0.0;
+
+        }
+
+    }
+
+    void set_position(double p)
+
+    {
+
+        position_ = p;
+
+        recompute_fraction();
+
+    }
+
+    double get_position()
+
+    {
+
+        return position_;
+
+    }
+
+    void set_min(double v)
+
+    {
+
+        min_ = v;
+
+        recompute_fraction();
+
+    }
+
+    double get_min()
+
+    {
+
+        return min_;
+
+    }
+
+    void set_max(double v)
+
+    {
+
+        max_ = v;
+
+        recompute_fraction();
+
+    }
+
+    double get_max()
+
+    {
+
+        return max_;
+
+    }
+
+    void set_step(double s)
+
+    {
+
+        step_ = s;
+
+    }
+
+    double get_step()
+
+    {
+
+        return step_;
+
+    }
+
+    void step_it()
+
+    {
+
+        set_position(position_ + step_);
 
     }
 

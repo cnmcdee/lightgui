@@ -40,6 +40,8 @@ private:
 
     std::vector<std::string> messages_;   // back() is showing
 
+    bool size_grip_ = true;   // Phase 3 (§2.19): SizeGrip
+
     int next_id_ = 1;
 
     // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
@@ -269,6 +271,22 @@ public:
     //region GtkStatusbar properties (getter/setter pass)
     void set_messages(const std::vector<std::string>& v) { messages_ = v; }
     const std::vector<std::string>& get_messages() { return messages_; }
+
+    // Phase 3 (§2.19): Panels — pipe-separated messages; back() shows.
+    void set_items(const std::string& panels)
+    {
+        messages_.clear();
+        size_t pos = 0;
+        while (true)
+        {
+            size_t bar = panels.find('|', pos);
+            messages_.push_back(panels.substr(pos, bar == std::string::npos ? bar : bar - pos));
+            if (bar == std::string::npos) break;
+            pos = bar + 1;
+        }
+    }
+    void set_size_grip(bool g) { size_grip_ = g; }
+    bool get_size_grip() { return size_grip_; }
     //endregion
 
     void draw()
@@ -309,7 +327,7 @@ public:
 
         std::string msg = current_message();
 
-        while (!msg.empty() && xf::text_width(st, msg) > width() - 28)
+        while (!msg.empty() && xf::text_width(st, msg) > width() - (size_grip_ ? 28 : 6))
 
         {
 
@@ -331,15 +349,21 @@ public:
 
         // Resize grip: three diagonal lines in the bottom-right.
 
-        XSetForeground(display_, gc_, styles_->get_color_rgb(resize_grip_color_.r, resize_grip_color_.g, resize_grip_color_.b));
-
-        for (int i = 0; i < 3; ++i)
+        if (size_grip_)
 
         {
 
-            int off = 4 + i * 4;
+            XSetForeground(display_, gc_, styles_->get_color_rgb(resize_grip_color_.r, resize_grip_color_.g, resize_grip_color_.b));
 
-            XDrawLine(display_, window_, gc_, x2_ - off, y2_ - 2, x2_ - 2, y2_ - off);
+            for (int i = 0; i < 3; ++i)
+
+            {
+
+                int off = 4 + i * 4;
+
+                XDrawLine(display_, window_, gc_, x2_ - off, y2_ - 2, x2_ - 2, y2_ - off);
+
+            }
 
         }
 

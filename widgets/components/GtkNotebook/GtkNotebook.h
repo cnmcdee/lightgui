@@ -56,6 +56,10 @@ private:
 
     int tab_height_ = 26;
 
+    int tab_width_ = 0;      // Phase 3 (§2.18): 0 = auto (label + padding)
+
+    int tab_position_ = 0;   // Phase 3 (§2.18): 0 top, 1 bottom, 2 left, 3 right
+
     // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
 
     Srgb disabled_text_color_ = {140, 140, 140};
@@ -314,6 +318,38 @@ public:
 
     }
 
+    void set_tab_width(int v)
+
+    {
+
+        tab_width_ = v;
+
+    }
+
+    int get_tab_width()
+
+    {
+
+        return tab_width_;
+
+    }
+
+    void set_tab_position(int v)
+
+    {
+
+        tab_position_ = v;
+
+    }
+
+    int get_tab_position()
+
+    {
+
+        return tab_position_;
+
+    }
+
     SStyle style()
 
     {
@@ -410,11 +446,75 @@ public:
 
     }
 
-    Rect tab_rect(int index)
+    // Phase 3 (§2.18): rebuild the pages from "Tab 1|Tab 2" text.
+
+    void set_items(const std::string& pages)
+
+    {
+
+        pages_.clear();
+
+        size_t pos = 0;
+
+        while (true)
+
+        {
+
+            size_t bar = pages.find('|', pos);
+
+            pages_.push_back(pages.substr(pos, bar == std::string::npos ? bar : bar - pos));
+
+            if (bar == std::string::npos) break;
+
+            pos = bar + 1;
+
+        }
+
+        if (current_page_ >= (int)pages_.size()) current_page_ = 0;
+
+    }
+
+    // Phase 3 (§2.18): tab width/position. Left/right tabs stack
+    // vertically in a strip (tab_width_ or 96 wide); the press test
+    // already uses tab_rect, so clicks follow the strip.
+
+    int tab_w_for(int index)
 
     {
 
         SStyle st = style();
+
+        if (tab_width_ > 0) return tab_width_;
+
+        if (index >= 0 && index < (int)pages_.size())
+
+        {
+
+            return xf::text_width(st, pages_[index]) + 24;
+
+        }
+
+        return 0;
+
+    }
+
+    Rect tab_rect(int index)
+
+    {
+
+        if (tab_position_ == 2 || tab_position_ == 3)
+
+        {
+
+            int strip = tab_width_ > 0 ? tab_width_ : 96;
+
+            int tx = tab_position_ == 2 ? x1_ : x2_ - strip;
+
+            int ty = y1_ + 4 + index * tab_height_;
+
+            return Rect{tx, ty, tx + strip, ty + tab_height_};
+
+        }
 
         int tx = x1_ + 4;
 
@@ -422,17 +522,17 @@ public:
 
         {
 
-            tx += xf::text_width(st, pages_[i]) + 24;
+            tx += tab_w_for(i);
 
         }
 
-        int tw = 0;
+        int tw = tab_w_for(index);
 
-        if (index >= 0 && index < (int)pages_.size())
+        if (tab_position_ == 1)
 
         {
 
-            tw = xf::text_width(st, pages_[index]) + 24;
+            return Rect{tx, y2_ - tab_height_, tx + tw, y2_};
 
         }
 
@@ -443,6 +543,34 @@ public:
     Rect page_rect()
 
     {
+
+        if (tab_position_ == 1)
+
+        {
+
+            return Rect{x1_, y1_, x2_, y2_ - tab_height_};
+
+        }
+
+        if (tab_position_ == 2)
+
+        {
+
+            int strip = tab_width_ > 0 ? tab_width_ : 96;
+
+            return Rect{x1_ + strip, y1_, x2_, y2_};
+
+        }
+
+        if (tab_position_ == 3)
+
+        {
+
+            int strip = tab_width_ > 0 ? tab_width_ : 96;
+
+            return Rect{x1_, y1_, x2_ - strip, y2_};
+
+        }
 
         return Rect{x1_, y1_ + tab_height_, x2_, y2_};
 

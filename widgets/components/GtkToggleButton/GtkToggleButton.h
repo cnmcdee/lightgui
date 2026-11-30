@@ -38,6 +38,13 @@ private:
 
     bool active_ = false;
 
+    // Phase 3 (§2.21): SpeedButton group / flat state.
+    int group_index_ = 0;
+
+    bool allow_all_up_ = false;
+
+    bool flat_ = false;
+
     // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
 
     Srgb disabled_text_color_ = {140, 140, 140};
@@ -238,6 +245,54 @@ public:
 
     }
 
+    void set_group_index(int g)
+
+    {
+
+        group_index_ = g;
+
+    }
+
+    int get_group_index()
+
+    {
+
+        return group_index_;
+
+    }
+
+    void set_allow_all_up(bool a)
+
+    {
+
+        allow_all_up_ = a;
+
+    }
+
+    bool get_allow_all_up()
+
+    {
+
+        return allow_all_up_;
+
+    }
+
+    void set_flat(bool f)
+
+    {
+
+        flat_ = f;
+
+    }
+
+    bool get_flat()
+
+    {
+
+        return flat_;
+
+    }
+
     void toggle()
 
     {
@@ -284,7 +339,15 @@ public:
 
         }
 
-        xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
+        // Phase 3 (§2.21): Flat draws no button face until pressed/active.
+
+        if (!flat_ || active_ || pressed_)
+
+        {
+
+            xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
+
+        }
 
         xf::draw_text_centered(display_, window_, gc_, st, x1_, y1_, x2_, y2_, text_);
 

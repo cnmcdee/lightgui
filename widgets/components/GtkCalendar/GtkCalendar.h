@@ -59,6 +59,8 @@ private:
 
     bool show_day_names_ = true;
 
+    bool show_week_numbers_ = false;   // Phase 3 (§2.15)
+
     // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
     Srgb dim_text_color_{110, 110, 110};
     Srgb grid_color_{205, 205, 205};
@@ -466,6 +468,25 @@ public:
 
     }
 
+    // Phase 3 (§2.15): ShowWeekNumbers — a week-number gutter at the
+    // left of the day grid.
+
+    void set_show_week_numbers(bool s)
+
+    {
+
+        show_week_numbers_ = s;
+
+    }
+
+    bool get_show_week_numbers()
+
+    {
+
+        return show_week_numbers_;
+
+    }
+
     std::string date_string()
 
     {
@@ -510,7 +531,52 @@ public:
 
     {
 
-        return std::max(1, width() / 7);
+        return std::max(1, (width() - week_gutter()) / 7);
+
+    }
+
+    // Phase 3 (§2.15): week-number gutter.
+
+    int week_gutter()
+
+    {
+
+        return show_week_numbers_ ? 26 : 0;
+
+    }
+
+    int grid_x0()
+
+    {
+
+        return x1_ + week_gutter();
+
+    }
+
+    // Sunday-start week number of the week holding the first valid
+    // day of a grid row (week 1 holds Jan 1).
+
+    int week_number_for(int row)
+
+    {
+
+        for (int c = 0; c < 7; ++c)
+
+        {
+
+            int d = day_at_cell(row, c);
+
+            if (d == 0) continue;
+
+            int doy = d;
+
+            for (int m = 1; m < month_; ++m) doy += days_in_month(year_, m);
+
+            return (doy + weekday_of(year_, 1, 1) - 1) / 7 + 1;
+
+        }
+
+        return 0;
 
     }
 
@@ -584,7 +650,7 @@ public:
 
         }
 
-        col = (x - x1_) / cell_w();
+        col = (x - grid_x0()) / cell_w();
 
         row = (y - grid_top()) / cell_h();
 
@@ -678,7 +744,7 @@ public:
 
             {
 
-                xf::draw_text_centered(display_, window_, gc_, dim, x1_ + c * cw, y1_ + header_h(), x1_ + (c + 1) * cw, y1_ + header_h() + names_h(), dow[c]);
+                xf::draw_text_centered(display_, window_, gc_, dim, grid_x0() + c * cw, y1_ + header_h(), grid_x0() + (c + 1) * cw, y1_ + header_h() + names_h(), dow[c]);
 
             }
 
@@ -694,7 +760,7 @@ public:
 
         {
 
-            XDrawLine(display_, window_, gc_, x1_ + c * cw, top, x1_ + c * cw, top + 6 * ch);
+            XDrawLine(display_, window_, gc_, grid_x0() + c * cw, top, grid_x0() + c * cw, top + 6 * ch);
 
         }
 
@@ -702,7 +768,35 @@ public:
 
         {
 
-            XDrawLine(display_, window_, gc_, x1_, top + r * ch, x2_ - 1, top + r * ch);
+            XDrawLine(display_, window_, gc_, grid_x0(), top + r * ch, x2_ - 1, top + r * ch);
+
+        }
+
+        // Week numbers in the gutter (Phase 3, §2.15).
+
+        if (show_week_numbers_)
+
+        {
+
+            SStyle wdim = st;
+
+            wdim.text_color_ = styles_->get_color_rgb(dim_text_color_.r, dim_text_color_.g, dim_text_color_.b);
+
+            for (int r = 0; r < 6; ++r)
+
+            {
+
+                int wn = week_number_for(r);
+
+                if (wn == 0) continue;
+
+                char buf[16];
+
+                std::snprintf(buf, sizeof(buf), "%d", wn);
+
+                xf::draw_text_centered(display_, window_, gc_, wdim, x1_, top + r * ch, grid_x0(), top + (r + 1) * ch, buf);
+
+            }
 
         }
 
@@ -724,7 +818,7 @@ public:
 
                 }
 
-                int cx1 = x1_ + c * cw;
+                int cx1 = grid_x0() + c * cw;
 
                 int cy1 = top + r * ch;
 

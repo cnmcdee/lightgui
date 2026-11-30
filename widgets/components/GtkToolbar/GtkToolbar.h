@@ -40,9 +40,22 @@ private:
 
     int hover_ = -1;
 
+    // Phase 3 (§2.19): ShowCaptions / Flat / ButtonWidth / ButtonHeight.
+    bool show_captions_ = true;
+
+    bool flat_ = false;
+
+    int button_width_ = 0;    // 0 = auto (label width + padding)
+
+    int button_height_ = 0;   // 0 = full height
+
     int zone_w(int index)
 
     {
+
+        if (button_width_ > 0) return button_width_;
+
+        if (!show_captions_) return 34;
 
         SStyle st = style();
 
@@ -344,7 +357,32 @@ public:
     //endregion
     //region GtkToolbar properties (getter/setter pass)
     void set_items(const std::vector<std::string>& v) { items_ = v; }
+
+    // Phase 3 (§2.19): rebuild the buttons from "New|Open|Save" text.
+    void set_items(const std::string& items)
+    {
+        items_.clear();
+        size_t pos = 0;
+        while (true)
+        {
+            size_t bar = items.find('|', pos);
+            items_.push_back(items.substr(pos, bar == std::string::npos ? bar : bar - pos));
+            if (bar == std::string::npos) break;
+            pos = bar + 1;
+        }
+    }
     const std::vector<std::string>& get_items() { return items_; }
+
+    //region GtkToolbar view properties (Phase 3, §2.19)
+    void set_show_captions(bool v) { show_captions_ = v; }
+    bool get_show_captions() { return show_captions_; }
+    void set_flat(bool v) { flat_ = v; }
+    bool get_flat() { return flat_; }
+    void set_button_width(int v) { button_width_ = v; }
+    int get_button_width() { return button_width_; }
+    void set_button_height(int v) { button_height_ = v; }
+    int get_button_height() { return button_height_; }
+    //endregion
     //endregion
 
     void draw()
@@ -377,23 +415,31 @@ public:
 
             int zw = zone_w(i);
 
+            // Phase 3 (§2.19): ButtonHeight centres the zone; Flat
+            // is already the default look (zones draw flat until
+            // hovered/pressed), so it is stored only.
+
+            int zy0 = button_height_ > 0 ? y1_ + (height() - button_height_) / 2 : y1_ + 3;
+
+            int zh = button_height_ > 0 ? button_height_ : height() - 6;
+
             if (i == pressed_ || i == hover_)
 
             {
 
                 XSetForeground(display_, gc_, hot_fill);
 
-                XFillRectangle(display_, window_, gc_, zx + 1, y1_ + 3, zw - 2, height() - 6);
+                XFillRectangle(display_, window_, gc_, zx + 1, zy0, zw - 2, zh);
 
                 XSetForeground(display_, gc_, st.lineColor_);
 
-                XDrawRectangle(display_, window_, gc_, zx + 1, y1_ + 3, zw - 2, height() - 6);
+                XDrawRectangle(display_, window_, gc_, zx + 1, zy0, zw - 2, zh);
 
             }
 
             // Little icon square, then the label.
 
-            int iy = (y1_ + y2_) / 2 - 6;
+            int iy = zy0 + zh / 2 - 6;
 
             SStyle icon_style = st;
 
@@ -403,7 +449,13 @@ public:
 
             xf::fill_rounded_rect(display_, window_, gc_, icon_style, zx + 5, iy, zx + 17, iy + 12);
 
-            xf::draw_text_left(display_, window_, gc_, st, zx + 22, y1_, y2_, items_[i]);
+            if (show_captions_)
+
+            {
+
+                xf::draw_text_left(display_, window_, gc_, st, zx + 22, y1_, y2_, items_[i]);
+
+            }
 
         }
 

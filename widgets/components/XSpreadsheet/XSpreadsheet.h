@@ -80,6 +80,11 @@ private:
 
     int row_height_ = 20;
 
+    // Phase 3 (§2.19): DefaultColWidth / GridLineWidth.
+    int default_col_width_ = 84;
+
+    int grid_line_width_ = 1;
+
     int header_w_ = 46;          // row-number gutter
 
     int header_h_ = 22;          // column-letter band
@@ -157,7 +162,7 @@ public:
 
         cells_.assign(cols_, std::vector<Cell>(rows_));
 
-        col_widths_.assign(cols_, 84);
+        col_widths_.assign(cols_, default_col_width_);
 
         // Preload a small working example: a parts list with a
         // formula column and totals, so the demo shows the engine.
@@ -324,7 +329,7 @@ public:
 
         cells_.assign(cols_, std::vector<Cell>(rows_));
 
-        col_widths_.assign(cols_, 84);
+        col_widths_.assign(cols_, default_col_width_);
 
         active_col_ = active_row_ = sel_col_ = sel_row_ = 0;
 
@@ -383,6 +388,43 @@ public:
     {
 
         frozen_cols_ = std::max(0, std::min(n, cols_ - 1));
+
+    }
+
+    // Phase 3 (§2.19): DefaultColWidth re-widths every column;
+    // GridLineWidth is the cell/header grid outline width.
+
+    void set_default_col_width(int w)
+
+    {
+
+        default_col_width_ = std::max(24, w);
+
+        for (size_t i = 0; i < col_widths_.size(); ++i) col_widths_[i] = default_col_width_;
+
+    }
+
+    int get_default_col_width()
+
+    {
+
+        return default_col_width_;
+
+    }
+
+    void set_grid_line_width(int w)
+
+    {
+
+        grid_line_width_ = std::max(1, w);
+
+    }
+
+    int get_grid_line_width()
+
+    {
+
+        return grid_line_width_;
 
     }
 
@@ -1722,7 +1764,11 @@ public:
 
             XSetForeground(display_, gc_, grid);
 
+            xf::set_line_width(display_, gc_, grid_line_width_);
+
             XDrawRectangle(display_, window_, gc_, cx, cy, cw, row_height_);
+
+            xf::set_line_width(display_, gc_, 1);
 
             std::string disp = get_cell_display(c, r);
 
@@ -1822,7 +1868,11 @@ public:
 
             XSetForeground(display_, gc_, grid);
 
+            xf::set_line_width(display_, gc_, grid_line_width_);
+
             XDrawRectangle(display_, window_, gc_, cx, y1_, cw, header_h_);
+
+            xf::set_line_width(display_, gc_, 1);
 
             std::string nm = col_name(c);
 
@@ -1872,7 +1922,11 @@ public:
 
             XSetForeground(display_, gc_, grid);
 
+            xf::set_line_width(display_, gc_, grid_line_width_);
+
             XDrawRectangle(display_, window_, gc_, x1_, cy, header_w_, row_height_);
+
+            xf::set_line_width(display_, gc_, 1);
 
             std::string nm = std::to_string(r + 1);
 

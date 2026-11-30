@@ -85,7 +85,29 @@ private:
 
     int header_height_ = 22;
 
+    bool headers_visible_ = true;   // Phase 3 (§2.17)
+
     int row_height_ = 20;
+
+    // Phase 3 (§2.17): GridLines / RowSelect / MultiSelect /
+    // SortType / Indent / ShowButtons / ShowLines / ShowRoot.
+    bool grid_lines_ = false;
+
+    bool row_select_ = true;
+
+    bool multi_select_ = false;
+
+    int sort_type_ = 0;      // 0 none, 1 ascending, 2 descending
+
+    int indent_ = 16;
+
+    bool show_buttons_ = true;
+
+    bool show_lines_ = true;
+
+    bool show_root_ = true;
+
+    std::vector<int> multi_selected_;
 
     //endregion
 
@@ -93,13 +115,22 @@ private:
 
     {
 
-        FlatRow row;
+        // Phase 3 (§2.17): ShowRoot=false hides the root rows; their
+        // children are promoted to depth 0.
 
-        row.node = &node;
+        if (show_root_ || depth > 0)
 
-        row.depth = depth;
+        {
 
-        out.push_back(row);
+            FlatRow row;
+
+            row.node = &node;
+
+            row.depth = show_root_ ? depth : depth - 1;
+
+            out.push_back(row);
+
+        }
 
         if (node.expanded)
 
@@ -135,11 +166,19 @@ private:
 
     }
 
+    int header_h()
+
+    {
+
+        return headers_visible_ ? header_height_ : 0;
+
+    }
+
     int visible_rows()
 
     {
 
-        return std::max(1, (height() - header_height_ - 4) / row_height_);
+        return std::max(1, (height() - header_h() - 4) / row_height_);
 
     }
 
@@ -459,6 +498,26 @@ public:
 
     }
 
+    void set_selected_row(int r)
+
+    {
+
+        std::vector<FlatRow> rows = flatten();
+
+        if (r >= 0 && r < (int)rows.size())
+
+        {
+
+            selected_row_ = r;
+
+            multi_selected_.clear();
+
+            keep_selection_visible();
+
+        }
+
+    }
+
     std::string get_selected_text()
 
     {
@@ -514,10 +573,92 @@ public:
     const std::vector<Column>& get_columns() { return columns_; }
     void set_header_height(int v) { header_height_ = v; }
     int get_header_height() { return header_height_; }
+
+    void set_headers_visible(bool v) { headers_visible_ = v; }
+    bool get_headers_visible() { return headers_visible_; }
     void set_roots(const std::vector<Node>& v) { roots_ = v; }
     const std::vector<Node>& get_roots() { return roots_; }
+
+    // Phase 3 (§2.17): rebuild the tree from "Root/Child;Other" paths.
+    void insert_path(std::vector<Node>& nodes, const std::vector<std::string>& segs, size_t i)
+    {
+        if (i >= segs.size()) return;
+        for (size_t k = 0; k < nodes.size(); ++k)
+        {
+            if (!nodes[k].cells.empty() && nodes[k].cells[0] == segs[i])
+            {
+                insert_path(nodes[k].children, segs, i + 1);
+                return;
+            }
+        }
+        Node node = make_node({segs[i]});
+        nodes.push_back(node);
+        insert_path(nodes.back().children, segs, i + 1);
+    }
+    void set_items(const std::string& items)
+    {
+        roots_.clear();
+        size_t pos = 0;
+        while (true)
+        {
+            size_t semi = items.find(';', pos);
+            std::string path = items.substr(pos, semi == std::string::npos ? semi : semi - pos);
+            std::vector<std::string> segs;
+            size_t sp = 0;
+            while (true)
+            {
+                size_t slash = path.find('/', sp);
+                segs.push_back(path.substr(sp, slash == std::string::npos ? slash : slash - sp));
+                if (slash == std::string::npos) break;
+                sp = slash + 1;
+            }
+            if (!(segs.size() == 1 && segs[0].empty()))
+            {
+                insert_path(roots_, segs, 0);
+            }
+            if (semi == std::string::npos) break;
+            pos = semi + 1;
+        }
+        selected_row_ = 0;
+        multi_selected_.clear();
+        scroll_row_ = 0;
+    }
     void set_row_height(int v) { row_height_ = v; }
     int get_row_height() { return row_height_; }
+
+    //region GtkTreeView view properties (Phase 3, §2.17)
+    void set_grid_lines(bool v) { grid_lines_ = v; }
+    bool get_grid_lines() { return grid_lines_; }
+    void set_row_select(bool v) { row_select_ = v; }
+    bool get_row_select() { return row_select_; }
+    void set_multi_select(bool v) { multi_select_ = v; }
+    bool get_multi_select() { return multi_select_; }
+    void sort_nodes(std::vector<Node>& nodes)
+    {
+        if (sort_type_ == 0) return;
+        std::sort(nodes.begin(), nodes.end(),
+                  [this](const Node& a, const Node& b) {
+                      std::string av = a.cells.empty() ? "" : a.cells[0];
+                      std::string bv = b.cells.empty() ? "" : b.cells[0];
+                      return sort_type_ == 1 ? av < bv : av > bv;
+                  });
+        for (size_t i = 0; i < nodes.size(); ++i) sort_nodes(nodes[i].children);
+    }
+    void set_sort_type(int s)
+    {
+        sort_type_ = s;
+        sort_nodes(roots_);
+    }
+    int get_sort_type() { return sort_type_; }
+    void set_indent(int v) { indent_ = v; }
+    int get_indent() { return indent_; }
+    void set_show_buttons(bool v) { show_buttons_ = v; }
+    bool get_show_buttons() { return show_buttons_; }
+    void set_show_lines(bool v) { show_lines_ = v; }
+    bool get_show_lines() { return show_lines_; }
+    void set_show_root(bool v) { show_root_ = v; }
+    bool get_show_root() { return show_root_; }
+    //endregion
     //endregion
 
     void draw()
@@ -536,39 +677,45 @@ public:
 
         xf::draw_polished(display_, window_, gc_, st, x1_, y1_, x2_, y2_);
 
-        // Header band.
+        // Header band (Phase 3, §2.17: hidden when headers-visible is off).
 
-        unsigned long header_fill = styles_->get_color_rgb(header_fill_color_.r, header_fill_color_.g, header_fill_color_.b);
-
-        XSetForeground(display_, gc_, header_fill);
-
-        XFillRectangle(display_, window_, gc_, x1_ + 1, y1_ + 1, width() - 2, header_height_);
-
-        int col_x = x1_ + 4;
-
-        for (size_t c = 0; c < columns_.size(); ++c)
+        if (headers_visible_)
 
         {
 
-            xf::draw_text_left(display_, window_, gc_, st, col_x, y1_ + 1, y1_ + 1 + header_height_, columns_[c].title);
+            unsigned long header_fill = styles_->get_color_rgb(header_fill_color_.r, header_fill_color_.g, header_fill_color_.b);
 
-            col_x += columns_[c].width;
+            XSetForeground(display_, gc_, header_fill);
 
-            if (c + 1 < columns_.size())
+            XFillRectangle(display_, window_, gc_, x1_ + 1, y1_ + 1, width() - 2, header_height_);
+
+            int col_x = x1_ + 4;
+
+            for (size_t c = 0; c < columns_.size(); ++c)
 
             {
 
-                XSetForeground(display_, gc_, st.lineColor_);
+                xf::draw_text_left(display_, window_, gc_, st, col_x, y1_ + 1, y1_ + 1 + header_height_, columns_[c].title);
 
-                XDrawLine(display_, window_, gc_, col_x - 4, y1_ + 3, col_x - 4, y1_ + header_height_ - 3);
+                col_x += columns_[c].width;
+
+                if (c + 1 < columns_.size())
+
+                {
+
+                    XSetForeground(display_, gc_, st.lineColor_);
+
+                    XDrawLine(display_, window_, gc_, col_x - 4, y1_ + 3, col_x - 4, y1_ + header_height_ - 3);
+
+                }
 
             }
 
+            XSetForeground(display_, gc_, st.lineColor_);
+
+            XDrawLine(display_, window_, gc_, x1_ + 1, y1_ + header_height_ + 1, x2_ - 1, y1_ + header_height_ + 1);
+
         }
-
-        XSetForeground(display_, gc_, st.lineColor_);
-
-        XDrawLine(display_, window_, gc_, x1_ + 1, y1_ + header_height_ + 1, x2_ - 1, y1_ + header_height_ + 1);
 
         // Rows.
 
@@ -578,7 +725,7 @@ public:
 
         unsigned long guide = styles_->get_color_rgb(guide_color_.r, guide_color_.g, guide_color_.b);
 
-        int rows_top = y1_ + header_height_ + 3;
+        int rows_top = y1_ + header_h() + 3;
 
         for (int i = scroll_row_; i < (int)rows.size(); ++i)
 
@@ -596,19 +743,28 @@ public:
 
             Node *node = rows[i].node;
 
-            if (i == selected_row_)
+            bool is_sel = (i == selected_row_) ||
+
+                          (multi_select_ && std::find(multi_selected_.begin(), multi_selected_.end(), i) != multi_selected_.end());
+
+            if (is_sel)
 
             {
 
                 XSetForeground(display_, gc_, sel_fill);
 
-                XFillRectangle(display_, window_, gc_, x1_ + 2, ry, width() - 4, row_height_);
+                // Phase 3 (§2.17): RowSelect=false highlights the first
+                // column only.
+
+                int fw = row_select_ ? width() - 4 : (columns_.empty() ? width() - 4 : columns_[0].width);
+
+                XFillRectangle(display_, window_, gc_, x1_ + 2, ry, fw, row_height_);
 
             }
 
             SStyle row_style = st;
 
-            if (i == selected_row_)
+            if (is_sel)
 
             {
 
@@ -616,11 +772,11 @@ public:
 
             }
 
-            int indent = rows[i].depth * 16;
+            int indent = rows[i].depth * indent_;
 
             // Indent guide line.
 
-            if (rows[i].depth > 0)
+            if (show_lines_ && rows[i].depth > 0)
 
             {
 
@@ -632,7 +788,7 @@ public:
 
             // Expander triangle.
 
-            if (!node->children.empty())
+            if (show_buttons_ && !node->children.empty())
 
             {
 
@@ -673,6 +829,16 @@ public:
                 xf::draw_text_left(display_, window_, gc_, row_style, tx, ry, ry + row_height_, value);
 
                 cell_x += columns_[c].width;
+
+            }
+
+            if (grid_lines_)
+
+            {
+
+                XSetForeground(display_, gc_, guide);
+
+                XDrawLine(display_, window_, gc_, x1_ + 2, ry + row_height_, x2_ - 2, ry + row_height_);
 
             }
 
@@ -734,7 +900,7 @@ public:
 
         }
 
-        int rows_top = y1_ + header_height_ + 3;
+        int rows_top = y1_ + header_h() + 3;
 
         if (y < rows_top)
 
@@ -758,11 +924,11 @@ public:
 
         Node *node = rows[index].node;
 
-        int indent = rows[index].depth * 16;
+        int indent = rows[index].depth * indent_;
 
         // Click on the expander toggles the node instead of selecting.
 
-        if (!node->children.empty() && x >= x1_ + 2 + indent && x <= x1_ + 18 + indent)
+        if (show_buttons_ && !node->children.empty() && x >= x1_ + 2 + indent && x <= x1_ + 18 + indent)
 
         {
 
@@ -780,7 +946,43 @@ public:
 
         }
 
-        if (index != selected_row_)
+        // Phase 3 (§2.17): multi-select toggles the row in the set.
+
+        if (multi_select_)
+
+        {
+
+            auto it = std::find(multi_selected_.begin(), multi_selected_.end(), index);
+
+            if (it != multi_selected_.end())
+
+            {
+
+                multi_selected_.erase(it);
+
+            }
+
+            else
+
+            {
+
+                multi_selected_.push_back(index);
+
+            }
+
+            selected_row_ = index;
+
+            if (on_selection_changed)
+
+            {
+
+                on_selection_changed();
+
+            }
+
+        }
+
+        else if (index != selected_row_)
 
         {
 

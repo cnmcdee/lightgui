@@ -47,6 +47,17 @@ private:
 
     bool decorated_ = true;
 
+    // Phase 3 (§2.20): window-level Inspector props.
+    int border_style_ = 0;   // 0 default, 1 none, 2 single, 3 dialog
+
+    std::string icon_;
+
+    int position_ = 0;       // 0 default, 1 center, 2 screen center, 3 main-form center, 4 designed
+
+    int window_state_ = 0;   // 0 normal, 1 minimized, 2 maximized, 3 fullscreen
+
+    bool fullscreen_ = false;
+
     // Title-bar button the mouse is currently over: 0 none,
     // 1 minimise, 2 maximise, 3 close.
 
@@ -310,6 +321,84 @@ public:
     {
 
         return decorated_;
+
+    }
+
+    // Phase 3 (§2.20): BorderStyle / Icon / Position / WindowState.
+    // BorderStyle none clears the decoration; WindowState drives the
+    // iconified / maximized / fullscreen flags the widget already has.
+
+    void set_border_style(int v)
+
+    {
+
+        border_style_ = v;
+
+        if (v == 1) decorated_ = false;
+
+        else if (v == 2 || v == 3) decorated_ = true;
+
+    }
+
+    int get_border_style()
+
+    {
+
+        return border_style_;
+
+    }
+
+    void set_icon(std::string p)
+
+    {
+
+        icon_ = p;
+
+    }
+
+    std::string get_icon()
+
+    {
+
+        return icon_;
+
+    }
+
+    void set_position(int v)
+
+    {
+
+        position_ = v;
+
+    }
+
+    int get_position()
+
+    {
+
+        return position_;
+
+    }
+
+    void set_window_state(int v)
+
+    {
+
+        window_state_ = v;
+
+        iconified_ = (v == 1);
+
+        maximized_ = (v == 2);
+
+        fullscreen_ = (v == 3);
+
+    }
+
+    int get_window_state()
+
+    {
+
+        return window_state_;
 
     }
 

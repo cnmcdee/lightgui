@@ -50,6 +50,8 @@ private:
 
     bool wrap_ = false;
 
+    bool editable_ = true;   // Phase 3 (§2.14): EditorEnabled
+
     int cursor_ = 0;
 
     bool blink_on_ = true;
@@ -391,6 +393,41 @@ public:
     {
 
         return wrap_;
+
+    }
+
+    // Phase 3 (§2.14): EditorEnabled — when false the text part cannot
+    // be typed into; the arrow keys / arrow zones still step the value.
+
+    void set_editable(bool e)
+
+    {
+
+        editable_ = e;
+
+    }
+
+    bool get_editable()
+
+    {
+
+        return editable_;
+
+    }
+
+    void set_step(double s)
+
+    {
+
+        step_increment_ = s;
+
+    }
+
+    double get_step()
+
+    {
+
+        return step_increment_;
 
     }
 
@@ -792,6 +829,17 @@ public:
             }
 
             return true;
+
+        }
+
+        // Phase 3 (§2.14): EditorEnabled=false blocks typing (arrows,
+        // Return and the arrow zones above still step the value).
+
+        if (!editable_)
+
+        {
+
+            return false;
 
         }
 

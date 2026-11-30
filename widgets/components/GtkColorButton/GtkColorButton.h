@@ -38,6 +38,13 @@ private:
 
     Srgb color_ = {52, 101, 164};   // a GTK-ish blue, so the swatch shows at once
 
+    // Phase 3 (§2.16): Style / DefaultColor / NoneColor.
+    int style_ = 0;   // 0 standard, 1 extended, 2 system, 3 custom
+
+    Srgb default_color_ = {255, 255, 255};
+
+    Srgb none_color_ = {0, 0, 0};
+
     // Colours exposed by the getter/setter pass; defaults are the old hardcoded values.
 
     Srgb disabled_text_color_ = {140, 140, 140};
@@ -227,6 +234,70 @@ public:
     {
 
         return color_;
+
+    }
+
+    void set_style(int s)
+
+    {
+
+        style_ = s;
+
+    }
+
+    int get_style()
+
+    {
+
+        return style_;
+
+    }
+
+    void set_default_color(Srgb c)
+
+    {
+
+        default_color_ = c;
+
+    }
+
+    void set_default_color_rgb(int r, int g, int b)
+
+    {
+
+        default_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_default_color()
+
+    {
+
+        return default_color_;
+
+    }
+
+    void set_none_color(Srgb c)
+
+    {
+
+        none_color_ = c;
+
+    }
+
+    void set_none_color_rgb(int r, int g, int b)
+
+    {
+
+        none_color_ = Srgb{r, g, b};
+
+    }
+
+    Srgb get_none_color()
+
+    {
+
+        return none_color_;
 
     }
 

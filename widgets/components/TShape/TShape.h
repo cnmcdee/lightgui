@@ -275,6 +275,17 @@ public:
 
     }
 
+    // Phase 3 (§2.19): int overload so the Inspector/generator can set
+    // the shape by its TShapeType ordinal (0 Rectangle .. 9 Hexagon).
+
+    void set_shape(int s)
+
+    {
+
+        if (s >= 0 && s <= 9) shape_ = (TShapeType)s;
+
+    }
+
     void set_brush_color(Srgb c)
 
     {
@@ -288,6 +299,16 @@ public:
     {
 
         return brush_color_;
+
+    }
+
+    // Phase 3 (§2.19): fill-color is the brush colour.
+
+    void set_fill_color(Srgb c)
+
+    {
+
+        set_brush_color(c);
 
     }
 
