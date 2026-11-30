@@ -44,12 +44,6 @@ private:
 
     int pressed_box_ = 0;   // 0 none, 1 close, 2 minimize, 3 maximize
 
-    bool dragging_ = false;
-
-    int drag_offset_x_ = 0;
-
-    int drag_offset_y_ = 0;
-
     // Geometry of the three title-bar boxes, right aligned.
 
     int box_left(int index)
@@ -548,12 +542,6 @@ public:
 
             // Dragging the caption moves the whole form.
 
-            dragging_ = true;
-
-            drag_offset_x_ = x - x1_;
-
-            drag_offset_y_ = y - y1_;
-
             return true;
 
         }
@@ -573,10 +561,6 @@ public:
             return false;
 
         }
-
-        bool was_dragging = dragging_;
-
-        dragging_ = false;
 
         if (pressed_box_ != 0)
 
@@ -634,14 +618,6 @@ public:
 
         }
 
-        if (was_dragging)
-
-        {
-
-            return true;
-
-        }
-
         if (contains(x, y) && y > y1_ + title_height_ && on_click)
 
         {
@@ -659,26 +635,6 @@ public:
     bool on_motion(int x, int y)
 
     {
-
-        if (dragging_)
-
-        {
-
-            int w = width();
-
-            int h = height();
-
-            x1_ = x - drag_offset_x_;
-
-            y1_ = y - drag_offset_y_;
-
-            x2_ = x1_ + w;
-
-            y2_ = y1_ + h;
-
-            return true;
-
-        }
 
         (void)x;
 

@@ -52,15 +52,6 @@ private:
 
     int hover_button_ = 0;
 
-    // Title-bar dragging: while drag_ is set, on_motion moves the
-    // whole widget by the mouse delta.
-
-    bool drag_ = false;
-
-    int drag_dx_ = 0;
-
-    int drag_dy_ = 0;
-
     // Bounds saved when maximising, restored on un-maximise.
 
     int saved_x1_ = 0;
@@ -656,14 +647,6 @@ public:
 
             }
 
-            // Pressed the title bar itself: start a drag move.
-
-            drag_ = true;
-
-            drag_dx_ = x - x1_;
-
-            drag_dy_ = y - y1_;
-
             return true;
 
         }
@@ -680,16 +663,6 @@ public:
 
         (void)y;
 
-        if (button == 1 && drag_)
-
-        {
-
-            drag_ = false;
-
-            return true;
-
-        }
-
         return false;
 
     }
@@ -697,26 +670,6 @@ public:
     bool on_motion(int x, int y)
 
     {
-
-        if (drag_)
-
-        {
-
-            int w = width();
-
-            int h = height();
-
-            x1_ = x - drag_dx_;
-
-            y1_ = y - drag_dy_;
-
-            x2_ = x1_ + w;
-
-            y2_ = y1_ + h;
-
-            return true;
-
-        }
 
         int old = hover_button_;
 
