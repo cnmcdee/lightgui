@@ -22,6 +22,14 @@ struct Project {
     std::string class_name = "MyWindow";
     int win_width = 800;
     int win_height = 600;
+    // Phase 3 (§2.20): window-level props — border style (0 default,
+    // 1 none, 2 single, 3 dialog), icon file, position (0 default,
+    // 1 center, 2 screen center, 3 main-form center, 4 designed),
+    // state (0 normal, 1 minimized, 2 maximized, 3 fullscreen).
+    int border_style = 0;
+    std::string icon;
+    int position = 0;
+    int window_state = 0;
     std::string background;  // window background colour, "" = default
     // Menu bar spec, one menu per line: "File: New | Open | - | Quit"
     // ("-" is a separator). Empty = no menu bar.
@@ -44,6 +52,7 @@ inline const TypeInfo kTypes[] = {
     {"Label",       "pal_label",       100, 24,  true },
     {"Entry",       "pal_entry",       160, 28,  true },
     {"Checkbutton", "pal_checkbutton", 120, 26,  true },
+    {"ToggleButton", "pal_togglebutton", 110, 30, true },
     {"Radiobutton", "pal_radiobutton", 120, 26,  true },
     {"Frame",       "pal_frame",       200, 120, true },
     {"Combobox",    "pal_combobox",    160, 28,  true },

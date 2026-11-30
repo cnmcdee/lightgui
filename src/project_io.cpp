@@ -47,7 +47,11 @@ bool save_project_file(const std::string& path, const Project& p,
       << "    \"width\": " << p.win_width << ",\n"
       << "    \"height\": " << p.win_height << ",\n"
       << "    \"background\": \"" << json_escape(p.background) << "\",\n"
-      << "    \"menubar\": \"" << json_escape(p.menubar) << "\"\n"
+      << "    \"menubar\": \"" << json_escape(p.menubar) << "\",\n"
+      << "    \"border_style\": " << p.border_style << ",\n"
+      << "    \"icon\": \"" << json_escape(p.icon) << "\",\n"
+      << "    \"position\": " << p.position << ",\n"
+      << "    \"window_state\": " << p.window_state << "\n"
       << "  },\n"
       << "  \"widgets\": [";
     for (size_t i = 0; i < p.widgets.size(); ++i) {
@@ -333,9 +337,16 @@ bool load_project_file(const std::string& path, Project& out,
         p.win_height = jint(win->find("height"), p.win_height);
         p.background = jstr(win->find("background"), "");
         p.menubar = jstr(win->find("menubar"), "");
+        p.border_style = jint(win->find("border_style"), p.border_style);
+        p.icon = jstr(win->find("icon"), "");
+        p.position = jint(win->find("position"), p.position);
+        p.window_state = jint(win->find("window_state"), p.window_state);
     }
     if (p.win_width < 50 || p.win_width > 20000) p.win_width = 800;
     if (p.win_height < 50 || p.win_height > 20000) p.win_height = 600;
+    if (p.border_style < 0 || p.border_style > 3) p.border_style = 0;
+    if (p.position < 0 || p.position > 4) p.position = 0;
+    if (p.window_state < 0 || p.window_state > 3) p.window_state = 0;
 
     if (const Json* widgets = root.find("widgets");
         widgets && widgets->type == Json::Arr) {

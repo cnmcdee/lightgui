@@ -91,7 +91,7 @@ inline std::string xframe_type_key(const std::string& cls) {
     if (l == "spinbutton") return "SpinEdit";
     if (l == "comboboxtext") return "Combobox";
     if (l == "passwordentry" || l == "searchentry") return "Entry";
-    if (l == "togglebutton") return "Checkbutton";
+    if (l == "togglebutton" || l == "speedbutton") return "ToggleButton";
     for (const TypeInfo& t : kTypes) {
         std::string k;
         for (const char* p = t.key; *p; ++p)
@@ -119,6 +119,10 @@ inline const std::vector<EventDef>& events_for(const std::string& type) {
          false, "OnKeyPress"},
     };
     static const std::vector<EventDef> checkbutton = {
+        {"toggled", "on_toggled", "Toggled", K::Simple, false, "OnClick"},
+    };
+    // Phase 3 (§2.21): ToggleButton/SpeedButton — same toggle event.
+    static const std::vector<EventDef> togglebutton = {
         {"toggled", "on_toggled", "Toggled", K::Simple, false, "OnClick"},
     };
     static const std::vector<EventDef> radiobutton = {
@@ -229,6 +233,7 @@ inline const std::vector<EventDef>& events_for(const std::string& type) {
     if (t == "Button") return button;
     if (t == "Entry") return entry;
     if (t == "Checkbutton") return checkbutton;
+    if (t == "ToggleButton") return togglebutton;
     if (t == "Radiobutton") return radiobutton;
     if (t == "Combobox") return combobox;
     if (t == "Listbox") return listbox;
