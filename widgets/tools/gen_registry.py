@@ -104,6 +104,43 @@ struct IWidget {{
     virtual bool set_text(const std::string&) {{ return false; }}
     virtual bool set_enabled(bool) {{ return false; }}
     virtual bool set_visible(bool) {{ return false; }}
+    // Phase 1: more live-apply setters. Same pattern as Fix 6:
+    // default no-op, false = no such setter; Holder overrides
+    // via SFINAE. Signatures are exact (static_cast member
+    // pointers) so a bool never matches set_active(int) and a
+    // double never matches set_value(int).
+    virtual bool set_value(double) {{ return false; }}
+    virtual bool set_active(bool) {{ return false; }}
+    virtual bool set_active_index(int) {{ return false; }}
+    virtual bool set_items(const std::string&) {{ return false; }}
+    virtual bool set_fill_color(Srgb) {{ return false; }}
+    virtual bool set_range(double, double) {{ return false; }}
+    virtual bool set_digits(int) {{ return false; }}
+    virtual bool set_fraction(double) {{ return false; }}
+    virtual bool set_draw_value(bool) {{ return false; }}
+    virtual bool set_editable(bool) {{ return false; }}
+    virtual bool set_max_length(int) {{ return false; }}
+    virtual bool set_placeholder_text(const std::string&) {{ return false; }}
+    virtual bool set_wrap(bool) {{ return false; }}
+    virtual bool set_wrap_mode(bool) {{ return false; }}
+    virtual bool set_xalign(double) {{ return false; }}
+    virtual bool set_selectable(bool) {{ return false; }}
+    virtual bool set_inconsistent(bool) {{ return false; }}
+    virtual bool set_show_heading(bool) {{ return false; }}
+    virtual bool set_show_day_names(bool) {{ return false; }}
+    virtual bool set_color_rgb(int, int, int) {{ return false; }}
+    virtual bool set_orientation_vertical(bool) {{ return false; }}
+    virtual bool set_page_size(double) {{ return false; }}
+    virtual bool set_upper(double) {{ return false; }}
+    virtual bool set_step(double) {{ return false; }}
+    virtual bool set_lower(double) {{ return false; }}
+    virtual bool set_page_increment(double) {{ return false; }}
+    virtual bool set_password(bool) {{ return false; }}
+    virtual bool set_show_password(bool) {{ return false; }}
+    virtual bool set_direction(int) {{ return false; }}
+    virtual bool set_cursor_visible(bool) {{ return false; }}
+    virtual bool set_multi_select(bool) {{ return false; }}
+    virtual std::string get_text() {{ return ""; }}
 }};
 
 namespace detail {{
@@ -123,6 +160,134 @@ struct has_set_visible : std::false_type {{}};
 template <typename T>
 struct has_set_visible<T, std::void_t<decltype(std::declval<T&>().set_visible(
                              std::declval<bool>()))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_value : std::false_type {{}};
+template <typename T>
+struct has_set_value<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_value))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_active : std::false_type {{}};
+template <typename T>
+struct has_set_active<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_active))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_active_index : std::false_type {{}};
+template <typename T>
+struct has_set_active_index<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_active))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_items : std::false_type {{}};
+template <typename T>
+struct has_set_items<T, std::void_t<decltype(static_cast<void (T::*)(const std::string&)>(&T::set_items))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_fill_color : std::false_type {{}};
+template <typename T>
+struct has_set_fill_color<T, std::void_t<decltype(static_cast<void (T::*)(Srgb)>(&T::set_fill_color))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_range : std::false_type {{}};
+template <typename T>
+struct has_set_range<T, std::void_t<decltype(static_cast<void (T::*)(double, double)>(&T::set_range))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_digits : std::false_type {{}};
+template <typename T>
+struct has_set_digits<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_digits))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_fraction : std::false_type {{}};
+template <typename T>
+struct has_set_fraction<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_fraction))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_draw_value : std::false_type {{}};
+template <typename T>
+struct has_set_draw_value<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_draw_value))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_editable : std::false_type {{}};
+template <typename T>
+struct has_set_editable<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_editable))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_max_length : std::false_type {{}};
+template <typename T>
+struct has_set_max_length<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_max_length))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_placeholder_text : std::false_type {{}};
+template <typename T>
+struct has_set_placeholder_text<T, std::void_t<decltype(static_cast<void (T::*)(const std::string&)>(&T::set_placeholder_text))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_wrap : std::false_type {{}};
+template <typename T>
+struct has_set_wrap<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_wrap))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_wrap_mode : std::false_type {{}};
+template <typename T>
+struct has_set_wrap_mode<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_wrap_mode))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_xalign : std::false_type {{}};
+template <typename T>
+struct has_set_xalign<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_xalign))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_selectable : std::false_type {{}};
+template <typename T>
+struct has_set_selectable<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_selectable))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_inconsistent : std::false_type {{}};
+template <typename T>
+struct has_set_inconsistent<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_inconsistent))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_show_heading : std::false_type {{}};
+template <typename T>
+struct has_set_show_heading<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_heading))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_show_day_names : std::false_type {{}};
+template <typename T>
+struct has_set_show_day_names<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_day_names))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_color_rgb : std::false_type {{}};
+template <typename T>
+struct has_set_color_rgb<T, std::void_t<decltype(static_cast<void (T::*)(int, int, int)>(&T::set_color_rgb))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_orientation_vertical : std::false_type {{}};
+template <typename T>
+struct has_set_orientation_vertical<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_orientation_vertical))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_page_size : std::false_type {{}};
+template <typename T>
+struct has_set_page_size<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_page_size))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_upper : std::false_type {{}};
+template <typename T>
+struct has_set_upper<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_upper))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_step : std::false_type {{}};
+template <typename T>
+struct has_set_step<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_step))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_lower : std::false_type {{}};
+template <typename T>
+struct has_set_lower<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_lower))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_page_increment : std::false_type {{}};
+template <typename T>
+struct has_set_page_increment<T, std::void_t<decltype(static_cast<void (T::*)(double)>(&T::set_page_increment))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_password : std::false_type {{}};
+template <typename T>
+struct has_set_password<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_password))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_show_password : std::false_type {{}};
+template <typename T>
+struct has_set_show_password<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_show_password))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_direction : std::false_type {{}};
+template <typename T>
+struct has_set_direction<T, std::void_t<decltype(static_cast<void (T::*)(int)>(&T::set_direction))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_cursor_visible : std::false_type {{}};
+template <typename T>
+struct has_set_cursor_visible<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_cursor_visible))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_set_multi_select : std::false_type {{}};
+template <typename T>
+struct has_set_multi_select<T, std::void_t<decltype(static_cast<void (T::*)(bool)>(&T::set_multi_select))>> : std::true_type {{}};
+template <typename, typename = void>
+struct has_get_text : std::false_type {{}};
+template <typename T>
+struct has_get_text<T, std::void_t<decltype(std::declval<T&>().get_text())>> : std::bool_constant<std::is_convertible_v<decltype(std::declval<T&>().get_text()), std::string>> {{}};
 }}  // namespace detail
 
 template <typename T>
@@ -161,6 +326,229 @@ struct Holder : IWidget {{
             return true;
         }}
         return false;
+    }}
+    bool set_value(double v) override {{
+        if constexpr (detail::has_set_value<T>::value) {{
+            w.set_value(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_active(bool e) override {{
+        if constexpr (detail::has_set_active<T>::value) {{
+            w.set_active(e);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_active_index(int i) override {{
+        if constexpr (detail::has_set_active_index<T>::value) {{
+            w.set_active(i);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_items(const std::string& s) override {{
+        if constexpr (detail::has_set_items<T>::value) {{
+            w.set_items(s);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_fill_color(Srgb c) override {{
+        if constexpr (detail::has_set_fill_color<T>::value) {{
+            w.set_fill_color(c);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_range(double a, double b) override {{
+        if constexpr (detail::has_set_range<T>::value) {{
+            w.set_range(a, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_digits(int d) override {{
+        if constexpr (detail::has_set_digits<T>::value) {{
+            w.set_digits(d);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_fraction(double f) override {{
+        if constexpr (detail::has_set_fraction<T>::value) {{
+            w.set_fraction(f);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_draw_value(bool v) override {{
+        if constexpr (detail::has_set_draw_value<T>::value) {{
+            w.set_draw_value(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_editable(bool e) override {{
+        if constexpr (detail::has_set_editable<T>::value) {{
+            w.set_editable(e);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_max_length(int m) override {{
+        if constexpr (detail::has_set_max_length<T>::value) {{
+            w.set_max_length(m);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_placeholder_text(const std::string& t) override {{
+        if constexpr (detail::has_set_placeholder_text<T>::value) {{
+            w.set_placeholder_text(t);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_wrap(bool v) override {{
+        if constexpr (detail::has_set_wrap<T>::value) {{
+            w.set_wrap(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_wrap_mode(bool v) override {{
+        if constexpr (detail::has_set_wrap_mode<T>::value) {{
+            w.set_wrap_mode(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_xalign(double v) override {{
+        if constexpr (detail::has_set_xalign<T>::value) {{
+            w.set_xalign(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_selectable(bool v) override {{
+        if constexpr (detail::has_set_selectable<T>::value) {{
+            w.set_selectable(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_inconsistent(bool v) override {{
+        if constexpr (detail::has_set_inconsistent<T>::value) {{
+            w.set_inconsistent(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_show_heading(bool v) override {{
+        if constexpr (detail::has_set_show_heading<T>::value) {{
+            w.set_show_heading(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_show_day_names(bool v) override {{
+        if constexpr (detail::has_set_show_day_names<T>::value) {{
+            w.set_show_day_names(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_color_rgb(int r, int g, int b) override {{
+        if constexpr (detail::has_set_color_rgb<T>::value) {{
+            w.set_color_rgb(r, g, b);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_orientation_vertical(bool v) override {{
+        if constexpr (detail::has_set_orientation_vertical<T>::value) {{
+            w.set_orientation_vertical(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_page_size(double v) override {{
+        if constexpr (detail::has_set_page_size<T>::value) {{
+            w.set_page_size(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_upper(double v) override {{
+        if constexpr (detail::has_set_upper<T>::value) {{
+            w.set_upper(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_step(double v) override {{
+        if constexpr (detail::has_set_step<T>::value) {{
+            w.set_step(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_lower(double v) override {{
+        if constexpr (detail::has_set_lower<T>::value) {{
+            w.set_lower(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_page_increment(double v) override {{
+        if constexpr (detail::has_set_page_increment<T>::value) {{
+            w.set_page_increment(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_password(bool v) override {{
+        if constexpr (detail::has_set_password<T>::value) {{
+            w.set_password(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_show_password(bool v) override {{
+        if constexpr (detail::has_set_show_password<T>::value) {{
+            w.set_show_password(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_direction(int d) override {{
+        if constexpr (detail::has_set_direction<T>::value) {{
+            w.set_direction(d);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_cursor_visible(bool v) override {{
+        if constexpr (detail::has_set_cursor_visible<T>::value) {{
+            w.set_cursor_visible(v);
+            return true;
+        }}
+        return false;
+    }}
+    bool set_multi_select(bool v) override {{
+        if constexpr (detail::has_set_multi_select<T>::value) {{
+            w.set_multi_select(v);
+            return true;
+        }}
+        return false;
+    }}
+    std::string get_text() override {{
+        if constexpr (detail::has_get_text<T>::value) {{
+            return w.get_text();
+        }}
+        return "";
     }}
 }};
 
