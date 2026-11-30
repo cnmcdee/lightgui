@@ -728,6 +728,22 @@ namespace xf
 
     }
 
+    inline void draw_triangle_left(Display* display, Window window, GC gc, unsigned long color, int cx, int cy, int size)
+
+    {
+
+        XSetForeground(display, gc, color);
+
+        for (int i = 0; i < size; ++i)
+
+        {
+
+            XDrawLine(display, window, gc, cx - i, cy - (size - i), cx - i, cy + (size - i));
+
+        }
+
+    }
+
 }
 
 //endregion
