@@ -84,10 +84,15 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
     // Pipe-separated form of set_labels, for the Inspector/generator
     // (a single string prop): "Tech|Energy|..." -> labels_.
     void set_labels_text(const std::string& text) {
-        labels_.clear(); size_t start = 0;
-        while (true) { size_t pos = text.find('|', start);
-            labels_.push_back(text.substr(start, pos == std::string::npos ? std::string::npos : pos - start));
-            if (pos == std::string::npos) break; start = pos + 1; }
+        labels_.clear();
+        size_t start = 0;
+        while (true) {
+            size_t pos = text.find('|', start);
+            labels_.push_back(text.substr(
+                start, pos == std::string::npos ? std::string::npos : pos - start));
+            if (pos == std::string::npos) break;
+            start = pos + 1;
+        }
     }
     std::vector<std::string> labels() { return labels_; }
     std::vector<std::string> sector_names() { std::vector<std::string> out; for (size_t i = 0; i < series_.size(); ++i) { std::string lab = i < labels_.size() ? labels_[i] : "Other"; if (std::find(out.begin(), out.end(), lab) == out.end()) out.push_back(lab); } return out; }
