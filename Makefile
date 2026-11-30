@@ -26,10 +26,20 @@ MAKEFLAGS += -j$(NPROC)
 #   make            build the lightgui binary and all widget demos
 #   make lightgui   build ./lightgui only
 #   make widgets    build widgets/build (all widget demos + palette + layout)
+#   make install    install the XFrame widget headers (header-only) to
+#                   $(PREFIX)/include/lightgui so generated apps build
+#                   on any machine where LightGUI is installed
 #   make test       run the layout -> LightGUI seam test (no display needed)
 #   make clean      remove built artefacts
 #   ./ide           start the designer (single process)
-.PHONY: all lightgui widgets test clean
+.PHONY: all lightgui widgets install test clean
+
+# Install location for the XFrame widget headers. The widgets are
+# header-only (common/ + core/ + components/), so `make install`
+# just copies the headers; generated apps then build with
+# -I$(PREFIX)/include/lightgui (see src/generator.cpp).
+PREFIX ?= /usr/local
+INCLUDEDIR ?= $(PREFIX)/include/lightgui
 
 SRCS := $(wildcard src/*.cpp)
 OBJS := $(SRCS:.cpp=.o)
@@ -61,6 +71,14 @@ widgets:
 	# jobserver mode". cmake still gets -j explicitly, so the widgets
 	# still build on all cores.
 	MAKEFLAGS= cmake --build widgets/build -j$(NPROC)
+
+install:
+	@echo "Installing LightGUI widget headers to $(INCLUDEDIR)"
+	@mkdir -p $(INCLUDEDIR)
+	@cd widgets && find common core components -name '*.h' | while read f; do \
+		install -D -m 644 "$$f" "$(INCLUDEDIR)/$$f"; \
+	done
+	@echo "Installed $$(find widgets/common widgets/core widgets/components -name '*.h' | wc -l) headers to $(INCLUDEDIR)"
 
 test:
 	python3 widgets/tests/test_layout_to_lightgui.py
