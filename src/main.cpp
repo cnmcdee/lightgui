@@ -2156,9 +2156,15 @@ static void refresh_xframe_props() {
     gtk_widget_set_halign(hdr, GTK_ALIGN_START);
     gtk_grid_attach(GTK_GRID(g_props_grid), hdr, 0, row++, 2, 1);
 
+    // Phase 4: xframe_type_key() only maps classes with a palette key
+    // (StockCandlestickChart -> StockChart); every other Stock*/Inst*
+    // class maps to "", so fall back to the exact class name -- props_for()
+    // has a per-class Phase 4 table for each of them (same pattern as
+    // events_for() in events.h).
     std::string key = xframe_type_key(m.type);
+    const std::string& t = key.empty() ? m.type : key;
     std::vector<const PropDef*> defs;
-    for (const PropDef& d : props_for(key)) defs.push_back(&d);
+    for (const PropDef& d : props_for(t)) defs.push_back(&d);
     for (const PropDef& d : common_props()) defs.push_back(&d);
     for (const PropDef* d : defs)
         add_row(row++, d->name,
