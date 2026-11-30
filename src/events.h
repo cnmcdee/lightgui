@@ -92,6 +92,15 @@ inline std::string xframe_type_key(const std::string& cls) {
     if (l == "comboboxtext") return "Combobox";
     if (l == "passwordentry" || l == "searchentry") return "Entry";
     if (l == "togglebutton" || l == "speedbutton") return "ToggleButton";
+    if (l == "calendar") return "DateTimePicker";
+    if (l == "colorbutton") return "ColorBox";
+    if (l == "paned") return "Splitter";
+    if (l == "xspreadsheet") return "Spreadsheet";
+    if (l == "drawingarea") return "Canvas";
+    if (l == "window") return "Toplevel";
+    if (l == "stockcandlestickchart") return "StockChart";
+    if (l == "scrolledwindow") return "ScrollBox";
+    if (l == "xgraph") return "Plot";
     for (const TypeInfo& t : kTypes) {
         std::string k;
         for (const char* p = t.key; *p; ++p)
