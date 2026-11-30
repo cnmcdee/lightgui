@@ -290,6 +290,16 @@ public:
 
     }
 
+    // Phase 3: IWidget live-apply name for the label alignment.
+
+    void set_xalign(double a)
+
+    {
+
+        set_label_xalign(a);
+
+    }
+
     // Inner content area, inset past the border and the label band.
 
     void content_rect(int& cx1, int& cy1, int& cx2, int& cy2)
