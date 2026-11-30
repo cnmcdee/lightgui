@@ -36,6 +36,8 @@ private:
 
     bool pressed_ = false;
 
+    int direction_ = 1;  // arrow/menu direction: 0=Up 1=Down 2=Left 3=Right 4=None
+
     // Getter/setter pass: colours formerly hardcoded in draw()/helpers.
     Srgb text_color_{140, 140, 140};
 
@@ -167,6 +169,24 @@ public:
 
     }
 
+    void set_direction(int d)
+
+    {
+
+        direction_ = std::max(0, std::min(4, d));
+
+    }
+
+
+
+    int get_direction()
+
+    {
+
+        return direction_;
+
+    }
+
     SStyle style()
 
     {
@@ -221,21 +241,53 @@ public:
 
         // The label centres in the space left of the arrow zone.
 
-        int arrow_zone = 20;
+        // Direction: 0=Up, 1=Down, 2=Left, 3=Right, 4=None (no arrow).
 
-        xf::draw_text_centered(display_, window_, gc_, st, x1_, y1_, x2_ - arrow_zone, y2_, text_);
+        int arrow_zone = (direction_ == 4) ? 0 : 20;
 
-        // A separator line, then the down triangle.
+        int lx1 = x1_, lx2 = x2_;
 
-        XSetForeground(display_, gc_, st.lineColor_);
+        int ax = x2_ - arrow_zone / 2;
 
-        xf::set_line_width(display_, gc_, 1);
+        if (direction_ == 2) { lx1 = x1_ + arrow_zone; ax = x1_ + arrow_zone / 2; }
 
-        XDrawLine(display_, window_, gc_, x2_ - arrow_zone, y1_ + 4, x2_ - arrow_zone, y2_ - 4);
+        else if (direction_ != 4) { lx2 = x2_ - arrow_zone; }
 
-        int cy = y1_ + height() / 2;
+        xf::draw_text_centered(display_, window_, gc_, st, lx1, y1_, lx2, y2_, text_);
 
-        xf::draw_triangle_down(display_, window_, gc_, st.text_color_, x2_ - arrow_zone / 2, cy - 3, 4);
+        if (direction_ != 4)
+
+        {
+
+            // A separator line, then the triangle for the direction.
+
+            XSetForeground(display_, gc_, st.lineColor_);
+
+            xf::set_line_width(display_, gc_, 1);
+
+            int sx = (direction_ == 2) ? x1_ + arrow_zone : x2_ - arrow_zone;
+
+            XDrawLine(display_, window_, gc_, sx, y1_ + 4, sx, y2_ - 4);
+
+            int cy = y1_ + height() / 2;
+
+            if (direction_ == 0)
+
+                xf::draw_triangle_up(display_, window_, gc_, st.text_color_, ax, cy + 3, 4);
+
+            else if (direction_ == 2)
+
+                xf::draw_triangle_left(display_, window_, gc_, st.text_color_, ax, cy, 4);
+
+            else if (direction_ == 3)
+
+                xf::draw_triangle_right(display_, window_, gc_, st.text_color_, ax, cy, 4);
+
+            else
+
+                xf::draw_triangle_down(display_, window_, gc_, st.text_color_, ax, cy - 3, 4);
+
+        }
 
         if (focused_)
 

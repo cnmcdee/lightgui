@@ -38,11 +38,15 @@ private:
 
     double value_ = 0.0;        // top / left of the visible range
 
+    double lower_ = 0.0;        // start of the scrolled area
+
     double upper_ = 100.0;      // total size of the scrolled area
 
     double page_size_ = 25.0;   // visible fraction
 
     double step_ = 4.0;
+
+    double page_increment_ = 10.0;  // PageUp/PageDown step (LargeChange)
 
     bool dragging_ = false;
 
@@ -52,9 +56,9 @@ private:
 
     {
 
-        double hi = std::max(0.0, upper_ - page_size_);
+        double hi = std::max(lower_, upper_ - page_size_);
 
-        return std::max(0.0, std::min(hi, v));
+        return std::max(lower_, std::min(hi, v));
 
     }
 
@@ -86,7 +90,9 @@ private:
 
     {
 
-        double frac = upper_ > 0.0 ? page_size_ / upper_ : 1.0;
+        double span = upper_ - lower_;
+
+        double frac = span > 0.0 ? page_size_ / span : 1.0;
 
         frac = std::max(0.05, std::min(1.0, frac));
 
@@ -98,9 +104,9 @@ private:
 
     {
 
-        double range = upper_ - page_size_;
+        double range = upper_ - lower_ - page_size_;
 
-        double frac = range > 0.0 ? value_ / range : 0.0;
+        double frac = range > 0.0 ? (value_ - lower_) / range : 0.0;
 
         return axis_start() + (int)(frac * (axis_length() - thumb_length()));
 
@@ -373,9 +379,51 @@ public:
 
     {
 
-        upper_ = std::max(1.0, upper);
+        upper_ = std::max(lower_ + 1.0, upper);
 
         value_ = clamp_value(value_);
+
+    }
+
+    double get_lower()
+
+    {
+
+        return lower_;
+
+    }
+
+
+
+    void set_lower(double lower)
+
+    {
+
+        lower_ = lower;
+
+        if (upper_ < lower_ + 1.0) upper_ = lower_ + 1.0;
+
+        value_ = clamp_value(value_);
+
+    }
+
+
+
+    double get_page_increment()
+
+    {
+
+        return page_increment_;
+
+    }
+
+
+
+    void set_page_increment(double v)
+
+    {
+
+        page_increment_ = std::max(0.0, v);
 
     }
 
@@ -687,7 +735,7 @@ public:
 
         {
 
-            set_value_internal(value_ + page_size_);
+            set_value_internal(value_ + page_increment_);
 
             return true;
 
@@ -697,7 +745,7 @@ public:
 
         {
 
-            set_value_internal(value_ - page_size_);
+            set_value_internal(value_ - page_increment_);
 
             return true;
 
@@ -707,7 +755,7 @@ public:
 
         {
 
-            set_value_internal(0.0);
+            set_value_internal(lower_);
 
             return true;
 

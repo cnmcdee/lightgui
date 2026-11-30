@@ -40,6 +40,10 @@ private:
 
     int selected_row_ = 0;
 
+    bool multi_select_ = false;
+
+    std::vector<int> selected_rows_;  // toggled rows when multi_select_
+
     int scroll_offset_ = 0;   // first visible row index
 
     int inset_ = 2;
@@ -317,6 +321,64 @@ public:
 
     }
 
+    // Live-apply for the Inspector `items` prop (Phase 1): replace
+
+    // the whole list from the pipe-separated canonical form. The
+
+    // generator keeps emitting add_row() calls; this setter is for
+
+    // the live canvas widget.
+
+    void set_items(const std::string& items)
+
+    {
+
+        rows_.clear();
+
+        selected_rows_.clear();
+
+        size_t start = 0;
+
+        while (start <= items.size()) {
+
+            size_t bar = items.find('|', start);
+
+            std::string one = items.substr(start, bar == std::string::npos ? bar : bar - start);
+
+            if (!one.empty()) rows_.push_back(one);
+
+            if (bar == std::string::npos) break;
+
+            start = bar + 1;
+
+        }
+
+        selected_row_ = rows_.empty() ? -1 : 0;
+
+        scroll_offset_ = 0;
+
+    }
+
+
+
+    std::string get_items()
+
+    {
+
+        std::string out;
+
+        for (size_t i = 0; i < rows_.size(); ++i) {
+
+            if (i) out += "|";
+
+            out += rows_[i];
+
+        }
+
+        return out;
+
+    }
+
     void remove_row(int i)
 
     {
@@ -330,6 +392,8 @@ public:
         }
 
         rows_.erase(rows_.begin() + i);
+
+        selected_rows_.clear();
 
         if (selected_row_ >= (int)rows_.size())
 
@@ -369,6 +433,8 @@ public:
 
             selected_row_ = -1;
 
+            selected_rows_.clear();
+
             return;
 
         }
@@ -391,7 +457,50 @@ public:
 
         selected_row_ = i;
 
+        if (multi_select_ && i >= 0 &&
+            std::find(selected_rows_.begin(), selected_rows_.end(), i) ==
+                selected_rows_.end())
+            selected_rows_.push_back(i);
+
+        if (!multi_select_) selected_rows_.clear();
+
         keep_selection_visible();
+
+    }
+
+    void set_multi_select(bool v)
+
+    {
+
+        multi_select_ = v;
+
+        if (!v) selected_rows_.clear();
+
+    }
+
+
+
+    bool get_multi_select()
+
+    {
+
+        return multi_select_;
+
+    }
+
+
+
+    bool is_selected(int idx)
+
+    {
+
+        if (idx == selected_row_) return true;
+
+        return multi_select_ &&
+
+               std::find(selected_rows_.begin(), selected_rows_.end(), idx) !=
+
+                   selected_rows_.end();
 
     }
 
@@ -485,7 +594,7 @@ public:
 
             row_rect(v, rx1, ry1, rx2, ry2);
 
-            if (idx == selected_row_)
+            if (is_selected(idx))
 
             {
 
@@ -596,6 +705,31 @@ public:
         if (idx >= 0 && idx < (int)rows_.size())
 
         {
+
+            if (multi_select_)
+
+            {
+
+                auto it = std::find(selected_rows_.begin(),
+                                    selected_rows_.end(), idx);
+
+                if (it != selected_rows_.end())
+
+                    selected_rows_.erase(it);
+
+                else
+
+                    selected_rows_.push_back(idx);
+
+            }
+
+            else
+
+            {
+
+                selected_rows_.clear();
+
+            }
 
             selected_row_ = idx;
 

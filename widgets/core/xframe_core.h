@@ -244,6 +244,47 @@ public:
         return newName;
     }
 
+    // Clone a style, overriding fill / text / line colours, radius and
+    // linewidth and (when fontName is non-empty) the font. This is the
+    // per-widget style the Inspector live-apply rebuilds (Phase 1):
+    // one style per widget carrying its background, font colour,
+    // border and per-widget font. Unlike add_border_style, this clone
+    // LOADS its own font (same fallbacks as add_style_ex), so it owns
+    // font_ and delete_style() may free it; a border-style clone
+    // shares the base font and must never be deleted. Callers must
+    // always pass a font name, so the clone always owns its font.
+    // Returns the new style's name, or "" when no font loaded.
+    std::string add_widget_style(const std::string& baseName,
+                                 const std::string& newName,
+                                 Srgb fill, bool hasFill,
+                                 Srgb text, bool hasText,
+                                 Srgb line, bool hasLine,
+                                 int radius, bool hasRadius,
+                                 int lineWidth, bool hasLineWidth,
+                                 const std::string& fontName)
+    {
+        SStyle base = baseName.empty() ? get_active_style()
+                                       : get_active_style_byName(baseName);
+        SStyle nstyle = base;
+        nstyle.style_name_ = newName;
+        if (hasFill) nstyle.fillColor_ = get_color_Srgb(fill);
+        if (hasText) nstyle.text_color_ = get_color_Srgb(text);
+        if (hasLine) nstyle.lineColor_ = get_color_Srgb(line);
+        // Explicit flags (not >0 tests): an Inspector 0 must really
+        // clear a border that was set at place time.
+        if (hasRadius) nstyle.radius_ = (unsigned long)radius;
+        if (hasLineWidth) nstyle.lineWidth_ = (unsigned long)lineWidth;
+        if (!fontName.empty()) {
+            XFontStruct* f = XLoadQueryFont(display_, fontName.c_str());
+            if (!f) f = XLoadQueryFont(display_, "fixed");
+            if (!f) f = XLoadQueryFont(display_, "helvetica");
+            if (!f) return "";
+            nstyle.font_ = f;
+        }
+        styles_.push_back(nstyle);
+        return newName;
+    }
+
     // The delete function Part 3 left as a challenge: remove a style
     // by name, freeing its font, and keep active_style in range.
 
@@ -743,6 +784,22 @@ namespace xf
         {
 
             XDrawLine(display, window, gc, cx + i, cy - (size - i), cx + i, cy + (size - i));
+
+        }
+
+    }
+
+    inline void draw_triangle_left(Display* display, Window window, GC gc, unsigned long color, int cx, int cy, int size)
+
+    {
+
+        XSetForeground(display, gc, color);
+
+        for (int i = 0; i < size; ++i)
+
+        {
+
+            XDrawLine(display, window, gc, cx - i, cy - (size - i), cx - i, cy + (size - i));
 
         }
 

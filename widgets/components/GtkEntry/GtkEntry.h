@@ -46,6 +46,10 @@ private:
 
     bool editable_ = true;
 
+    bool password_ = false;      // mask the text with '*' (EchoMode)
+
+    bool show_password_ = false;  // reveal the real text when set
+
     bool dragging_ = false;   // mouse held down, extending the selection
 
     bool blink_on_ = true;    // cursor blink phase
@@ -373,6 +377,44 @@ public:
 
     }
 
+    void set_password(bool p)
+
+    {
+
+        password_ = p;
+
+    }
+
+
+
+    bool get_password()
+
+    {
+
+        return password_;
+
+    }
+
+
+
+    void set_show_password(bool s)
+
+    {
+
+        show_password_ = s;
+
+    }
+
+
+
+    bool get_show_password()
+
+    {
+
+        return show_password_;
+
+    }
+
     bool get_editable()
 
     {
@@ -627,7 +669,9 @@ public:
 
                 }
 
-                std::string ch = text_.substr((size_t)i, 1);
+                std::string ch = (password_ && !show_password_)
+                                   ? "*"
+                                   : text_.substr((size_t)i, 1);
 
                 int baseline = y1_ + (height() + (st.font_ ? st.font_->ascent - st.font_->descent : 10)) / 2;
 

@@ -36,6 +36,8 @@ private:
 
     int cursor_ = 0;          // byte index into text_
 
+    bool cursor_visible_ = true;  // show the caret when focused
+
     int top_line_ = 0;        // first visible display line
 
     bool editable_ = true;
@@ -496,6 +498,24 @@ public:
 
     }
 
+    void set_cursor_visible(bool v)
+
+    {
+
+        cursor_visible_ = v;
+
+    }
+
+
+
+    bool get_cursor_visible()
+
+    {
+
+        return cursor_visible_;
+
+    }
+
     void get_cursor_line_col(int& line, int& col)
 
     {
@@ -694,7 +714,7 @@ public:
 
         // Cursor bar on its display line.
 
-        if (focused_ && enabled_ && blink_on_)
+        if (cursor_visible_ && focused_ && enabled_ && blink_on_)
 
         {
 

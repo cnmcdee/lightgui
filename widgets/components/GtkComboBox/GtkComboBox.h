@@ -369,6 +369,58 @@ public:
 
     }
 
+    // Live-apply for the Inspector `items` prop (Phase 1): replace
+
+    // the whole list from the pipe-separated canonical form. The
+
+    // generator keeps emitting add_item() calls; this setter is for
+
+    // the live canvas widget.
+
+    void set_items(const std::string& items)
+
+    {
+
+        clear_items();
+
+        size_t start = 0;
+
+        while (start <= items.size()) {
+
+            size_t bar = items.find('|', start);
+
+            std::string one = items.substr(start, bar == std::string::npos ? bar : bar - start);
+
+            if (!one.empty()) add_item(one);
+
+            if (bar == std::string::npos) break;
+
+            start = bar + 1;
+
+        }
+
+    }
+
+
+
+    std::string get_items()
+
+    {
+
+        std::string out;
+
+        for (size_t i = 0; i < items_.size(); ++i) {
+
+            if (i) out += "|";
+
+            out += items_[i];
+
+        }
+
+        return out;
+
+    }
+
     int get_item_count()
 
     {
