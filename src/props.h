@@ -32,9 +32,14 @@ inline const int kScaleModeValues[] = {0, 1};        // PRICE, PERCENT
 inline const int kOrientationValues[] = {0, 1};      // HORIZONTAL, VERTICAL
 inline const int kToolbarStyleValues[] = {0, 1, 2, 3};  // ICONS, TEXT, BOTH, BOTH_HORIZ
 inline const int kShapeValues[] = {0, 1, 2, 3};      // RECTANGLE, ELLIPSE, LINE, TRIANGLE
+inline const int kAlignValues[] = {0, 1, 2, 3, 4, 5};  // NONE, TOP, BOTTOM, LEFT, RIGHT, CLIENT
 
 // Properties every widget gets (the original configures bg/fg on nearly
-// every widget type).
+// every widget type). Phase 1 (section 1): the generic set -- enabled /
+// visible, per-widget font, hint, cursor, tab order/stop, min/max
+// constraints, border spacing (margins), autosize, tag, anchors and
+// align. Defaults are the no-op values, so the generator only emits a
+// prop when it differs from its default.
 inline const std::vector<PropDef>& common_props() {
     static const std::vector<PropDef> v = {
         {"background", PropKind::Color, ""},
@@ -43,6 +48,36 @@ inline const std::vector<PropDef>& common_props() {
         {"border-color", PropKind::Color, ""},
         {"border-radius", PropKind::Int, "0", 0, 1000},
         {"tooltip-text", PropKind::Str, ""},
+        {"enabled", PropKind::Bool, "true"},
+        {"visible", PropKind::Bool, "true"},
+        {"font-name", PropKind::Str, ""},
+        {"font-size", PropKind::Int, "13", 6, 72},
+        {"font-bold", PropKind::Bool, "false"},
+        {"font-italic", PropKind::Bool, "false"},
+        {"font-underline", PropKind::Bool, "false"},
+        {"font-strikeout", PropKind::Bool, "false"},
+        {"hint", PropKind::Str, ""},
+        {"show-hint", PropKind::Bool, "false"},
+        {"cursor", PropKind::Str, ""},
+        {"tab-order", PropKind::Int, "0", 0, 100000},
+        {"tab-stop", PropKind::Bool, "true"},
+        {"min-width", PropKind::Int, "0", 0, 100000},
+        {"min-height", PropKind::Int, "0", 0, 100000},
+        {"max-width", PropKind::Int, "0", 0, 100000},
+        {"max-height", PropKind::Int, "0", 0, 100000},
+        {"margin-left", PropKind::Int, "0", 0, 100000},
+        {"margin-top", PropKind::Int, "0", 0, 100000},
+        {"margin-right", PropKind::Int, "0", 0, 100000},
+        {"margin-bottom", PropKind::Int, "0", 0, 100000},
+        {"margin-around", PropKind::Int, "0", 0, 100000},
+        {"autosize", PropKind::Bool, "false"},
+        {"tag", PropKind::Int, "0", -1000000, 1000000},
+        {"anchor-top", PropKind::Bool, "true"},
+        {"anchor-left", PropKind::Bool, "true"},
+        {"anchor-right", PropKind::Bool, "false"},
+        {"anchor-bottom", PropKind::Bool, "false"},
+        {"align", PropKind::Enum, "0", 0, 0, "None|Top|Bottom|Left|Right|Client",
+         kAlignValues},
     };
     return v;
 }
@@ -67,7 +102,8 @@ inline const std::vector<PropDef>& props_for(const std::string& type) {
         {"max-length", K::Int, "0", 0, 100000},
         {"width-chars", K::Int, "-1", -1, 1000},
         {"editable", K::Bool, "true"},
-        {"visibility", K::Bool, "true"},
+        {"password", K::Bool, "false"},
+        {"show-password", K::Bool, "false"},
     };
     static const std::vector<PropDef> checkbutton = {
         {"label", K::Str, ""},

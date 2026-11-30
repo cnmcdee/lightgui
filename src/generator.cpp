@@ -386,6 +386,11 @@ static bool looks_like_class(const std::string& key) {
 // radius, linewidth, font) + set_style_name. This is the same mechanism
 // the canvas uses for borders (SStyle_Manager::add_border_style).
 
+// Forward declarations: defined with the other Phase 1 helpers
+// before emit_main_cpp; used here by style_for().
+static bool widget_font_custom(const Widget& w);
+static std::string widget_font_expr(const Widget& w);
+
 struct StyleSpec {
     bool needed = false;
     int fill_r = 225, fill_g = 225, fill_b = 225;
@@ -393,6 +398,9 @@ struct StyleSpec {
     int text_r = 20, text_g = 20, text_b = 20;
     int radius = 6;
     int linewidth = 1;
+    // Font argument for add_style_ex: the default XLFD literal, or a
+    // lightgui_pick_font(...) call when the widget has a custom font.
+    std::string font_expr = "\"-misc-fixed-medium-r-normal--13-*\"";
 };
 
 static StyleSpec style_for(const Widget& w, const XFrameMap& m) {
@@ -406,9 +414,11 @@ static StyleSpec style_for(const Widget& w, const XFrameMap& m) {
     int br = prop_int(w, "border-radius", 0);
     bool has_bc = w.props.count("border-color") &&
                   parse_color(prop_or(w, "border-color", ""), r, g, b);
+    bool font_custom = widget_font_custom(w);
     s.needed = (has_bg && !m.fill[0]) || (has_fg && !m.text[0]) ||
-               bw > 0 || br > 0 || has_bc;
+               bw > 0 || br > 0 || has_bc || font_custom;
     if (!s.needed) return s;
+    s.font_expr = widget_font_expr(w);
     if (has_bg && !m.fill[0]) {
         parse_color(prop_or(w, "background", ""), s.fill_r, s.fill_g, s.fill_b);
     }
@@ -442,7 +452,7 @@ static void emit_widget_styles(std::ostringstream& o,
           << "}, Srgb{120, 120, 120}, Srgb{" << s.line_r << ", " << s.line_g
           << ", " << s.line_b << "}, Srgb{" << s.text_r << ", " << s.text_g
           << ", " << s.text_b << "}, " << s.radius << ", " << s.linewidth
-          << ", \"-misc-fixed-medium-r-normal--13-*\");\n";
+          << ", " << s.font_expr << ");\n";
     }
 }
 
@@ -527,6 +537,16 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
             o << "    " << var << ".w.set_editable("
               << (prop_bool(w, "editable", true) ? "true" : "false")
               << ");\n";
+        // Password: the new prop wins when present; a legacy
+        // visibility=false means the same thing.
+        bool pw = w.props.count("password")
+                      ? prop_bool(w, "password", false)
+                      : (w.props.count("visibility") &&
+                         !prop_bool(w, "visibility", true));
+        if (pw)
+            o << "    " << var << ".w.set_password(true);\n";
+        if (prop_bool(w, "show-password", false))
+            o << "    " << var << ".w.set_show_password(true);\n";
     } else if (t == "Checkbutton") {
         if (w.props.count("active"))
             o << "    " << var << ".w.set_active("
@@ -551,6 +571,13 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
         if (has("items"))
             for (const std::string& item : split_on('|', prop_or(w, "items", "")))
                 o << "    " << var << ".w.add_row(\"" << esc_c(item) << "\");\n";
+        if (w.props.count("selection-mode") &&
+            prop_int(w, "selection-mode", 1) == 3)
+            o << "    " << var << ".w.set_multi_select(true);\n";
+    } else if (t == "Menubutton") {
+        if (w.props.count("direction") && prop_int(w, "direction", 1) != 1)
+            o << "    " << var << ".w.set_direction("
+              << prop_int(w, "direction", 1) << ");\n";
     } else if (t == "Scale") {
         if (w.props.count("value"))
             o << "    " << var << ".w.set_value("
@@ -560,6 +587,10 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
               << (prop_bool(w, "draw-value", true) ? "true" : "false")
               << ");\n";
     } else if (t == "Scrollbar") {
+        if (w.props.count("lower") &&
+            std::atof(prop_or(w, "lower", "0").c_str()) != 0.0)
+            o << "    " << var << ".w.set_lower("
+              << fmt_double(prop_or(w, "lower", "0")) << ");\n";
         if (w.props.count("upper"))
             o << "    " << var << ".w.set_upper("
               << fmt_double(prop_or(w, "upper", "100")) << ");\n";
@@ -569,6 +600,10 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
         if (w.props.count("step-increment"))
             o << "    " << var << ".w.set_step("
               << fmt_double(prop_or(w, "step-increment", "1")) << ");\n";
+        if (w.props.count("page-increment") &&
+            std::atof(prop_or(w, "page-increment", "10").c_str()) != 10.0)
+            o << "    " << var << ".w.set_page_increment("
+              << fmt_double(prop_or(w, "page-increment", "10")) << ");\n";
         if (w.props.count("value"))
             o << "    " << var << ".w.set_value("
               << fmt_double(prop_or(w, "value", "0")) << ");\n";
@@ -581,6 +616,9 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
             o << "    " << var << ".w.set_wrap_mode("
               << (prop_int(w, "wrap-mode", 0) != 0 ? "true" : "false")
               << ");\n";
+        if (w.props.count("cursor-visible") &&
+            !prop_bool(w, "cursor-visible", true))
+            o << "    " << var << ".w.set_cursor_visible(false);\n";
     } else if (t == "Memo") {
         if (w.props.count("wrap-mode"))
             o << "    " << var << ".w.set_wordwrap("
@@ -787,6 +825,53 @@ static void emit_widget_props(std::ostringstream& o, const Widget& w,
     }
     if (style_for(w, m).needed)
         o << "    " << var << ".w.set_style_name(\"" << var << "_style\");\n";
+    // Phase 1 generic props: enabled/visible go through the IWidget
+    // virtuals, so they compile for every class (a class without the
+    // setter is a no-op). Only emitted when false (the default).
+    if (w.props.count("enabled") && !prop_bool(w, "enabled", true))
+        o << "    " << var << ".set_enabled(false);\n";
+    if (w.props.count("visible") && !prop_bool(w, "visible", true))
+        o << "    " << var << ".set_visible(false);\n";
+    // Model-only props (stored in the place file, no XFrame setter):
+    // recorded here, not silently dropped.
+    {
+        std::vector<std::string> notes;
+        if (has("hint"))
+            notes.push_back("hint=\"" +
+                            esc_c(prop_or(w, "hint", "")) + "\"");
+        if (has("tooltip-text"))
+            notes.push_back("tooltip-text=\"" +
+                            esc_c(prop_or(w, "tooltip-text", "")) + "\"");
+        if (prop_int(w, "tag", 0) != 0)
+            notes.push_back("tag=" + std::to_string(prop_int(w, "tag", 0)));
+        if (has("cursor"))
+            notes.push_back("cursor=\"" +
+                            esc_c(prop_or(w, "cursor", "")) + "\"");
+        if (prop_int(w, "tab-order", 0) != 0)
+            notes.push_back("tab-order=" +
+                            std::to_string(prop_int(w, "tab-order", 0)));
+        if (w.props.count("tab-stop") && !prop_bool(w, "tab-stop", true))
+            notes.push_back("tab-stop=false");
+        for (const char* mg : {"margin-left", "margin-top", "margin-right",
+                               "margin-bottom", "margin-around"})
+            if (prop_int(w, mg, 0) != 0)
+                notes.push_back(std::string(mg) + "=" +
+                                std::to_string(prop_int(w, mg, 0)));
+        if (prop_bool(w, "show-hint", false))
+            notes.push_back("show-hint=true");
+        if (prop_bool(w, "font-underline", false))
+            notes.push_back("font-underline=true");
+        if (prop_bool(w, "font-strikeout", false))
+            notes.push_back("font-strikeout=true");
+        if (!notes.empty()) {
+            o << "    // NOTE (model-only, no XFrame setter): ";
+            for (size_t i = 0; i < notes.size(); ++i) {
+                if (i) o << ", ";
+                o << notes[i];
+            }
+            o << "\n";
+        }
+    }
 }
 
 // ------------------------------------------------------- event handlers
@@ -940,6 +1025,146 @@ static void emit_event_wiring(std::ostringstream& o, const Widget& w,
     }
 }
 
+// ------------------------------------------------------- Phase 1 helpers
+//
+// Effective anchors for a widget (Flag 1): align maps to an anchor
+// set (Top -> top+left+right, Bottom -> bottom+left+right, Left ->
+// left+top+bottom, Right -> right+top+bottom, Client -> all four);
+// align None (0) leaves the four anchor bools in charge. The
+// Lazarus default is [akTop, akLeft].
+struct Anchors {
+    bool top = true, left = true, right = false, bottom = false;
+};
+
+static Anchors effective_anchors(const Widget& w) {
+    int align = prop_int(w, "align", 0);
+    if (align == 1) return Anchors{true, true, true, false};
+    if (align == 2) return Anchors{false, true, true, true};
+    if (align == 3) return Anchors{true, true, false, true};
+    if (align == 4) return Anchors{true, false, true, true};
+    if (align == 5) return Anchors{true, true, true, true};
+    return Anchors{prop_bool(w, "anchor-top", true),
+                   prop_bool(w, "anchor-left", true),
+                   prop_bool(w, "anchor-right", false),
+                   prop_bool(w, "anchor-bottom", false)};
+}
+
+static std::string anchor_label(const Anchors& a) {
+    std::string out;
+    auto add = [&](const char* n) {
+        if (!out.empty()) out += ", ";
+        out += n;
+    };
+    if (a.top) add("top");
+    if (a.left) add("left");
+    if (a.right) add("right");
+    if (a.bottom) add("bottom");
+    return out.empty() ? "none" : out;
+}
+
+// True when the widget has a per-widget font that differs from the
+// default (fixed, 13, regular): the style then needs the font picker.
+static bool widget_font_custom(const Widget& w) {
+    if (!prop_or(w, "font-name", "").empty()) return true;
+    if (w.props.count("font-size") && prop_int(w, "font-size", 13) != 13)
+        return true;
+    if (prop_bool(w, "font-bold", false)) return true;
+    if (prop_bool(w, "font-italic", false)) return true;
+    return false;
+}
+
+// The font argument for a per-widget add_style_ex: the default XLFD
+// literal, or a lightgui_pick_font(...) call when the widget has a
+// custom font (Phase 1, Flag 2). Underline / strikeout have no X
+// core-font rendering and do not make the font custom.
+static std::string widget_font_expr(const Widget& w) {
+    if (!widget_font_custom(w))
+        return "\"-misc-fixed-medium-r-normal--13-*\"";
+    std::string expr = "lightgui_pick_font(display, \"" +
+                       esc_c(prop_or(w, "font-name", "")) + "\", ";
+    expr += std::to_string(prop_int(w, "font-size", 13)) + ", ";
+    expr += prop_bool(w, "font-bold", false) ? "true" : "false";
+    expr += ", ";
+    expr += prop_bool(w, "font-italic", false) ? "true" : "false";
+    expr += ")";
+    return expr;
+}
+
+// Per-widget font picker, emitted into generated code when a widget
+// has a custom font (Phase 1, Flag 2). Returns the first loadable
+// XLFD for family/size/bold/italic (the same candidate chain as
+// font_xlfd_for in the canvas core).
+static const char* kLightguiPickFont = R"GEN(// Pick a loadable XLFD for a per-widget font (Phase 1, Flag 2):
+// family/size/bold/italic, then oblique for italic, then plain, then
+// fixed at the requested size, then the fixed 13 default.
+static std::string lightgui_pick_font(Display* display,
+                                      const std::string& family, int size,
+                                      bool bold, bool italic) {
+    if (size < 6) size = 6;
+    if (size > 72) size = 72;
+    std::string fam = family;
+    for (char& c : fam) c = (char)std::tolower((unsigned char)c);
+    if (fam.empty()) fam = "fixed";
+    std::string weight = bold ? "bold" : "medium";
+    std::string slant = italic ? "i" : "r";
+    std::string sz = std::to_string(size);
+    std::vector<std::string> cands;
+    if (!fam.empty() && fam[0] == '-') {
+        cands.push_back(fam);
+    } else {
+        cands.push_back("-*-" + fam + "-" + weight + "-" + slant + "-normal--" + sz + "-*");
+        if (italic) cands.push_back("-*-" + fam + "-" + weight + "-o-normal--" + sz + "-*");
+        cands.push_back("-*-" + fam + "-medium-r-normal--" + sz + "-*");
+    }
+    cands.push_back("-*-fixed-" + weight + "-" + slant + "-normal--" + sz + "-*");
+    if (italic) cands.push_back("-*-fixed-" + weight + "-o-normal--" + sz + "-*");
+    cands.push_back("-*-fixed-medium-r-normal--" + sz + "-*");
+    cands.push_back("-misc-fixed-medium-r-normal--13-*");
+    for (const std::string& pat : cands) {
+        int count = 0;
+        char** list = XListFonts(display, pat.c_str(), 1, &count);
+        if (list) {
+            XFreeFontNames(list);
+            if (count > 0) return pat;
+        }
+    }
+    return "-misc-fixed-medium-r-normal--13-*";
+}
+)GEN";
+
+// AutoSize helper, emitted into generated code when a widget has
+// autosize=true (Phase 1, Flag 11): resize to fit the caption/text,
+// measured with the widget's resolved style font.
+static const char* kApplyAutosize = R"GEN(// AutoSize (Phase 1, Flag 11): resize a widget to fit its caption/text.
+static void apply_autosize(lg::IWidget* w, SStyle_Manager& styles,
+                           const std::string& style_name, int x, int y,
+                           int minw, int minh, int maxw, int maxh) {
+    std::string text = w->get_text();
+    if (text.empty()) return;
+    SStyle st = styles.resolve(style_name);
+    XFontStruct* f = st.font_;
+    if (!f) return;
+    size_t best_start = 0, best_len = 0, cur_start = 0;
+    int lines = 1;
+    for (size_t i = 0; i <= text.size(); ++i) {
+        if (i == text.size() || text[i] == '\n') {
+            size_t len = i - cur_start;
+            if (len > best_len) { best_len = len; best_start = cur_start; }
+            if (i != text.size()) { lines++; cur_start = i + 1; }
+        }
+    }
+    int ww = XTextWidth(f, text.c_str() + best_start, (int)best_len) + 16;
+    int hh = (f->ascent + f->descent) * lines + 8;
+    if (minw > 0 && ww < minw) ww = minw;
+    if (minh > 0 && hh < minh) hh = minh;
+    if (maxw > 0 && ww > maxw) ww = maxw;
+    if (maxh > 0 && hh > maxh) hh = maxh;
+    if (ww < 24) ww = 24;
+    if (hh < 16) hh = 16;
+    w->set_bounds(x, y, ww, hh);
+}
+)GEN";
+
 // ------------------------------------------------------- main.cpp emitter
 
 static std::string emit_main_cpp(const Project& project,
@@ -972,6 +1197,19 @@ static std::string emit_main_cpp(const Project& project,
         }
     }
 
+    // Phase 1: which generated-code helpers are needed. Computed over
+    // the resolved widgets only, so an emitted helper is always used
+    // (an unused static function would warn under -Wall -Wextra).
+    bool need_font_helper = false;
+    bool need_autosize_helper = false;
+    bool need_anchors = !menus.empty();  // the menubar spans the width
+    for (const Resolved& r : resolved) {
+        if (widget_font_custom(*r.w)) need_font_helper = true;
+        if (prop_bool(*r.w, "autosize", false)) need_autosize_helper = true;
+        Anchors a = effective_anchors(*r.w);
+        if (a.right || a.bottom) need_anchors = true;
+    }
+
     std::ostringstream o;
     o << "// Generated by LightGUI (C++/XFrame) — step 4, unified canvas.\n"
       << "// A plain X11/XFrame program: no GTK. Build with the generated\n"
@@ -990,8 +1228,11 @@ static std::string emit_main_cpp(const Project& project,
       << "#include <X11/Xlib.h>\n"
       << "#include <X11/Xutil.h>\n\n"
       << "#include <cstdio>\n"
-      << "#include <cstdlib>\n"
-      << "#include <memory>\n"
+      << "#include <cstdlib>\n";
+    // lightgui_pick_font uses std::tolower (only when a widget has a
+    // custom font; otherwise the include would be unused).
+    if (need_font_helper) o << "#include <cctype>\n";
+    o << "#include <memory>\n"
       << "#include <string>\n"
       << "#include <vector>\n\n";
     // alloc_rgb is only emitted when the window background needs it;
@@ -1021,6 +1262,9 @@ static std::string emit_main_cpp(const Project& project,
               << "\\n\");\n}\n\n";
         }
     }
+
+    if (need_font_helper) o << kLightguiPickFont << "\n";
+    if (need_autosize_helper) o << kApplyAutosize << "\n";
 
     o << "int main() {\n"
       << "    Display* display = XOpenDisplay(nullptr);\n"
@@ -1091,6 +1335,16 @@ static std::string emit_main_cpp(const Project& project,
           << ");\n";
         emit_widget_props(o, w, r.m, r.var);
         emit_event_wiring(o, w, r.var);
+        if (prop_bool(w, "autosize", false)) {
+            std::string sty =
+                style_for(w, r.m).needed ? r.var + "_style" : "";
+            o << "    apply_autosize(&" << r.var << ", styles, \"" << sty
+              << "\", " << w.x << ", " << (w.y + menubar_h) << ", "
+              << prop_int(w, "min-width", 0) << ", "
+              << prop_int(w, "min-height", 0) << ", "
+              << prop_int(w, "max-width", 0) << ", "
+              << prop_int(w, "max-height", 0) << ");\n";
+        }
     }
 
     o << "    std::vector<lg::IWidget*> widgets = {";
@@ -1104,8 +1358,59 @@ static std::string emit_main_cpp(const Project& project,
         first = false;
         o << " &" << r.var;
     }
-    o << " };\n"
-      << "    auto redraw_all = [&]() {\n"
+    o << " };\n";
+    if (need_anchors) {
+        o << "    // Anchors (Phase 1, Flag 1): minimal anchor layout. "
+             "Each anchored widget is repositioned/resized from its "
+             "design geometry when the window resizes; top+left alone "
+             "is static and needs no code.\n"
+          << "    auto apply_anchors = [&](int new_w, int new_h) {\n";
+        if (!menus.empty()) {
+            o << "        menubar.set_bounds(0, 0, new_w, " << menubar_h
+              << ");\n";
+        }
+        for (const Resolved& r : resolved) {
+            const Widget& w = *r.w;
+            Anchors a = effective_anchors(w);
+            if (!a.right && !a.bottom) continue;
+            int x = w.x, y = w.y + menubar_h;
+            std::string xs = std::to_string(x), ys = std::to_string(y);
+            std::string ws = std::to_string(w.width);
+            std::string hs = std::to_string(w.height);
+            if (a.right && a.left)
+                ws += " + (new_w - " + std::to_string(win_w) + ")";
+            else if (a.right)
+                xs += " + (new_w - " + std::to_string(win_w) + ")";
+            if (a.bottom && a.top)
+                hs += " + (new_h - " + std::to_string(win_h) + ")";
+            else if (a.bottom)
+                ys += " + (new_h - " + std::to_string(win_h) + ")";
+            o << "        {   // " << r.var << ": anchors "
+              << anchor_label(a) << "\n"
+              << "            int _x = " << xs << ";\n"
+              << "            int _y = " << ys << ";\n"
+              << "            int _w = " << ws << ";\n"
+              << "            int _h = " << hs << ";\n";
+            if (prop_int(w, "min-width", 0) > 0)
+                o << "            if (_w < " << prop_int(w, "min-width", 0)
+                  << ") _w = " << prop_int(w, "min-width", 0) << ";\n";
+            if (prop_int(w, "max-width", 0) > 0)
+                o << "            if (_w > " << prop_int(w, "max-width", 0)
+                  << ") _w = " << prop_int(w, "max-width", 0) << ";\n";
+            if (prop_int(w, "min-height", 0) > 0)
+                o << "            if (_h < " << prop_int(w, "min-height", 0)
+                  << ") _h = " << prop_int(w, "min-height", 0) << ";\n";
+            if (prop_int(w, "max-height", 0) > 0)
+                o << "            if (_h > " << prop_int(w, "max-height", 0)
+                  << ") _h = " << prop_int(w, "max-height", 0) << ";\n";
+            o << "            if (_w < 24) _w = 24;\n"
+              << "            if (_h < 16) _h = 16;\n"
+              << "            " << r.var << ".set_bounds(_x, _y, _w, _h);\n"
+              << "        }\n";
+        }
+        o << "    };\n";
+    }
+    o << "    auto redraw_all = [&]() {\n"
       << "        XClearWindow(display, window);\n"
       << "        for (lg::IWidget* wd : widgets) wd->draw();\n"
       << "        XFlush(display);\n"
@@ -1146,8 +1451,10 @@ static std::string emit_main_cpp(const Project& project,
       << "                    handled = wd->on_key(key, buffer) || handled;\n"
       << "                break;\n"
       << "            }\n"
-      << "            case ConfigureNotify:\n"
-      << "                handled = true;\n"
+      << "            case ConfigureNotify:\n";
+    if (need_anchors)
+        o << "                apply_anchors(event.xconfigure.width, event.xconfigure.height);\n";
+    o << "                handled = true;\n"
       << "                break;\n"
       << "            case ClientMessage:\n"
       << "                if ((Atom)event.xclient.data.l[0] == delete_window)\n"

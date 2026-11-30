@@ -718,6 +718,64 @@ static void apply_prop(Item* it, const PropDef& def, const std::string& value) {
         refresh_item_css(it);
         return;
     }
+    // Phase 1 generic props (section 1): the GTK designer must never
+    // pass unknown names to g_object_set -- add_widget seeds every
+    // non-empty default, so an unknown name would warn on every
+    // placement. Map the ones with a GTK equivalent; the rest are
+    // model-only here (stored in the model, emitted by the generator).
+    // "visible" and margin-left/top/right/bottom are real GtkWidget
+    // properties and fall through to g_object_set below.
+    if (std::strcmp(name, "enabled") == 0) {
+        gtk_widget_set_sensitive(it->target,
+                                 value == "true" ? TRUE : FALSE);
+        return;
+    }
+    if (std::strcmp(name, "tab-stop") == 0) {
+        g_object_set(G_OBJECT(it->target), "can-focus",
+                     value == "true" ? TRUE : FALSE, nullptr);
+        return;
+    }
+    if (std::strcmp(name, "min-width") == 0 ||
+        std::strcmp(name, "min-height") == 0) {
+        int v = std::atoi(value.c_str());
+        if (v > 0) {
+            int w = 0, h = 0;
+            gtk_widget_get_size_request(it->target, &w, &h);
+            if (std::strcmp(name, "min-width") == 0) w = v;
+            else h = v;
+            gtk_widget_set_size_request(it->target, w, h);
+        }
+        return;
+    }
+    if (std::strcmp(name, "hint") == 0) {
+        gtk_widget_set_tooltip_text(it->target, value.c_str());
+        return;
+    }
+    if (std::strcmp(name, "margin-around") == 0) {
+        g_object_set(G_OBJECT(it->target), "margin",
+                     std::atoi(value.c_str()), nullptr);
+        return;
+    }
+    if (std::strcmp(name, "font-name") == 0 ||
+        std::strcmp(name, "font-size") == 0 ||
+        std::strcmp(name, "font-bold") == 0 ||
+        std::strcmp(name, "font-italic") == 0 ||
+        std::strcmp(name, "font-underline") == 0 ||
+        std::strcmp(name, "font-strikeout") == 0 ||
+        std::strcmp(name, "show-hint") == 0 ||
+        std::strcmp(name, "cursor") == 0 ||
+        std::strcmp(name, "tab-order") == 0 ||
+        std::strcmp(name, "max-width") == 0 ||
+        std::strcmp(name, "max-height") == 0 ||
+        std::strcmp(name, "autosize") == 0 ||
+        std::strcmp(name, "tag") == 0 ||
+        std::strcmp(name, "anchor-top") == 0 ||
+        std::strcmp(name, "anchor-left") == 0 ||
+        std::strcmp(name, "anchor-right") == 0 ||
+        std::strcmp(name, "anchor-bottom") == 0 ||
+        std::strcmp(name, "align") == 0) {
+        return;  // model-only in the GTK designer
+    }
     // GtkRange has no "value" GObject property in GTK 3 — the value lives
     // in its adjustment.
     if (std::strcmp(name, "value") == 0 && GTK_IS_RANGE(it->target)) {
@@ -2682,6 +2740,10 @@ static void on_xframe_entry_changed(GtkEntry* e, gpointer binding) {
     std::string value = gtk_entry_get_text(e);
     g_xframe_sel.props[b->def->name] = value;
     xframe_canvas_apply_prop(b->id, b->def->name, value);
+    // A text/font edit can resize the widget (autosize): push the new
+    // geometry into the spins.
+    sync_xframe_sel_geometry();
+    sync_spins();
     if (b->def->kind == PropKind::Str)
         status(g_xframe_sel.name + ": " + b->def->name + " = " + value);
 }
@@ -2693,6 +2755,8 @@ static void on_xframe_bool_toggled(GtkToggleButton* t, gpointer binding) {
         gtk_toggle_button_get_active(t) ? "true" : "false";
     g_xframe_sel.props[b->def->name] = value;
     xframe_canvas_apply_prop(b->id, b->def->name, value);
+    sync_xframe_sel_geometry();
+    sync_spins();
 }
 
 static void on_xframe_spin_prop_changed(GtkSpinButton* s,
@@ -2708,6 +2772,9 @@ static void on_xframe_spin_prop_changed(GtkSpinButton* s,
                       gtk_spin_button_get_value(s));
     g_xframe_sel.props[b->def->name] = buf;
     xframe_canvas_apply_prop(b->id, b->def->name, buf);
+    // A font-size / constraint edit can resize the widget.
+    sync_xframe_sel_geometry();
+    sync_spins();
 }
 
 static void on_xframe_enum_changed(GtkComboBoxText* c, gpointer binding) {
@@ -2718,6 +2785,8 @@ static void on_xframe_enum_changed(GtkComboBoxText* c, gpointer binding) {
     std::string value = std::to_string(b->def->enum_values[idx]);
     g_xframe_sel.props[b->def->name] = value;
     xframe_canvas_apply_prop(b->id, b->def->name, value);
+    sync_xframe_sel_geometry();
+    sync_spins();
 }
 
 // Fix 6: Events pane for an XFrame widget. The signal is validated
@@ -2757,6 +2826,7 @@ static void on_xframe_spin_changed(GtkSpinButton* spin, gpointer which) {
         xframe_canvas_resize_widget(g_xframe_sel_id, g_xframe_sel.width,
                                     v);
     sync_xframe_sel_geometry();
+    sync_spins();  // a clamped resize shows the real size in the spins
 }
 
 static void on_xframe_delete_clicked(GtkButton*, gpointer) {
