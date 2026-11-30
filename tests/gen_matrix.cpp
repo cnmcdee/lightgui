@@ -185,6 +185,37 @@ int main(int argc, char** argv) {
         for (int v = 0; v <= 3; ++v)
             add("TrackBar", "Trk_ticks_" + std::to_string(v), "tick-marks",
                 std::to_string(v));
+        // Phase 3 enums: every value of every new enum prop.
+        for (int v = 0; v <= 3; ++v)
+            add("ListView", "Lst_view_" + std::to_string(v), "view-style",
+                std::to_string(v));
+        for (int v = 0; v <= 2; ++v)
+            add("ListView", "Lst_sort_" + std::to_string(v), "sort-type",
+                std::to_string(v));
+        for (int v = 0; v <= 2; ++v)
+            add("TreeView", "Tre_sort_" + std::to_string(v), "sort-type",
+                std::to_string(v));
+        for (int v = 0; v <= 3; ++v)
+            add("Notebook", "Nbk_pos_" + std::to_string(v), "tab-position",
+                std::to_string(v));
+        for (int v = 0; v <= 1; ++v)
+            add("Splitter", "Spl_rs_" + std::to_string(v), "resize-style",
+                std::to_string(v));
+        for (int v = 0; v <= 3; ++v)
+            add("ColorBox", "Clr_style_" + std::to_string(v), "style",
+                std::to_string(v));
+        for (int v = 0; v <= 9; ++v)
+            add("Shape", "Shp_shape_" + std::to_string(v), "shape",
+                std::to_string(v));
+        for (int v = 0; v <= 3; ++v)
+            add("Toplevel", "Top_border_" + std::to_string(v),
+                "border-style", std::to_string(v));
+        for (int v = 0; v <= 4; ++v)
+            add("Toplevel", "Top_pos_" + std::to_string(v), "position",
+                std::to_string(v));
+        for (int v = 0; v <= 3; ++v)
+            add("Toplevel", "Top_state_" + std::to_string(v),
+                "window-state", std::to_string(v));
         emit("04_enum_values", p);
     }
 
