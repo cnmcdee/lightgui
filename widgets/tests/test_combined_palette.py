@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""End-to-end test for the combined palette.
+"""End-to-end test for the XFrame-only palette (step 5).
 
   1. Freshness: widgets/tools/gen_xframe_palette_data.py --check
      (the generated src/xframe_palette.h is current).
-  2. Presence: LIGHTGUI_PALETTE_DUMP lists 36 LightGUI entries (exact
-     type set from src/model.h) + one XFrame entry per registered
-     widget in their sections with the exact per-section counts, registry
-     indices matching widgets/common/registry.h, names unique.
+  2. Presence: LIGHTGUI_PALETTE_DUMP lists zero LightGUI entries and
+     one XFrame entry per registered widget in their sections, with
+     the exact per-section counts, registry indices matching
+     widgets/common/registry.h, names unique.
   3. Selection: LIGHTGUI_PALETTE_SELFTEST drives every palette button
-     through its real clicked handler — 36 canvas adds + one selection
-     write per XFrame widget — and must report pass=<total> fail=0.
+     through its real clicked handler — one canvas selection per
+     XFrame widget — and must report pass=<total> fail=0.
   4. Interactive (real mouse): under Xvfb, launch ./ide, click the
-     first XFrame entry (GtkAboutDialog) in the combined palette,
-     check the selection file, click in the layout window, check the
-     layout state file shows the real widget placed. Screenshots of
-     the palette (top + scrolled to the XFrame sections) go to
-     screenshots/ by default.
+     first XFrame entry (GtkAboutDialog) in the palette, click in the
+     designer canvas, check the canvas state file shows the real
+     widget placed. Screenshots of the palette (top + scrolled to the
+     XFrame sections) and of the designer canvas go to screenshots/
+     by default.
 
 Usage: test_combined_palette.py [--display :97] [--shots-dir DIR]
 The script starts its own Xvfb on the display if none is running there
@@ -68,11 +68,6 @@ def registry_names():
     return _wc_registry_names()
 
 
-def designer_types():
-    text = open(os.path.join(DESIGNER, "src", "model.h")).read()
-    return re.findall(r'\{"(\w+)",\s*"pal_', text)
-
-
 def xdotool(*args, timeout=10):
     env = dict(os.environ, DISPLAY=DISPLAY)
     return subprocess.run(["xdotool"] + list(args), capture_output=True,
@@ -119,10 +114,10 @@ def main():
     args = ap.parse_args()
     DISPLAY = args.display
     os.makedirs(args.shots_dir, exist_ok=True)
-    N = widget_count()  # derived XFrame count; 36 + N is the palette total
+    N = widget_count()  # derived XFrame count; N is the palette total
 
-    # 0. Clean stale IPC files so reads below are fresh.
-    for p in ("/tmp/lightgui-selection.txt", "/tmp/lightgui-layout-state.txt"):
+    # 0. Clean the stale canvas state file so reads below are fresh.
+    for p in ("/tmp/lightgui-xframe-canvas-state.txt",):
         try:
             os.unlink(p)
         except FileNotFoundError:
@@ -179,10 +174,8 @@ def main():
                     name = parts[-4]
                     section = " ".join(parts[1:-4])
                     xf.append((section, name, idx, x, y))
-            want_fd = designer_types()
-            assert len(want_fd) == 36, f"model.h has {len(want_fd)} types"
-            if sorted(fd) != sorted(want_fd):
-                fail(f"LightGUI entries mismatch: {sorted(set(fd) ^ set(want_fd))}")
+            if fd:
+                fail(f"palette still lists LightGUI entries: {fd[:5]}")
             if len(xf) != N:
                 fail(f"expected {N} XFrame entries, got {len(xf)}")
             names = [n for _, n, _, _, _ in xf]
@@ -199,7 +192,7 @@ def main():
             ys = [y for *_, y in xf]
             if ys != sorted(ys):
                 fail("XFrame entries not in increasing y order")
-            print(f"PASS presence: 36 LightGUI + {N} XFrame, sections {counts}")
+            print(f"PASS presence: 0 LightGUI + {N} XFrame, sections {counts}")
         finally:
             proc.terminate()
             try:
@@ -214,10 +207,10 @@ def main():
         log = open(slog).read() if os.path.exists(slog) else ""
         fails = [l for l in log.splitlines() if l.startswith("FAIL")]
         m = re.search(r"SUMMARY pass=(\d+) fail=(\d+)", log)
-        if r.returncode != 0 or not m or m.group(1) != str(36 + N) or m.group(2) != "0":
+        if r.returncode != 0 or not m or m.group(1) != str(N) or m.group(2) != "0":
             print(log[-2000:])
             fail(f"palette self-test failed (exit {r.returncode}): {fails[:5]}")
-        print(f"PASS self-test: {36 + N}/{36 + N} buttons select (36 canvas + {N} selection writes)")
+        print(f"PASS self-test: {N}/{N} buttons select (canvas selection writes)")
 
         # 5. Interactive: real mouse through ./ide.
         try:
@@ -236,14 +229,16 @@ def main():
                 time.sleep(0.1)
             else:
                 fail("ide did not open the palette window")
-            time.sleep(1.0)  # let all five windows settle
+            time.sleep(1.0)  # let all windows settle
             titles = xdotool("search", "--name", ".*", "getwindowname", "%@").stdout
             for want in ("LightGUI — C++/GTK", "LightGUI — Widgets",
-                         "LightGUI — Code", "LightGUI Palette",
-                         "LightGUI Layout"):
+                         "LightGUI — Code"):
                 if want not in titles:
                     fail(f"ide window missing: {want}")
-            print("PASS ide opens all five top-level windows")
+            for gone in ("LightGUI Palette", "LightGUI Layout"):
+                if gone in titles:
+                    fail(f"dead window still opens: {gone}")
+            print("PASS ide opens the designer + palette + code windows (no palette/layout processes)")
 
             # Dump coords for the first XFrame entry (visible at scroll-top).
             entry = None
@@ -258,30 +253,28 @@ def main():
             cx, cy = px + entry[0] + 60, py + entry[1] + 10
             xdotool("mousemove", str(cx), str(cy), "click", "1")
             time.sleep(0.7)
-            sel = open("/tmp/lightgui-selection.txt").read().splitlines()
-            if sel[:1] != ["GtkAboutDialog"] or sel[1:2] != ["0"]:
-                fail(f"selection file after palette click: {sel}")
-            print("PASS real click selects GtkAboutDialog (selection file)")
-
-            lay = win_id("LightGUI Layout")
-            lx, ly, lw, lh = win_geom(lay)
-            # Raise it first: the designer/code windows overlap it, and a
+            # No selection file anymore (step 5/6): selection is
+            # in-process. Prove it by placing: click in the designer
+            # canvas and check the canvas state file.
+            des = win_id(r"LightGUI — C\+\+")
+            dx, dy, dw, dh = win_geom(des)
+            # Raise it first: the palette/code windows overlap it, and a
             # click lands on whatever is topmost at that point.
-            xdotool("windowraise", str(lay))
+            xdotool("windowraise", str(des))
             time.sleep(0.5)
-            xdotool("mousemove", str(lx + 200), str(ly + 200), "click", "1")
+            xdotool("mousemove", str(dx + 400), str(dy + 300), "click", "1")
             state = ""
             for _ in range(30):
                 time.sleep(0.1)
                 try:
-                    state = open("/tmp/lightgui-layout-state.txt").read()
+                    state = open("/tmp/lightgui-xframe-canvas-state.txt").read()
                 except FileNotFoundError:
                     continue
                 if "GtkAboutDialog" in state:
                     break
             if "GtkAboutDialog" not in state:
-                fail(f"layout state after place click has no GtkAboutDialog:\n{state[:500]}")
-            print("PASS real click places the real GtkAboutDialog in the layout window")
+                fail(f"canvas state after place click has no GtkAboutDialog:\n{state[:500]}")
+            print("PASS real click places the real GtkAboutDialog in the embedded canvas")
 
             # Screenshots: palette at top, then scrolled to XFrame sections.
             def shot(wid, path):
@@ -299,9 +292,9 @@ def main():
                 xdotool("click", "5")
                 time.sleep(0.05)
             shot(pal, os.path.join(args.shots_dir, "combined_palette_xframe.png"))
-            shot(lay, os.path.join(args.shots_dir, "combined_palette_layout_placed.png"))
+            shot(des, os.path.join(args.shots_dir, "combined_palette_canvas_placed.png"))
         finally:
-            did = win_id("LightGUI — C\+\+")
+            did = win_id(r"LightGUI — C\+\+")
             if did:
                 xdotool("windowclose", str(did))
             try:
@@ -314,7 +307,7 @@ def main():
         if xvfb:
             xvfb.terminate()
 
-    print("COMBINED PALETTE TEST: ALL PASS")
+    print("XFRAME PALETTE TEST: ALL PASS")
     return 0
 
 

@@ -43,27 +43,19 @@ its View-menu entry brings it back.
 |---|---|---|---|
 | Designer | `LightGUI — C++/GTK — <name>` | 1150x720 | Canvas, Events pane, menus (properties live in the Object Inspector window) |
 | Object Inspector | `LightGUI — Object Inspector` | 300x700 | Property editor in its own top-level window, separate from the layout window |
-| Widget palette | `LightGUI — Widgets` | 250x780 | **Combined palette, 583 entries**: the 36 LightGUI buttons in grouped sections (the original Tk set plus 20 Lazarus-style widgets), 2px grid spacing, 20px buttons — Lazarus palette density — then all 547 XFrame widgets in their 11 section groups, each with its 16x16 icon; the window scrolls |
+| Widget palette | `LightGUI — Widgets` | 250x780 | **XFrame-only palette, 547 entries**: all 547 XFrame widgets in their 11 section groups, each with its 16x16 icon; the window scrolls |
 | Code | `LightGUI — Code` | 1000x700 | Generated C++ with gutter, folding, themes, breakpoints, automatic variable inspection |
 | Debugger | `LightGUI Debugger` | — | GDB/MI stepping debugger (Debug → Open Debugger…) |
-| XFrame palette | `LightGUI Palette - 547 widgets` | 380x880 | All 547 XFrame widgets in 11 collapsible sections, each with its 16x16 icon (`lightgui_palette`) |
-| XFrame layout | `LightGUI Layout` | 1024x720 | Live XFrame design surface: place, move, resize real widget instances (`lightgui_layout`) |
 
-The **combined palette** (`LightGUI — Widgets`) holds both sets:
-the 36 LightGUI entries place widgets onto the GTK canvas (those
-become generated C++/GTK code); the 547 XFrame entries select an
-XFrame widget and hand the choice to the **layout window** via the
-shared selection file (`/tmp/lightgui-selection.txt`), exactly as the
-standalone palette does. The layout window instantiates the *real*
-XFrame widget class and lets you place, move, and resize it live.
-
-There is also a **standalone XFrame palette**
-(`lightgui_palette`, `LightGUI Palette - 547 widgets`): the same 547
-widgets in 11 collapsible sections, writing the same selection file.
-Either palette can drive the layout window. The layout window is
-the XFrame design surface; it saves a layout text file, it does not
-emit LightGUI projects — the seam in section 2 below is how a saved
-layout reaches the designer.
+The **palette** (`LightGUI — Widgets`) is XFrame-only since step 5
+(Nov 29, 2026): 547 entries in 11 section groups. Clicking an entry
+selects that XFrame widget in-process; clicking the embedded canvas
+places the *real* XFrame widget class, and it can be moved, resized
+(double-click for handles), and deleted there. There is no separate
+palette process and no selection file anymore, and the standalone
+layout window is deleted (step 6) — the canvas lives inside the
+designer. `widgets/palette/` (`lightgui_palette`) is still in the
+tree but is dead code: `./ide` no longer launches it.
 
 ## Build
 
@@ -76,7 +68,7 @@ display — a real X server or Xvfb (see
 **Combined build:** a top-level `Makefile` builds both halves:
 
 ```sh
-make            # designer + widgets (547 demos + palette + layout)
+make            # designer + widgets (547 demos + palette)
 make lightgui   # designer/lightgui only
 make widgets    # widgets/build only
 make test       # seam test: layout -> .fdj -> codegen -> CMake build
@@ -96,8 +88,8 @@ cmake -S . -B build
 cmake --build build -j"$(nproc)"   # all 547 demos, 0 errors, 0 warnings (-Wall -Wextra)
 ```
 
-Binaries: `lightgui`, `widgets/build/palette/lightgui_palette`,
-`widgets/build/layout/lightgui_layout`,
+Binaries: `lightgui`, `widgets/build/palette/lightgui_palette`
+(dead code — no longer launched),
 `widgets/build/components/<Name>/<Name>`.
 
 A single component builds standalone — copy its directory out and
@@ -107,30 +99,22 @@ run `cmake -S . -B build` in it; each component ships its own copy of
 
 ## Launch
 
-**Single launcher:** `./ide` at the repo root starts the IDE. It
-builds anything missing first (`--build` forces a rebuild), then
-starts the designer, the XFrame palette and the XFrame layout window
-as separate top-level windows on the same X display; closing the
-designer ends the session (the palette/layout windows go with it).
-`./ide --no-xframe` starts the designer alone. All three programs
-must share one display — run under Xvfb if there is no real X server.
+**Single launcher:** `./ide` at the repo root starts the designer
+(single process). It builds anything missing first (`--build` forces
+a rebuild), then execs `./lightgui`. Run under Xvfb if there is no
+real X server.
 
 **Launching each half today:**
 
 ```sh
 ./lightgui                  # designer + palette + inspector + code windows together
-./widgets/build/palette/lightgui_palette   # XFrame palette (same X display)
-./widgets/build/layout/lightgui_layout     # XFrame layout window
 ```
 
-All three XFrame programs and the designer must share one X display.
-Under Xvfb:
+The designer is a single process. Under Xvfb:
 
 ```sh
 Xvfb :99 -screen 0 1920x1080x24 &
 DISPLAY=:99 ./lightgui
-DISPLAY=:99 ./widgets/build/palette/lightgui_palette &
-DISPLAY=:99 ./widgets/build/layout/lightgui_layout &
 ```
 
 ## End-to-end workflow
@@ -163,26 +147,18 @@ Save the design as a JSON project file (`.fdj`).
 
 ### 2. Place XFrame widgets (palette + layout)
 
-Pick the widget in either palette. In the **combined palette**
-(`LightGUI — Widgets`), scroll down past the LightGUI buttons to
-the XFrame section groups and click an entry — its 16x16 icon and
-name are shown, and the choice is written to
-`/tmp/lightgui-selection.txt` for the layout window. In the
-standalone XFrame palette, click a section header to collapse/expand
-it, scroll with the wheel or keyboard, and click (or Up/Down + Enter)
-to select a widget — the title bar shows the selection, and the
-choice is written to the same file. In the layout window,
-click empty canvas to place the selected widget at its default size,
-drag a placed widget to move it, Delete to remove it. Double-click a
-placed widget for 8 orange resize handles (corners + edges); drag a
-handle to resize live; Escape dismisses the handles, `s` saves the
-layout to `/tmp/lightgui-layout.txt`, `q` quits. The layout window
-re-reads the selection file every 100 ms, so picking in the palette
-updates the "selected to place" readout in its status bar.
+Pick the widget in the palette (`LightGUI — Widgets`): scroll to
+the XFrame section group and click an entry — its 16x16 icon and name
+are shown. Click empty canvas in the designer to place the real
+XFrame widget class at its default size, drag a placed widget to move
+it, Delete to remove it. Double-click a placed widget for resize
+handles; drag a handle to resize live; Escape dismisses the handles.
+Save the design with File → Save project (`.fdj`, XFrame-only) and
+reopen it with File → Open project.
 
-**From layout to designer (the seam):** the layout is not a dead end.
-Save it (`s`, or `SAVE` in a script) and convert it to an LightGUI
-project:
+**From layout file to designer (the seam):** a layout text file (one
+`<XFrameName> <x> <y> <width> <height>` per line, as the old layout
+window saved) converts to a LightGUI project:
 
 ```sh
 python3 widgets/tools/layout_to_lightgui.py /tmp/lightgui-layout.txt /tmp/layout.fdj
@@ -190,46 +166,35 @@ python3 widgets/tools/layout_to_lightgui.py /tmp/lightgui-layout.txt /tmp/layout
 
 Open `/tmp/layout.fdj` in the designer (**File → Open project**) and
 continue with section 3 (generate) and section 5 (debug) below.
-136 of the 547 XFrame widgets map to a real GTK counterpart (35 are
-nearest-match approximations, listed by the converter); 411 — the 58
-original XFrame-only widgets (dialogs, choosers, menus) plus all 287 Stock
-Market widgets plus all 66 Instrumentation widgets — have no designer
-equivalent and are reported, never forced into a wrong type.
-The generated app re-creates the widgets as GTK widgets: it does not
-link XFrame classes, and layout edits do not flow back into the
-designer — re-run the converter. Proved end to end by
+All 547 XFrame widgets map straight through — the .fdj carries the
+XFrame class name as the widget type, and the generated app
+instantiates the XFrame classes directly. Names that are not in the
+registry are reported and skipped, never forced into a wrong type.
+Proved end to end by
 `widgets/tests/test_layout_to_lightgui.py` (`make test`).
-
-The layout tool also has a script mode for automated testing:
-`lightgui_layout --script cmds.txt --log out.log` with `PLACE`,
-`PLACE_ALL`, `MOVE`, `RESIZE`, `DELETE`, `SELECT`, `DBLCLICK`,
-`HANDLE`, `CHECKDRAW`, `SAVE` / `LOAD`, `LIST`, `COUNT`, `QUIT`.
 
 ### 3. Generate code (designer)
 
 **File → Generate C++/GTK…** asks for a folder and writes a complete
-project. The output is **all code — no `.ui` file** — so a stepping
-debugger can walk widget construction line by line, and every widget
-is a **standalone class in its own `.h`/`.cpp` pair**: creation plus
-configuration in the constructor, the same nine mouse-event stub
-handlers per widget (`buttonPress1-3`, `dblbuttonPress1-3`,
-`buttonRelease1-3`) routed by two dispatchers, and a
-`util_error_print` helper. The window class just instantiates one
-widget class per designed widget. Regions in the generated code are
-marked `// #region`, which the code view folds.
+project (step 4, Nov 29, 2026). The output is a plain X11/XFrame
+program — **no GTK, no `.ui` file** — in a single `main.cpp`: it opens
+the display, creates the top-level window, sets up the
+`SStyle_Manager`, constructs one `lg::Holder<T>` per placed widget
+(T is the XFrame class), applies properties through the widgets'
+getter/setter API, wires connected signals to stub handlers that
+print `EVENT <Widget> <signal>`, and runs an X event loop dispatching
+through `lg::IWidget`.
 
 Every generated project also gets a `CMakeLists.txt` next to its
-`Makefile` (`cmake_minimum_required(VERSION 3.10)`,
-`project(<ClassName> CXX)`, C++17, `find_package(PkgConfig)` /
-`pkg_check_modules(GTK3 REQUIRED gtk+-3.0)`, every generated `.cpp`
-listed explicitly in `add_executable(app …)`). The executable is
-named `app`, matching the Makefile target, and builds standalone
-with:
+`Makefile` (`cmake_minimum_required(VERSION 3.20)`,
+`project(<ClassName> CXX)`, C++17, `find_package(X11 REQUIRED)`,
+`add_executable(app main.cpp)`). The executable is named `app`,
+matching the Makefile target, and builds with:
 
 ```sh
-g++ -o app *.cpp $(pkg-config --cflags --libs gtk+-3.0)
-# or
 cmake -S . -B build && cmake --build build
+# or
+make
 ```
 
 From the designer, **File → Generate C++/GTK…** offers **Build with
@@ -393,10 +358,10 @@ draw 547/547, all 547 alive at once. Full tables:
 `widgets/test-results/palette_layout_results.csv`.
 
 Designer test status (Nov 29, 2026 tree): `make clean && make`, zero
-warnings; combined palette self-test 583/583 (36 designer + 547 XFrame);
+warnings; palette self-test 547/547 (XFrame-only);
 debugger suite 46/46; widget tests pass; code-window suite all pass;
 palette-window tests 16/16; palette-icons tests 13/13; seam test
-(`make test`) ALL PASS — 136 mapped, 411 unmapped; placement test
+(`make test`) ALL PASS — 547 mapped, 0 unmapped; placement test
 547/547 place, 547/547 draw.
 
 ## Repo layout
@@ -416,8 +381,7 @@ palette-window tests 16/16; palette-icons tests 13/13; seam test
 ├── widgets/               # XFrame library (547 widgets)
 │   ├── components/<Name>/ # <Name>.h + main_<Name>.cpp + CMakeLists.txt
 │   ├── core/xframe_core.h # canonical shared core
-│   ├── palette/           # lightgui_palette
-│   ├── layout/            # lightgui_layout
+│   ├── palette/           # lightgui_palette (dead code, step 6)
 │   ├── common/            # registry.h, ipc.h, ico.h
 │   ├── icons/             # 547 real 16x16 .ico icons
 │   ├── tools/             # docgen, gen_icons.py, gen_registry.py, sections.py
@@ -483,11 +447,12 @@ of Nov 29, 2026, combined IDE in this repo):
 
 Verified in the integration pass (VPS, Nov 29, 2026): the top-level
 build, the `./ide` launcher, the repo-root + `widgets/` split paths
-used above, the combined 583-entry palette
+used above, the XFrame-only 547-entry palette
 (`src/xframe_palette.h`, generated by
 `widgets/tools/gen_xframe_palette_data.py`, covered by
-`widgets/tests/test_combined_palette.py`: presence 36+547 exact,
-self-test 583/583, real-mouse place of GtkAboutDialog), and the
+`widgets/tests/test_combined_palette.py`: presence 547 exact,
+self-test 547/547, real-mouse place of GtkAboutDialog in the embedded
+canvas), and the
 layout → designer seam (`widgets/tools/layout_to_lightgui.py`,
 covered by `widgets/tests/test_layout_to_lightgui.py`).
 Combined-IDE test results are in the repo README and in the

@@ -189,12 +189,9 @@ static GtkWidget* g_window = nullptr;
 static GtkWidget* g_palette_window = nullptr;  // top-level palette window
 static GtkWidget* g_inspector_window = nullptr;  // top-level object inspector
 static GtkWidget* g_palette_scroll = nullptr;  // its GtkScrolledWindow
-static int g_palette_icons_attached = 0;  // palette buttons given a glyph
-static std::vector<GtkWidget*> g_palette_fd_buttons;  // 36 LightGUI buttons, kTypes order
 static std::vector<GtkWidget*> g_xframe_buttons;  // one button per XFrame widget, section order
 static int g_xframe_icons_attached = 0;  // XFrame buttons given their .ico
 static std::string g_xframe_selected;  // last XFrame entry selected
-static long g_xframe_sel_mtime = -1;  // mtime of the selection file last seen
 // Border for XFrame widgets placed from here, set in the Inspector's
 // Window view. 0/""/0 = use the layout's style default (no change).
 static int g_xframe_border_width = 0;
@@ -205,6 +202,9 @@ static GtkWidget* g_palette_menu_item = nullptr;  // View -> Widget Palette
 static GtkWidget* g_inspector_menu_item = nullptr;  // View -> Object Inspector
 static GtkWidget* g_canvas = nullptr;      // GtkFixed
 static GtkWidget* g_xframe_canvas = nullptr;  // DrawingArea hosting the XFrame canvas
+// Forward: defined below (drops every widget from the embedded
+// XFrame canvas); load_into_canvas() calls it before its definition.
+static void clear_xframe_canvas();
 static GtkWidget* g_viewport = nullptr;    // canvas parent (window background)
 static GtkWidget* g_statusbar = nullptr;
 static GtkWidget* g_props_grid = nullptr;  // GtkGrid in the property pane
@@ -2149,22 +2149,6 @@ static Item* add_widget(const std::string& type_key) {
     return it;
 }
 
-// Recreate one widget from a loaded project: same name and geometry, with
-// every stored property re-validated through set_prop as it is applied.
-static Item* add_widget_loaded(const Widget& m) {
-    const TypeInfo* t = find_type(m.type);
-    if (!t || !t->phase1) return nullptr;
-    Item* it = create_item(*t, m.name, m.x, m.y, m.width, m.height);
-    it->model = m;
-    if (find_prop(m.type, "label") && !it->model.props.count("label"))
-        it->model.props["label"] = m.name;
-    auto props_copy = it->model.props;
-    it->model.props.clear();
-    std::string err;
-    for (const auto& [k, v] : props_copy) set_prop(it, k, v, err);
-    return it;
-}
-
 static void clear_canvas() {
     while (!g_items.empty()) delete_item(g_items.front());
     g_counters.clear();
@@ -2172,42 +2156,75 @@ static void clear_canvas() {
     select_item(nullptr);
 }
 
-// After a load, name counters must continue past the loaded names so new
-// widgets don't collide (Button_001 loaded -> next new one is Button_002).
-static void recompute_counters() {
-    g_counters.clear();
-    for (Item* it : g_items) {
-        const std::string& n = it->model.name;
-        size_t us = n.rfind('_');
-        if (us == std::string::npos) continue;
-        std::string num = n.substr(us + 1);
-        if (num.empty() ||
-            !std::all_of(num.begin(), num.end(),
-                         [](unsigned char c) { return std::isdigit(c); }))
-            continue;
-        std::string type = n.substr(0, us);
-        int v = std::atoi(num.c_str());
-        if (v > g_counters[type]) g_counters[type] = v;
-    }
+// Replace the whole canvas + window state with a loaded project.
+// Step 5: .fdj is XFrame-only. Widgets whose type is a known XFrame
+// class are placed on the embedded canvas (border props applied
+// first); anything else — the old GTK palette keys ("Button",
+// "Label", ...) or unknown types — is SKIPPED, not migrated: an old
+// .fdj with GTK widgets loads its XFrame widgets and reports how many
+// GTK widgets were dropped.
+// Convert a canonical colour string ("rgb(r,g,b)" / "rgba(...)" /
+// "#rrggbb" / named) to "#rrggbb" for the canvas border; "" when unset
+// or unparseable.
+static std::string colour_to_hex(const std::string& s) {
+    if (s.empty()) return "";
+    GdkRGBA rgba;
+    if (!gdk_rgba_parse(&rgba, s.c_str())) return "";
+    char buf[16];
+    std::snprintf(buf, sizeof buf, "#%02x%02x%02x",
+                  (int)(rgba.red * 255 + 0.5),
+                  (int)(rgba.green * 255 + 0.5),
+                  (int)(rgba.blue * 255 + 0.5));
+    return buf;
 }
 
-// Replace the whole canvas + window state with a loaded project.
 static void load_into_canvas(const Project& p) {
-    clear_canvas();
+    // NOTE: no clear_canvas() here — the GTK canvas holds no user
+    // widgets anymore (palette + load are XFrame-only), and clearing it
+    // on every load would wipe the selftest's GTK fixtures. The XFrame
+    // canvas is the design now, and it is cleared below.
+    clear_xframe_canvas();
     g_project.title = p.title;
     g_project.class_name = p.class_name;
     set_project_size(p.win_width, p.win_height);
     g_project.background = p.background;
     set_project_background(p.background);
-    int skipped = 0;
-    for (const Widget& w : p.widgets)
-        if (!add_widget_loaded(w)) ++skipped;
-    recompute_counters();
+    int placed = 0, skipped = 0;
+    for (const Widget& w : p.widgets) {
+        int idx = -1;
+        for (int i = 0; i < kXFramePaletteCount; ++i)
+            if (w.type == kXFramePalette[i].name) {
+                idx = kXFramePalette[i].index;
+                break;
+            }
+        if (idx < 0) {
+            ++skipped;
+            continue;
+        }
+        int bw = 0, br = 0;
+        std::string bc;
+        auto it = w.props.find("border-width");
+        if (it != w.props.end()) bw = std::atoi(it->second.c_str());
+        it = w.props.find("border-radius");
+        if (it != w.props.end()) br = std::atoi(it->second.c_str());
+        it = w.props.find("border-color");
+        if (it != w.props.end()) bc = colour_to_hex(it->second);
+        xframe_canvas_set_border(bw, bc, br);
+        if (xframe_canvas_place(idx, w.x, w.y, w.width, w.height) >= 0)
+            ++placed;
+        else
+            ++skipped;
+    }
+    xframe_canvas_set_border(g_xframe_border_width,
+                             colour_to_hex(g_xframe_border_color),
+                             g_xframe_border_radius);
     select_item(nullptr);
     refresh_props();
-    status("Loaded " + std::to_string(g_items.size()) + " widget(s)" +
+    status("Loaded " + std::to_string(placed) + " widget(s)" +
            (skipped ? " — " + std::to_string(skipped) +
-                          " unknown widget(s) skipped"
+                          " GTK/unknown widget(s) skipped (.fdj is "
+                          "XFrame-only; GTK widgets are dropped, not "
+                          "migrated)"
                     : ""));
 }
 
@@ -2570,75 +2587,23 @@ static void on_edit_menus_clicked(GtkButton*, gpointer) {
 
 // ------------------------------------------------------- other callbacks
 
-static void on_palette_clicked(GtkButton*, gpointer data) {
-    add_widget((const char*)data);
-}
-
-// Attach the 16x16 glyph (icons/<Key>.png) to the left of each palette
-// button's label. The button keeps its clicked handler; only its child
-// changes, from a bare label to an hbox holding the image + the same label.
-// The icon path uses the same lookup as designer.ui: icons/ first, then
-// ../icons/. A missing or unreadable icon leaves the button text-only;
-// g_palette_icons_attached counts the buttons that got one (36 expected).
-static void palette_attach_icons(GtkBuilder* builder) {
-    for (const TypeInfo& t : kTypes) {
-        GObject* b = gtk_builder_get_object(builder, t.palette_id);
-        if (!b) continue;
-        std::string path;
-        for (const std::string& cand :
-             {std::string("icons/") + t.key + ".png",
-              std::string("../icons/") + t.key + ".png"}) {
-            if (g_file_test(cand.c_str(), G_FILE_TEST_IS_REGULAR)) {
-                path = cand;
-                break;
-            }
-        }
-        if (path.empty()) continue;
-        GError* err = nullptr;
-        GdkPixbuf* px = gdk_pixbuf_new_from_file(path.c_str(), &err);
-        if (!px) {
-            if (err) g_error_free(err);
-            continue;
-        }
-        GList* kids = gtk_container_get_children(GTK_CONTAINER(b));
-        GtkWidget* label = kids ? GTK_WIDGET(kids->data) : nullptr;
-        if (!label) {
-            g_object_unref(px);
-            g_list_free(kids);
-            continue;
-        }
-        g_list_free(kids);
-        GtkWidget* img = gtk_image_new_from_pixbuf(px);
-        g_object_unref(px);
-        GtkWidget* box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 2);
-        g_object_ref(label);
-        gtk_container_remove(GTK_CONTAINER(b), label);
-        gtk_container_add(GTK_CONTAINER(box), img);
-        gtk_container_add(GTK_CONTAINER(box), label);
-        g_object_unref(label);
-        gtk_container_add(GTK_CONTAINER(b), box);
-        gtk_widget_show_all(box);
-        ++g_palette_icons_attached;
-    }
-}
-
-// ------------------------------------------------- combined palette: XFrame
-// The combined palette lists the 36 LightGUI widgets (from designer.ui,
-// tight 2-column grid) AND all XFrame widgets in their section
-// groups — one entry per LightGUI type plus one per XFrame widget, in one top-level window. The XFrame sections are
-// built here in code, appended below the LightGUI grid: one bold header
-// label per section, then one full-width button per widget (16x16 .ico
-// icon + name, left-aligned, same tight 20px rows as the LightGUI
-// buttons — the #palette_window CSS covers them too). The palette
-// scrolls: the LightGUI section still fits the 250x780 window, the
-// XFrame sections below scroll (expected for the combined palette).
+// ------------------------------------------------- XFrame palette
+// The palette lists all 547 XFrame widgets in their section groups —
+// one entry per XFrame widget, in one top-level window. (Step 5: the
+// 36 GTK LightGUI buttons are gone; the palette is XFrame-only, and
+// .fdj is XFrame-only too. The GTK widget machinery — add_widget,
+// Item, the property pane — is still in this file, exercised only by
+// the SELFTEST until the codegen/selftest rewrite lands; it is no
+// longer reachable from the palette or from a loaded project.)
+// One bold header label per section, then one full-width button per
+// widget (16x16 .ico icon + name, left-aligned, tight 20px rows).
+// The palette scrolls: the XFrame sections below scroll (expected).
 //
-// Selecting an XFrame entry sets the embedded XFrame canvas selection
-// in-process (xframe_canvas_set_selected_type) -- the canvas places the
-// REAL XFrame widget class on click. No placeholders: the entry is the
-// widget. The old shared selection file is still polled for selections
-// made in the SEPARATE palette process (poll_xframe_selection), which
-// now routes them into the same canvas selection.
+// Selecting an entry sets the embedded XFrame canvas selection
+// in-process (xframe_canvas_set_selected_type) -- the canvas places
+// the REAL XFrame widget class on click. No placeholders: the entry
+// is the widget. There is no separate palette process and no
+// selection file anymore; selection is in-process only.
 
 // Where the 16x16 XFrame .ico files live: $LIGHTGUI_ICONS first, then
 // the repo layouts (repo-root cwd ->
@@ -2656,73 +2621,6 @@ static std::string xframe_icons_dir() {
     return "/opt/lightgui/widgets/icons";
 }
 
-// The palette -> layout selection file (same path rule as ipc.h).
-static std::string xframe_selection_path() {
-    const char* env = std::getenv("LIGHTGUI_SELECTION");
-    if (env && *env) return env;
-    return "/tmp/lightgui-selection.txt";
-}
-
-
-// Convert a canonical colour string ("rgb(r,g,b)" / "rgba(...)" /
-// "#rrggbb" / named) to "#rrggbb" for the place file; "" when unset
-// or unparseable.
-static std::string colour_to_hex(const std::string& s) {
-    if (s.empty()) return "";
-    GdkRGBA rgba;
-    if (!gdk_rgba_parse(&rgba, s.c_str())) return "";
-    char buf[16];
-    std::snprintf(buf, sizeof buf, "#%02x%02x%02x",
-                  (int)(rgba.red * 255 + 0.5),
-                  (int)(rgba.green * 255 + 0.5),
-                  (int)(rgba.blue * 255 + 0.5));
-    return buf;
-}
-
-// mtime of the palette -> layout selection file (same file the layout
-// polls). -1 when the file does not exist.
-static long xframe_selection_mtime() {
-    struct stat st;
-    if (::stat(xframe_selection_path().c_str(), &st) != 0) return -1;
-    return (long)st.st_mtime * 1000000000L + (long)st.st_mtim.tv_nsec;
-}
-
-// Pick up a selection made in the SEPARATE XFrame palette process.
-// That process writes only the shared selection file; it cannot set
-// this process's in-memory g_xframe_selected. So poll the file's mtime
-// (same pattern the layout uses) and adopt a new selection when the
-// file changes. Called from the 200 ms code-window poll and from
-// on_canvas_press, so a click right after selecting still works.
-static void poll_xframe_selection() {
-    long mt = xframe_selection_mtime();
-    if (mt < 0 || mt == g_xframe_sel_mtime) return;
-    g_xframe_sel_mtime = mt;
-    char name[256] = "";
-    int idx = -1;
-    FILE* f = std::fopen(xframe_selection_path().c_str(), "r");
-    if (f) {
-        if (std::fgets(name, sizeof name, f))
-            name[std::strcspn(name, "\r\n")] = 0;
-        if (std::fscanf(f, "%d", &idx) != 1) idx = -1;
-        std::fclose(f);
-    }
-    if (name[0] && g_xframe_selected != name) {
-        g_xframe_selected = name;
-        // Route the separate-palette selection into the embedded
-        // canvas (index from the file, else look it up by name).
-        if (idx < 0) {
-            for (int i = 0; i < kXFramePaletteCount; ++i)
-                if (std::strcmp(kXFramePalette[i].name, name) == 0) {
-                    idx = kXFramePalette[i].index;
-                    break;
-                }
-        }
-        if (idx >= 0) xframe_canvas_set_selected_type(idx, name);
-        status(std::string("XFrame selected: ") + name +
-               " -- click in the designer canvas to place it");
-    }
-}
-
 static void on_xframe_palette_clicked(GtkButton*, gpointer data) {
     const XFramePaletteEntry* e = (const XFramePaletteEntry*)data;
     xframe_canvas_set_selected_type(e->index, e->name);
@@ -2730,7 +2628,6 @@ static void on_xframe_palette_clicked(GtkButton*, gpointer data) {
                              colour_to_hex(g_xframe_border_color),
                              g_xframe_border_radius);
     g_xframe_selected = e->name;
-    g_xframe_sel_mtime = xframe_selection_mtime();
     status(std::string("XFrame selected: ") + e->name +
            " -- click in the designer canvas to place it");
 }
@@ -2818,19 +2715,12 @@ static void palette_build_xframe_sections(GtkBuilder* builder) {
 
 // Test dump: every palette entry with its window-relative position
 // (after show + allocation, scroll at top). Format:
-//   LIGHTGUI <type> <x> <y>
 //   XFRAME <section> <name> <index> <x> <y>
 static bool palette_write_dump(const char* path) {
     FILE* f = std::fopen(path, "w");
     if (!f) return false;
-    std::fprintf(f, "# combined palette: %zu LightGUI + %zu XFrame entries\n",
-                 g_palette_fd_buttons.size(), g_xframe_buttons.size());
-    for (size_t i = 0; i < g_palette_fd_buttons.size(); ++i) {
-        int x = 0, y = 0;
-        gtk_widget_translate_coordinates(g_palette_fd_buttons[i],
-                                         g_palette_window, 0, 0, &x, &y);
-        std::fprintf(f, "LIGHTGUI %s %d %d\n", kTypes[i].key, x, y);
-    }
+    std::fprintf(f, "# XFrame palette: %zu entries\n",
+                 g_xframe_buttons.size());
     for (size_t i = 0; i < g_xframe_buttons.size(); ++i) {
         const XFramePaletteEntry& e = kXFramePalette[i];
         int x = 0, y = 0;
@@ -2845,10 +2735,9 @@ static bool palette_write_dump(const char* path) {
 
 // Test hook: LIGHTGUI_PALETTE_DUMP=<path> writes the dump above and keeps
 // running; LIGHTGUI_PALETTE_SELFTEST=<logpath> additionally drives every
-// palette button through its real clicked handler — the 36 LightGUI
-// buttons must each add one widget to the canvas, the XFrame buttons
-// must each set the canvas selection to their name + index — then quits
-// with the result as the process exit code.
+// palette button through its real clicked handler — the XFrame buttons
+// must each set the canvas selection to their name + index (547 entries)
+// — then quits with the result as the process exit code.
 static gboolean palette_test_step(gpointer) {
     while (gtk_events_pending()) gtk_main_iteration();
     bool ok = true;
@@ -2863,26 +2752,12 @@ static gboolean palette_test_step(gpointer) {
             return G_SOURCE_REMOVE;
         }
         int pass = 0, fail = 0;
-        if (g_palette_fd_buttons.size() != 36 ||
-            g_xframe_buttons.size() != (size_t)kXFramePaletteCount ||
+        if (g_xframe_buttons.size() != (size_t)kXFramePaletteCount ||
             g_xframe_icons_attached != kXFramePaletteCount) {
-            std::fprintf(log, "FAIL counts fd=%zu xf=%zu icons=%d\n",
-                         g_palette_fd_buttons.size(), g_xframe_buttons.size(),
+            std::fprintf(log, "FAIL counts xf=%zu icons=%d\n",
+                         g_xframe_buttons.size(),
                          g_xframe_icons_attached);
             fail++;
-        }
-        for (size_t i = 0; i < g_palette_fd_buttons.size(); ++i) {
-            size_t before = g_items.size();
-            gtk_button_clicked(GTK_BUTTON(g_palette_fd_buttons[i]));
-            if (g_items.size() == before + 1 &&
-                g_items.back()->model.type == kTypes[i].key) {
-                std::fprintf(log, "PASS FD %s\n", kTypes[i].key);
-                ++pass;
-            } else {
-                std::fprintf(log, "FAIL FD %s (canvas %zu -> %zu)\n",
-                             kTypes[i].key, before, g_items.size());
-                ++fail;
-            }
         }
         for (size_t i = 0; i < g_xframe_buttons.size(); ++i) {
             const XFramePaletteEntry& e = kXFramePalette[i];
@@ -2972,7 +2847,6 @@ static void on_view_inspector_toggled(GtkCheckMenuItem* item, gpointer) {
 
 static gboolean on_canvas_press(GtkWidget* w, GdkEventButton* e, gpointer) {
     (void)w;
-    if (e->button == 1) poll_xframe_selection();  // separate-palette selection, if any
     // XFrame clicks never reach here: the embedded X11 canvas window
     // sits above the viewport and handles them in-process (see
     // xframe_canvas.cpp). Clicks that do reach the viewport are on
@@ -3007,11 +2881,53 @@ static void on_quit(GtkMenuItem*, gpointer) { gtk_main_quit(); }
 
 // ------------------------------------------------------- code generation
 
-// Snapshot the live canvas as a Project for the generator / saver.
-static Project snapshot_project() {
+// Legacy GTK snapshot: the old snapshot (g_items models), for the
+// SELFTEST's GTK codegen checks only. The designer UI no longer
+// produces GTK widgets — the palette is XFrame-only and .fdj load
+// drops GTK types — so this helper is test scaffolding, not a product
+// path. It goes away with the GTK Item machinery once the selftest is
+// rewritten to the XFrame canvas throughout.
+static Project legacy_gtk_snapshot() {
     Project p = g_project;
     p.widgets.clear();
     for (Item* it : g_items) p.widgets.push_back(it->model);
+    return p;
+}
+
+// Drop every widget from the embedded XFrame canvas (New design, and
+// the selftest's round-trip checks).
+static void clear_xframe_canvas() {
+    for (const XFramePlacedInfo& info : xframe_canvas_placed())
+        xframe_canvas_delete(info.id);
+}
+
+// Snapshot the live canvas as a Project for the generator / saver.
+// Step 5: .fdj is XFrame-only — the snapshot comes from the embedded
+// XFrame canvas (xframe_canvas_placed), one Widget per placed widget,
+// type = the XFrame class name (e.g. "GtkButton"), name =
+// "<Type>_NNN" from the canvas id. Border props ride along when set.
+static Project snapshot_project() {
+    Project p = g_project;
+    p.widgets.clear();
+    for (const XFramePlacedInfo& info : xframe_canvas_placed()) {
+        Widget w;
+        char name[64];
+        std::snprintf(name, sizeof name, "%s_%03d", info.name.c_str(),
+                      info.id);
+        w.name = name;
+        w.type = info.name;
+        w.x = info.x;
+        w.y = info.y;
+        w.width = info.w;
+        w.height = info.h;
+        if (info.border_width > 0)
+            w.props["border-width"] = std::to_string(info.border_width);
+        if (!info.border_color.empty())
+            w.props["border-color"] = info.border_color;
+        if (info.border_radius > 0)
+            w.props["border-radius"] = std::to_string(info.border_radius);
+        p.widgets.push_back(w);
+    }
     return p;
 }
 
@@ -3440,7 +3356,6 @@ static void codewin_sync_from_debugger(bool force) {
 }
 
 static gboolean on_codewin_poll(gpointer) {
-    poll_xframe_selection();  // selection made in the separate XFrame palette
     codewin_sync_from_debugger(false);
     // Round 4: keep the test snapshot fresh even when nothing
     // debugger-side changed — typing in the code view changes the
@@ -3566,7 +3481,7 @@ static void toggle_code_view() {
 }
 static void on_generate(GtkMenuItem*, gpointer) {
     GtkWidget* dlg = gtk_file_chooser_dialog_new(
-        "Generate C++/GTK — choose a folder", GTK_WINDOW(g_window),
+        "Generate C++/XFrame — choose a folder", GTK_WINDOW(g_window),
         GTK_FILE_CHOOSER_ACTION_CREATE_FOLDER, "_Cancel", GTK_RESPONSE_CANCEL,
         "_Generate", GTK_RESPONSE_ACCEPT, nullptr);
     if (gtk_dialog_run(GTK_DIALOG(dlg)) != GTK_RESPONSE_ACCEPT) {
@@ -3592,11 +3507,11 @@ static void on_generate(GtkMenuItem*, gpointer) {
     status("Generated " + std::to_string(r.files.size()) +
            " files — build with make, or CMake, in that folder");
     GtkWidget* msg = gtk_dialog_new_with_buttons(
-        "Generated C++/GTK project", GTK_WINDOW(g_window),
+        "Generated C++/XFrame project", GTK_WINDOW(g_window),
         GTK_DIALOG_MODAL, "_Build with CMake", GTK_RESPONSE_ACCEPT, "_Close",
         GTK_RESPONSE_CLOSE, nullptr);
     GtkWidget* label = gtk_label_new(
-        ("Generated C++/GTK project:\n\n" + list).c_str());
+        ("Generated C++/XFrame project:\n\n" + list).c_str());
     gtk_label_set_selectable(GTK_LABEL(label), TRUE);
     gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(
                           GTK_DIALOG(msg))),
@@ -3840,7 +3755,7 @@ static void on_open(GtkMenuItem*, gpointer) {
 }
 
 static void on_new(GtkMenuItem*, gpointer) {
-    if (!g_items.empty()) {
+    if (!g_items.empty() || xframe_canvas_count() > 0) {
         GtkWidget* ask = gtk_message_dialog_new(
             GTK_WINDOW(g_window), GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION,
             GTK_BUTTONS_YES_NO,
@@ -3852,6 +3767,7 @@ static void on_new(GtkMenuItem*, gpointer) {
         gtk_widget_destroy(ask);
     }
     clear_canvas();
+    clear_xframe_canvas();
     g_project = Project();
     set_project_size(g_project.win_width, g_project.win_height);
     set_project_background("");
@@ -3873,6 +3789,17 @@ static gboolean selftest_step(gpointer) {
     };
 #define check(...) check_impl((__VA_ARGS__), __LINE__)
     std::string err;
+
+    // Scratch generation dirs: drop stale files from earlier runs, so
+    // absence checks (no indicators.h/drawings.h anymore) are meaningful
+    // and no old GTK output leaks into a later phase.
+    // (Assigned, not (void)-cast: (void) does not silence
+    // -Wunused-result for glibc's __wur system() on this toolchain.)
+    int sysrc_scratch = std::system("rm -rf /tmp/lightgui_gen_test "
+                      "/tmp/lightgui_gen_test5 /tmp/lightgui_gen_test6 "
+                      "/tmp/lightgui_gen_test7 /tmp/lightgui_gen_test8 "
+                      "/tmp/lightgui_gen_test_gtk /tmp/lightgui_codeview");
+    (void)sysrc_scratch;
 
     // Phase 1: add / select / move / resize / delete
     Item* btn = add_widget("Button");
@@ -3920,93 +3847,169 @@ static gboolean selftest_step(gpointer) {
 
     // Phase 3: generate a project from the current canvas and verify the
     // output shape (the caller compiles + runs it as the real proof).
+    // Steps 4/5: the generator emits one XFrame main.cpp (plus
+    // CMakeLists.txt, Makefile, README.md) — no per-widget files, no
+    // .ui — and the snapshot is XFrame-only, so this phase generates
+    // twice: once from the XFrame snapshot (the product path) and once
+    // from the legacy GTK snapshot (the old generator-input shape,
+    // mapped to XFrame classes by the generator).
     {
         Item* combo = add_widget("Combobox");
         Item* scale = add_widget("Scale");
         Item* text = add_widget("Text");
         check(combo && scale && text);
+        // Product path: place two XFrame widgets, snapshot, generate.
+        check(xframe_canvas_ready());
+        int xa = xframe_canvas_place(10, 100, 80, 0, 0);   // GtkButton
+        int xb = xframe_canvas_place(0, 300, 80, 0, 0);    // GtkAboutDialog
+        check(xa > 0 && xb > 0 && xframe_canvas_count() == 2);
         Project snap = snapshot_project();
+        check(snap.widgets.size() == 2);
+        {
+            bool saw_button = false, saw_dialog = false;
+            for (const Widget& w : snap.widgets) {
+                if (w.type == "GtkButton") {
+                    saw_button = true;
+                    check(w.x == 100 && w.y == 80);
+                    check(w.name.rfind("GtkButton_", 0) == 0);
+                }
+                if (w.type == "GtkAboutDialog") {
+                    saw_dialog = true;
+                    check(w.x == 300 && w.y == 80);
+                    check(w.name.rfind("GtkAboutDialog_", 0) == 0);
+                }
+            }
+            check(saw_button && saw_dialog);
+        }
         GenResult gr = generate_project(snap, snap.widgets,
                                         "/tmp/lightgui_gen_test");
-        check(gr.ok && gr.files.size() == 5 + 2 * snap.widgets.size());
+        check(gr.ok && gr.files.size() == 4);
         check(!g_file_test("/tmp/lightgui_gen_test/mywindow.ui",
                            G_FILE_TEST_EXISTS));  // all code, no .ui
-        // ---- CMake (cmake_build.h) ----
-        // The generator also emits a CMakeLists.txt for the project.
+        gchar* code_text = nullptr;
+        check(g_file_get_contents("/tmp/lightgui_gen_test/main.cpp",
+                                  &code_text, nullptr, nullptr) &&
+              code_text != nullptr);
+        if (code_text) {
+            std::string code = code_text;
+            check(code.find("lg::Holder<GtkButton>") != std::string::npos);
+            check(code.find("lg::Holder<GtkAboutDialog>") !=
+                  std::string::npos);
+            check(code.find("\"Test Title\"") != std::string::npos);
+            check(code.find("gtk_button_new_with_label") ==
+                  std::string::npos);  // no GTK output anymore
+            g_free(code_text);
+        }
         gchar* cmake_text = nullptr;
         check(g_file_get_contents("/tmp/lightgui_gen_test/CMakeLists.txt",
                                   &cmake_text, nullptr, nullptr) &&
               cmake_text != nullptr);
         if (cmake_text) {
             std::string cm = cmake_text;
-            check(cm.find("cmake_minimum_required(VERSION 3.10)") !=
+            check(cm.find("cmake_minimum_required(VERSION 3.20)") !=
                   std::string::npos);
             check(cm.find("project(MyWindow CXX)") != std::string::npos);
-            check(cm.find("pkg_check_modules(GTK3 REQUIRED gtk+-3.0)") !=
+            check(cm.find("find_package(X11 REQUIRED)") !=
                   std::string::npos);
-            check(cm.find("add_executable(app") != std::string::npos);
-            check(cm.find("main.cpp") != std::string::npos &&
-                  cm.find("MyWindow.cpp") != std::string::npos &&
-                  cm.find("Button_001.cpp") != std::string::npos);
-            check(cm.find("target_link_libraries(app PRIVATE "
-                          "${GTK3_LIBRARIES})") != std::string::npos);
+            check(cm.find("add_executable(app main.cpp)") !=
+                  std::string::npos);
             g_free(cmake_text);
         }
-        gchar* code_text = nullptr;
-        check(g_file_get_contents("/tmp/lightgui_gen_test/MyWindow.cpp",
-                                  &code_text, nullptr, nullptr) &&
-              code_text != nullptr);
-        if (code_text) {
-            std::string code = code_text;
-            check(code.find("new Button_001(fixed_)") != std::string::npos);
-            check(code.find("Root_001_buttonRelease3") !=
+        // Leave the canvas empty for the later phases.
+        clear_xframe_canvas();
+        check(xframe_canvas_count() == 0);
+        // Legacy shape: the same six GTK widgets still generate, now
+        // as XFrame classes.
+        Project gsnap = legacy_gtk_snapshot();
+        check(gsnap.widgets.size() == 6);
+        GenResult ggr = generate_project(gsnap, gsnap.widgets,
+                                         "/tmp/lightgui_gen_test_gtk");
+        check(ggr.ok && ggr.files.size() == 4);
+        gchar* gcode = nullptr;
+        check(g_file_get_contents("/tmp/lightgui_gen_test_gtk/main.cpp",
+                                  &gcode, nullptr, nullptr) &&
+              gcode != nullptr);
+        if (gcode) {
+            std::string code = gcode;
+            check(code.find("lg::Holder<GtkButton> Button_001(") !=
                   std::string::npos);
-            check(code.find("\"Test Title\"") != std::string::npos);
-            g_free(code_text);
-        }
-        gchar* btn_text = nullptr;
-        check(g_file_get_contents("/tmp/lightgui_gen_test/Button_001.cpp",
-                                  &btn_text, nullptr, nullptr) &&
-              btn_text != nullptr);
-        if (btn_text) {
-            std::string code = btn_text;
-            check(code.find("gtk_button_new_with_label") !=
+            check(code.find("Button_001.w.set_text(\"Clicked\")") !=
                   std::string::npos);
-            check(code.find("gtk_fixed_put") != std::string::npos);
-            check(code.find("Button_001::buttonPress1") !=
+            check(code.find("lg::Holder<GtkComboBoxText> Combobox_001(") !=
                   std::string::npos);
-            check(code.find("util_error_print") != std::string::npos);
-            g_free(btn_text);
+            check(code.find("lg::Holder<GtkTextView> Text_001(") !=
+                  std::string::npos);
+            g_free(gcode);
         }
         std::printf("GENERATED /tmp/lightgui_gen_test\n");
     }
 
-    // Phase 4: save -> clear -> load round-trip, counter continuation,
-    // and bad-file rejection.
+    // Phase 4: save -> load round-trip at the file level (project_io,
+    // type-agnostic) and at the designer level (XFrame canvas), plus
+    // the legacy-GTK skip rule and bad-file rejection. (The old GTK
+    // counter-continuation check is gone with the GTK load path:
+    // XFrame names come from canvas ids, not counters.)
     {
-        Project snap = snapshot_project();
+        // (a) File level: the six GTK widgets round-trip through
+        // save/load_project_file unchanged.
+        Project snap = legacy_gtk_snapshot();
         std::string err;
         check(save_project_file("/tmp/lightgui_test.fdj", snap, err));
-        clear_canvas();
-        check(g_items.empty());
         Project loaded;
         check(load_project_file("/tmp/lightgui_test.fdj", loaded, err));
-        load_into_canvas(loaded);
-        check(g_items.size() == 6);
-        Item* b = nullptr;
-        for (Item* it : g_items)
-            if (it->model.name == "Button_001") b = it;
-        check(b && b->model.x == 120 && b->model.y == 90 &&
-              b->model.width == 140 && b->model.height == 40 &&
-              b->model.props["label"] == "Clicked" &&
-              b->model.props["relief"] == "2");
+        check(loaded.widgets.size() == 6);
+        bool found_b = false;
+        for (const Widget& w : loaded.widgets)
+            if (w.name == "Button_001") {
+                found_b = true;
+                check(w.x == 120 && w.y == 90 && w.width == 140 &&
+                      w.height == 40 && w.props.count("label") &&
+                      w.props.at("label") == "Clicked" &&
+                      w.props.count("relief") &&
+                      w.props.at("relief") == "2");
+            }
+        check(found_b);
+        check(loaded.title == "Test Title" &&
+              loaded.win_width == 1024 && loaded.win_height == 700 &&
+              loaded.background == "#102030");
+        // (b) Designer level: XFrame round-trip through the canvas.
+        check(xframe_canvas_ready());
+        int xa = xframe_canvas_place(10, 100, 80, 0, 0);  // GtkButton
+        int xb = xframe_canvas_place(0, 300, 80, 0, 0);   // GtkAboutDialog
+        check(xa > 0 && xb > 0 && xframe_canvas_count() == 2);
+        Project xsnap = snapshot_project();
+        check(xsnap.widgets.size() == 2);
+        check(save_project_file("/tmp/lightgui_test_xf.fdj", xsnap, err));
+        clear_xframe_canvas();
+        check(xframe_canvas_count() == 0);
+        Project xloaded;
+        check(load_project_file("/tmp/lightgui_test_xf.fdj", xloaded, err));
+        load_into_canvas(xloaded);
+        check(xframe_canvas_count() == 2);
+        {
+            bool saw_button = false, saw_dialog = false;
+            for (const XFramePlacedInfo& info : xframe_canvas_placed()) {
+                if (info.name == "GtkButton") {
+                    saw_button = true;
+                    check(info.x == 100 && info.y == 80);
+                }
+                if (info.name == "GtkAboutDialog") {
+                    saw_dialog = true;
+                    check(info.x == 300 && info.y == 80);
+                }
+            }
+            check(saw_button && saw_dialog);
+        }
         check(g_project.title == "Test Title" &&
               g_project.win_width == 1024 && g_project.win_height == 700 &&
               g_project.background == "#102030");
-        Item* b2 = add_widget("Button");
-        check(b2 && b2->model.name == "Button_002");
-        delete_item(b2);
+        clear_xframe_canvas();
+        // (c) Legacy GTK .fdj loads as zero XFrame widgets (skipped,
+        // not migrated) and leaves the GTK canvas alone.
+        load_into_canvas(loaded);
+        check(xframe_canvas_count() == 0);
         check(g_items.size() == 6);
+        // (d) Bad-file rejection.
         check(g_file_set_contents("/tmp/lightgui_bad.fdj",
                                   "this is not json", -1, nullptr));
         Project junk;
@@ -4057,60 +4060,57 @@ static gboolean selftest_step(gpointer) {
         apply_colour("#0000ff", "foreground");
         check(btn->model.props["foreground"] == "rgb(0,0,255)");
 
-        // Menu bar + full Phase 5 generation.
+        // Menu bar + full Phase 5 generation (XFrame output now).
         g_project.menubar = "File: New | Open | - | Quit\nHelp: About";
-        Project snap = snapshot_project();
+        Project snap = legacy_gtk_snapshot();
         GenResult gr = generate_project(snap, snap.widgets,
                                         "/tmp/lightgui_gen_test5");
-        check(gr.ok);
+        check(gr.ok && gr.files.size() == 4);
         gchar* code_text = nullptr;
-        check(g_file_get_contents("/tmp/lightgui_gen_test5/MyWindow.cpp",
+        check(g_file_get_contents("/tmp/lightgui_gen_test5/main.cpp",
                                   &code_text, nullptr, nullptr) &&
               code_text != nullptr);
         if (code_text) {
             std::string code = code_text;
-            check(code.find("gtk_menu_bar_new") != std::string::npos);
-            check(code.find("menu_file_quit") != std::string::npos);
-            check(code.find("gtk_separator_menu_item_new") !=
+            check(code.find("lg::Holder<GtkMenuBar> menubar(") !=
+                  std::string::npos);
+            check(code.find("menubar.w.add_item(\"File\"") !=
+                  std::string::npos);
+            check(code.find("on_menubar_activate_file") !=
+                  std::string::npos);
+            check(code.find("lg::Holder<GtkWindow> Toplevel_001(") !=
+                  std::string::npos);
+            check(code.find("Toplevel_001.w.set_title(\"Settings\")") !=
+                  std::string::npos);
+            check(code.find("Spreadsheet_001.w.set_size(2, 3)") !=
                   std::string::npos);
             g_free(code_text);
         }
-        gchar* top_text = nullptr;
-        check(g_file_get_contents(
-                  "/tmp/lightgui_gen_test5/Toplevel_001.cpp", &top_text,
-                  nullptr, nullptr) &&
-              top_text != nullptr);
-        if (top_text) {
-            check(std::string(top_text).find("\"Settings\"") !=
-                  std::string::npos);
-            g_free(top_text);
-        }
-        gchar* ss_text = nullptr;
-        check(g_file_get_contents(
-                  "/tmp/lightgui_gen_test5/Spreadsheet_001.cpp", &ss_text,
-                  nullptr, nullptr) &&
-              ss_text != nullptr);
-        if (ss_text) {
-            check(std::string(ss_text).find("gtk_grid_new") !=
-                  std::string::npos);
-            g_free(ss_text);
-        }
         std::printf("GENERATED5 /tmp/lightgui_gen_test5\n");
 
-        // Round-trip with the Phase 5 pieces included.
-        check(save_project_file("/tmp/lightgui_test5.fdj", snap, err));
-        clear_canvas();
-        Project loaded;
-        check(load_project_file("/tmp/lightgui_test5.fdj", loaded, err));
-        load_into_canvas(loaded);
-        check(g_items.size() == 8);
-        check(g_project.menubar == snap.menubar);
-        bool found_top = false;
-        for (Item* it : g_items)
-            if (it->model.type == "Toplevel" &&
-                it->model.props["title"] == "Settings")
-                found_top = true;
-        check(found_top);
+        // Round-trip with the Phase 5 pieces included (XFrame canvas;
+        // the GTK canvas is untouched by load now).
+        {
+            int xid = xframe_canvas_place(10, 100, 80, 0, 0);
+            check(xid > 0 && xframe_canvas_count() == 1);
+            Project xsnap = snapshot_project();
+            check(xsnap.widgets.size() == 1);
+            check(save_project_file("/tmp/lightgui_test5.fdj", xsnap, err));
+            clear_xframe_canvas();
+            Project loaded;
+            check(load_project_file("/tmp/lightgui_test5.fdj", loaded, err));
+            load_into_canvas(loaded);
+            check(xframe_canvas_count() == 1);
+            check(g_project.menubar == xsnap.menubar);
+            check(g_items.size() == 8);
+            bool found_top = false;
+            for (Item* it : g_items)
+                if (it->model.type == "Toplevel" &&
+                    it->model.props["title"] == "Settings")
+                    found_top = true;
+            check(found_top);
+            clear_xframe_canvas();
+        }
     }
 
     // Phase 6: StockChart — preview series, Massive CSV load, generation.
@@ -4165,51 +4165,49 @@ static gboolean selftest_step(gpointer) {
             check(chart->chart_count > 0 &&
                   chart->chart_count < (double)chart->candles.size());
         }
-        Project snap3 = snapshot_project();
+        Project snap3 = legacy_gtk_snapshot();
         GenResult gr3 = generate_project(snap3, snap3.widgets,
                                          "/tmp/lightgui_gen_test6");
-        check(gr3.ok);
-        check(g_file_test("/tmp/lightgui_gen_test6/indicators.h",
-                          G_FILE_TEST_EXISTS));
-        check(g_file_test("/tmp/lightgui_gen_test6/drawings.h",
-                          G_FILE_TEST_EXISTS));
+        check(gr3.ok && gr3.files.size() == 4);
+        // The generator emits exactly these 4 files — no per-widget
+        // files and no indicators.h/drawings.h. (Assert on the file
+        // LIST, not the directory: the generator does not clean the
+        // output dir, so an old run's files may still sit there.)
+        {
+            std::vector<std::string> want = {
+                "/tmp/lightgui_gen_test6/main.cpp",
+                "/tmp/lightgui_gen_test6/CMakeLists.txt",
+                "/tmp/lightgui_gen_test6/Makefile",
+                "/tmp/lightgui_gen_test6/README.md",
+            };
+            check(gr3.files == want);
+            for (const std::string& f : gr3.files) {
+                check(f.find("indicators.h") == std::string::npos);
+                check(f.find("drawings.h") == std::string::npos);
+            }
+        }
         gchar* chart_text = nullptr;
         check(g_file_get_contents(
-                  "/tmp/lightgui_gen_test6/StockChart_001.cpp",
+                  "/tmp/lightgui_gen_test6/main.cpp",
                   &chart_text, nullptr, nullptr) &&
               chart_text != nullptr);
         if (chart_text) {
             std::string code = chart_text;
-            check(code.find("load_csv") != std::string::npos);
-            check(code.find("cairo_rectangle") != std::string::npos);
-            check(code.find("add_indicator(\"SMA(20)\")") !=
+            check(code.find("lg::Holder<StockCandlestickChart> StockChart_001(") !=
                   std::string::npos);
-            check(code.find("add_indicator(\"MACD(12,26,9)\")") !=
+            check(code.find("set_up_color") != std::string::npos);
+            check(code.find("data-file: \"/tmp/SPY_fake.csv\"") !=
                   std::string::npos);
-            check(code.find("add_drawing(\"trend 2 660.5 100 668.25 "
-                            "red\")") != std::string::npos);
-            check(code.find("set_scale_mode(1)") != std::string::npos);
-            check(code.find("on_chart_scroll") != std::string::npos);
-            check(code.find("fmt_axis_time") != std::string::npos);
-            if (g_file_test("tests/data/QQQ_fake_long.csv",
-                            G_FILE_TEST_EXISTS))
-                check(code.find("add_compare(") != std::string::npos);
+            check(code.find("indicators: \"SMA(20), RSI, MACD(12,26,9), Engulfing\"") !=
+                  std::string::npos);
+            check(code.find("drawings: \"trend 2 660.5 100 668.25 red") !=
+                  std::string::npos);
             g_free(chart_text);
-        }
-        gchar* chart_h = nullptr;
-        check(g_file_get_contents(
-                  "/tmp/lightgui_gen_test6/StockChart_001.h", &chart_h,
-                  nullptr, nullptr) &&
-              chart_h != nullptr);
-        if (chart_h) {
-            check(std::string(chart_h).find("struct Candle") !=
-                  std::string::npos);
-            g_free(chart_h);
         }
     }
 
     // Phase 7: Lazarus-style widgets — place, edit a key property,
-    // drag/delete, and generate code that names the right GTK calls.
+    // drag/delete, and generate code that names the right XFrame classes.
     {
         std::string err;
         auto read_file = [](const std::string& path) {
@@ -4429,48 +4427,51 @@ static gboolean selftest_step(gpointer) {
             check(prop_or_str(b0, "border-radius", "") == "0");
         }
         // Generate the whole canvas and check each new widget's code.
-        Project snap7 = snapshot_project();
+        Project snap7 = legacy_gtk_snapshot();
         GenResult gr7 = generate_project(snap7, snap7.widgets,
                                          "/tmp/lightgui_gen_test7");
-        check(gr7.ok);
-        std::map<std::string, const char*> markers = {
-            {"Memo_001", "gtk_text_view_new"},
-            {"GroupBox_001", "gtk_frame_new"},
-            {"Panel_001", "gtk_frame_new"},
-            {"Image_001", "gtk_image_new_from_icon_name"},
-            {"Shape_001", "cairo_rectangle"},
-            {"Notebook_001", "gtk_notebook_append_page"},
-            {"ScrollBox_001", "gtk_scrolled_window_new"},
-            {"Splitter_001", "gtk_paned_new"},
-            {"StatusBar_001", "gtk_statusbar_push"},
-            {"ToolBar_001", "gtk_tool_button_new"},
-            {"MenuBar_001", "gtk_menu_bar_new"},
-            {"SpinEdit_001", "gtk_spin_button_new_with_range"},
-            {"TrackBar_001", "gtk_scale_new_with_range"},
-            {"ProgressBar_001", "gtk_progress_bar_new"},
-            {"DateTimePicker_001", "gtk_calendar_new"},
-            {"ColorBox_001", "gtk_color_button_new"},
-            {"ListView_001", "gtk_list_store_new"},
-            {"TreeView_001", "gtk_tree_store_new"},
-            {"StringGrid_001", "gtk_list_store_new"},
-            {"Plot_001", "sin("},
+        check(gr7.ok && gr7.files.size() == 4);
+        std::string code7 = read_file("/tmp/lightgui_gen_test7/main.cpp");
+        check(!code7.empty());
+        std::map<std::string, const char*> holders = {
+            {"Memo_001", "lg::Holder<TMemo> Memo_001("},
+            {"GroupBox_001", "lg::Holder<GtkFrame> GroupBox_001("},
+            {"Panel_001", "lg::Holder<GtkFrame> Panel_001("},
+            {"Image_001", "lg::Holder<GtkImage> Image_001("},
+            {"Shape_001", "lg::Holder<GtkDrawingArea> Shape_001("},
+            {"Notebook_001", "lg::Holder<GtkNotebook> Notebook_001("},
+            {"ScrollBox_001", "lg::Holder<GtkScrolledWindow> ScrollBox_001("},
+            {"Splitter_001", "lg::Holder<GtkPaned> Splitter_001("},
+            {"StatusBar_001", "lg::Holder<GtkStatusbar> StatusBar_001("},
+            {"ToolBar_001", "lg::Holder<GtkToolbar> ToolBar_001("},
+            {"MenuBar_001", "lg::Holder<GtkMenuBar> MenuBar_001("},
+            {"SpinEdit_001", "lg::Holder<GtkSpinButton> SpinEdit_001("},
+            {"TrackBar_001", "lg::Holder<GtkScale> TrackBar_001("},
+            {"ProgressBar_001", "lg::Holder<GtkProgressBar> ProgressBar_001("},
+            {"DateTimePicker_001", "lg::Holder<GtkCalendar> DateTimePicker_001("},
+            {"ColorBox_001", "lg::Holder<GtkColorButton> ColorBox_001("},
+            {"ListView_001", "lg::Holder<GtkListView> ListView_001("},
+            {"TreeView_001", "lg::Holder<GtkTreeView> TreeView_001("},
+            {"StringGrid_001", "lg::Holder<XSpreadsheet> StringGrid_001("},
+            {"Plot_001", "lg::Holder<XGraph> Plot_001("},
         };
-        for (const auto& [name, marker] : markers) {
-            std::string code =
-                read_file("/tmp/lightgui_gen_test7/" + name + ".cpp");
-            check(!code.empty() &&
-                  code.find(marker) != std::string::npos);
+        for (const auto& kv : holders) {
+            check(code7.find(kv.second) != std::string::npos);
         }
-        check(read_file("/tmp/lightgui_gen_test7/Shape_001.cpp")
-                  .find("Shape_001::on_draw") != std::string::npos);
-        check(read_file("/tmp/lightgui_gen_test7/Plot_001.cpp")
-                  .find("Plot_001::on_draw") != std::string::npos);
+        check(code7.find("SpinEdit_001.w.set_value(42.0)") !=
+              std::string::npos);
+        check(code7.find("TrackBar_001.w.set_value(70.0)") !=
+              std::string::npos);
+        check(code7.find("ProgressBar_001.w.set_fraction(0.5)") !=
+              std::string::npos);
+        check(code7.find("DateTimePicker_001.w.set_date(2026, 11, 25)") !=
+              std::string::npos);
         std::printf("GENERATED7 /tmp/lightgui_gen_test7\n");
     }
 
     // Phase 8: event handlers — connect every natural signal on every
     // widget on the canvas, generate, and check the emitted code carries
-    // a stub handler + g_signal_connect for each; types with no natural
+    // a stub handler + a std::function wiring line for each; types with no natural
     // signal get no event stubs; save/load keeps the connections.
     {
         auto read_file8 = [](const std::string& path) {
@@ -4527,69 +4528,137 @@ static gboolean selftest_step(gpointer) {
             check(std::find(scratch.signals.begin(), scratch.signals.end(),
                             "clicked") == scratch.signals.end());
         }
-        Project snap8 = snapshot_project();
+        Project snap8 = legacy_gtk_snapshot();
         check(snap8.widgets.size() == 9 + 20 + 4 + 2);  // +4 props +2 border
         GenResult gr8 = generate_project(snap8, snap8.widgets,
                                          "/tmp/lightgui_gen_test8");
-        check(gr8.ok);
+        check(gr8.ok && gr8.files.size() == 4);
+        std::string main8 = read_file8("/tmp/lightgui_gen_test8/main.cpp");
+        check(!main8.empty());
+        // Same identifier rules as the generator (generator.cpp):
+        // label -> lowercased alnum, other chars -> '_'.
+        auto id_part8 = [](const std::string& label) {
+            std::string out;
+            for (unsigned char c : label) {
+                if (std::isalnum(c))
+                    out += (char)std::tolower(c);
+                else if (!out.empty() && out.back() != '_')
+                    out += '_';
+            }
+            while (!out.empty() && out.back() == '_') out.pop_back();
+            return out.empty() ? "item" : out;
+        };
+        auto split_pipe = [](const std::string& spec) {
+            std::vector<std::string> out;
+            std::string cur;
+            for (char c : spec) {
+                if (c == '|') {
+                    if (!cur.empty()) out.push_back(cur);
+                    cur.clear();
+                } else {
+                    cur += c;
+                }
+            }
+            if (!cur.empty()) out.push_back(cur);
+            return out;
+        };
+        // Wiring callback per signal (generator.cpp event_callback),
+        // "" when the generator emits a stub with no wiring line.
+        auto wiring_cb = [](const std::string&, const std::string& sig)
+            -> std::string {
+            if (sig == "clicked") return "on_click";
+            if (sig == "toggled") return "on_toggled";
+            if (sig == "changed") return "";
+            if (sig == "activate") return "on_activate";
+            if (sig == "value-changed") return "on_value_changed";
+            if (sig == "row-selected") return "on_row_selected";
+            if (sig == "switch-page") return "on_page_changed";
+            if (sig == "day-selected") return "on_day_selected";
+            if (sig == "month-changed") return "on_month_changed";
+            if (sig == "color-set") return "on_color_set";
+            if (sig == "cursor-changed") return "on_selection_changed";
+            if (sig == "delete-event") return "on_close";
+            return "";
+        };
         for (const Widget& w : snap8.widgets) {
-            std::string cpp =
-                read_file8("/tmp/lightgui_gen_test8/" + w.name + ".cpp");
-            std::string hdr =
-                read_file8("/tmp/lightgui_gen_test8/" + w.name + ".h");
-            check(!cpp.empty() && !hdr.empty());
             const std::vector<EventDef>& evs = events_for(w.type);
             if (evs.empty()) {
-                // No natural signal: no event stubs at all (the EVENT
-                // trace marker only appears in event handler stubs).
-                check(cpp.find("EVENT ") == std::string::npos);
+                // No natural signal: no event stubs at all.
+                check(main8.find("on_" + w.name + "_") == std::string::npos);
                 continue;
             }
             for (const EventDef& d : evs) {
                 if (d.builtin) {
-                    check(cpp.find("\"draw\"") != std::string::npos);
-                    check(cpp.find("g_signal_connect") !=
+                    // Builtin draw events are skipped by the generator.
+                    check(main8.find("on_" + w.name + "_draw") ==
                           std::string::npos);
                     continue;
                 }
-                check(cpp.find(std::string("\"") + d.signal + "\"") !=
-                      std::string::npos);
-                check(cpp.find("g_signal_connect") != std::string::npos);
-                check(cpp.find("EVENT " + w.name + " " + d.signal) !=
-                      std::string::npos);
                 if (d.kind == EventKind::ItemClicked) {
-                    check(cpp.find("on_clicked_") != std::string::npos);
-                    check(cpp.find("tb_cut") != std::string::npos);
-                    check(hdr.find("on_clicked_") != std::string::npos);
-                } else if (d.kind == EventKind::ItemActivate) {
-                    check(cpp.find("on_activate_") != std::string::npos);
-                    check(cpp.find("mb_file") != std::string::npos);
-                    check(hdr.find("on_activate_") != std::string::npos);
-                } else {
-                    check(cpp.find(w.name + "::" + d.handler) !=
+                    auto itp = w.props.find("items");
+                    std::string items = itp == w.props.end()
+                                            ? "New|Open|Save"
+                                            : itp->second;
+                    for (const std::string& item : split_pipe(items)) {
+                        std::string stub = "on_" + w.name + "_clicked_" +
+                                           id_part8(item);
+                        check(main8.find("void " + stub + "()") !=
+                              std::string::npos);
+                        check(main8.find("EVENT " + w.name + " clicked " +
+                                         item) != std::string::npos);
+                    }
+                    check(main8.find(w.name + ".w.on_activate = [](int index)") !=
                           std::string::npos);
-                    check(hdr.find(d.handler) != std::string::npos);
+                    continue;
                 }
+                if (d.kind == EventKind::ItemActivate) {
+                    auto itp = w.props.find("menus");
+                    std::string menus = itp == w.props.end()
+                                            ? "File|Edit|Help"
+                                            : itp->second;
+                    for (const std::string& menu : split_pipe(menus)) {
+                        std::string stub = "on_" + w.name + "_activate_" +
+                                           id_part8(menu);
+                        check(main8.find("void " + stub + "()") !=
+                              std::string::npos);
+                        check(main8.find("EVENT " + w.name + " activate " +
+                                         menu) != std::string::npos);
+                    }
+                    check(main8.find(w.name + ".w.on_activate = [](int menu, int item)") !=
+                          std::string::npos);
+                    continue;
+                }
+                std::string stub = "on_" + w.name + "_" + d.signal;
+                for (char& c : stub)
+                    if (!std::isalnum((unsigned char)c) && c != '_') c = '_';
+                check(main8.find("void " + stub + "(") != std::string::npos);
+                check(main8.find("EVENT " + w.name + " " + d.signal) !=
+                      std::string::npos);
+                std::string cb = wiring_cb(w.type, d.signal);
+                if (!cb.empty())
+                    check(main8.find(w.name + ".w." + cb + " =") !=
+                          std::string::npos);
             }
         }
-        // Save/load round-trip keeps the connections.
+        // Save/load round-trip keeps the connections (file level; the
+        // designer load is XFrame-only, so GTK widgets are skipped).
         check(save_project_file("/tmp/lightgui_test8.fdj", snap8, err));
         clear_canvas();
         check(g_items.empty());
         Project loaded8;
         check(load_project_file("/tmp/lightgui_test8.fdj", loaded8, err));
-        load_into_canvas(loaded8);
-        check(g_items.size() == 9 + 20 + 4 + 2);  // +4 props +2 border
-        for (Item* it : g_items) {
-            if (it->model.name == "Button_001")
-                check(std::find(it->model.signals.begin(),
-                                it->model.signals.end(),
-                                "clicked") != it->model.signals.end());
-            if (it->model.name == "Entry_001")
-                check(it->model.signals.size() == 2);
-            if (it->model.type == "Label")
-                check(it->model.signals.empty());
+        check(loaded8.widgets.size() == 9 + 20 + 4 + 2);
+        for (const Widget& w : loaded8.widgets) {
+            if (w.name == "Button_001")
+                check(std::find(w.signals.begin(), w.signals.end(),
+                                "clicked") != w.signals.end());
+            if (w.name == "Entry_001")
+                check(w.signals.size() == 2);
+            if (w.type == "Label")
+                check(w.signals.empty());
         }
+        load_into_canvas(loaded8);
+        check(xframe_canvas_count() == 0);  // all 35 GTK widgets skipped
         std::printf("GENERATED8 /tmp/lightgui_gen_test8\n");
     }
 
@@ -4960,16 +5029,12 @@ static gboolean selftest_step(gpointer) {
               bsess2.breakpoints()[0].location == "foo.cpp:7");
     }
 
-    // Palette icons: every LightGUI button carries its 16x16 glyph and
-    // every XFrame button carries its .ico. The palette is now the
-    // combined palette: the XFrame sections scroll (expected),
-    // but the 36 LightGUI entries still fit the 250x780 window, and
+    // Palette icons: every XFrame button carries its .ico. The palette
+    // is XFrame-only (547 entries); the sections scroll (expected), and
     // there is no horizontal scrolling.
     while (gtk_events_pending()) gtk_main_iteration();
-    check(g_palette_icons_attached == 36);
     check(g_xframe_icons_attached == kXFramePaletteCount);
     check(g_xframe_buttons.size() == (size_t)kXFramePaletteCount);
-    check(g_palette_fd_buttons.size() == 36);
     if (g_palette_window) {
         gint pw = 0, ph = 0;
         gtk_window_get_size(GTK_WINDOW(g_palette_window), &pw, &ph);
@@ -4982,11 +5047,11 @@ static gboolean selftest_step(gpointer) {
             GTK_SCROLLED_WINDOW(g_palette_scroll));
         check(gtk_adjustment_get_page_size(hadj) >=
               gtk_adjustment_get_upper(hadj));
-        // Vertical: the LightGUI section (first 36 buttons) ends within
-        // one page at scroll-top; the XFrame sections below may scroll.
-        if (!g_palette_fd_buttons.empty()) {
+        // Vertical: the first XFrame entry is within one page at
+        // scroll-top; the sections below may scroll.
+        if (!g_xframe_buttons.empty()) {
             GtkAllocation a;
-            gtk_widget_get_allocation(g_palette_fd_buttons.back(), &a);
+            gtk_widget_get_allocation(g_xframe_buttons.front(), &a);
             check(a.y + a.height <=
                   (int)gtk_adjustment_get_page_size(vadj));
         } else {
@@ -5091,20 +5156,9 @@ int main(int argc, char** argv) {
             (GdkWindowHints)(GDK_HINT_MIN_SIZE | GDK_HINT_MAX_SIZE));
     }
 
-    // Palette buttons -> add_widget(type)
-    for (const TypeInfo& t : kTypes) {
-        GObject* b = gtk_builder_get_object(builder, t.palette_id);
-        if (b) {
-            g_signal_connect(b, "clicked", G_CALLBACK(on_palette_clicked),
-                             (gpointer)t.key);
-            g_palette_fd_buttons.push_back(GTK_WIDGET(b));
-        }
-    }
     g_palette_scroll =
         GTK_WIDGET(gtk_builder_get_object(builder, "palette_scroll"));
-    palette_attach_icons(builder);
-    // Combined palette: the XFrame entries in their sections,
-    // appended below the 36 LightGUI buttons.
+    // XFrame-only palette: the 547 entries in their sections.
     palette_build_xframe_sections(builder);
 
     // Step 1 (unified XFrame canvas): the XFrame canvas is a

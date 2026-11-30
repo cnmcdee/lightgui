@@ -3,8 +3,9 @@
 The 11th XFrame palette section (amber accent): 66 widgets — tank levels,
 switches, illuminators and status LEDs, gauges, panel furniture, LED digit
 displays, analog needles, and higher-segment alphanumeric displays — taking
-the library from 481 to 547 widgets in 11 sections and the combined IDE
-palette from 517 to 583 entries (36 LightGUI + 547 XFrame). Every widget
+the library from 481 to 547 widgets in 11 sections; the IDE
+palette is XFrame-only, 547 entries (the 36 GTK entries were removed
+in step 5, Nov 29, 2026). Every widget
 is a header-only X11 class in `widgets/components/<Name>/`, following the
 `XGraph` pattern (`Display*`/screen/window/GC, `draw()`, `on_button_press`,
 `on_button_release`, `on_motion`, `on_key`), in the standard XFrame
@@ -113,13 +114,13 @@ derived from the registry at run time, never hard-coded.
 | --- | --- |
 | Section assignment (`tools/sections.py`) | 547 widgets, exactly one section each; Instrumentation 66 |
 | Icons (`tools/verify_icons.py`) | 547/547 parse as 16x16 BMP ICOs, all non-blank, 547 distinct hashes, most-shared 1 |
-| Combined palette (`widgets/tests/test_combined_palette.py`) | ALL PASS — presence 36 LightGUI + 547 XFrame, self-test 583/583, real-mouse select + place |
-| Palette / layout (`widgets/tests/test_palette_layout.py`) | place 547/547, draw 547/547, PLACE_ALL 547/547, palette self-test 547/547, handle drags 12/12, interactive place/move/resize/delete PASS |
+| XFrame-only palette (`widgets/tests/test_combined_palette.py`) | ALL PASS — presence 547 XFrame, self-test 547/547, real-mouse select + place in the embedded canvas |
+| Palette / layout (`widgets/tests/test_palette_layout.py`) | OBSOLETE (step 6): the standalone layout window is deleted; the canvas is embedded in the designer. Last result before deletion: place 547/547, draw 547/547, PLACE_ALL 547/547, palette self-test 547/547, handle drags 12/12, interactive place/move/resize/delete PASS |
 | Full build (`widgets/build`, all 547 demos + palette + layout) | 0 warnings, 0 errors |
 | Doc examples (`tools/verify_doc_examples.py`, all docs) | 547/547 compile (66/66 Instrumentation) |
 | Per-widget pictures (`tools/render_widget_pics.py`) | 547/547 PASS, 0 FAIL; 66/66 picture links in this doc (`tools/link_widget_pics.py --check`) |
 | Composite (`widgets/build_composite.py`, `verify_composite.py`) | 24x23 grid, 5868x4842, 547 tiles, 0 blank, 0 mismatched, 0 bad labels |
-| Seam (`widgets/tests/test_layout_to_lightgui.py`) | ALL PASS — 547 entries, 136 mapped (same 136 as before; 0 of the 66 Instrumentation widgets map to a GTK counterpart, never forced), 411 unmapped, 34 approximate, generated project builds |
+| Seam (`widgets/tests/test_layout_to_lightgui.py`) | ALL PASS — 547 entries, 547 mapped, 0 unmapped, generated project builds |
 | Group drivers (each widget build + draw + click/key + clean exit) | Tanks 8/8, switches 12/12, lamps 12/12, gauges + panel 38/38 checks, digits + needles ALL PASS, segments ALL PASS — every driver exit 0 |
 
 One integration fix was needed: `widgets/palette/main_palette.cpp` had a

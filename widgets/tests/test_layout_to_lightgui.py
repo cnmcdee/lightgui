@@ -6,7 +6,7 @@ Steps:
   1. Build a layout file with all XFrame names (read from
      widgets/common/registry.h, the single source of truth).
   2. Run tools/layout_to_lightgui.py; check exit code, .fdj JSON,
-     every widget type is a real designer type, geometry preserved,
+     every widget type is a registry XFrame name, geometry preserved,
      every name accounted for (mapped or reported unmapped).
   3. Compile a small C++ harness against src/ that loads the
      .fdj with the real project_io and generates code with the real
@@ -30,16 +30,9 @@ WIDGETS = os.path.join(REPO, "widgets")
 DESIGNER_SRC = os.path.join(REPO, "src")
 CONVERTER = os.path.join(WIDGETS, "tools", "layout_to_lightgui.py")
 
-# The 36 designer types (src/model.h kTypes).
-DESIGNER_TYPES = {
-    "Button", "Label", "Entry", "Checkbutton", "Radiobutton", "Frame",
-    "Combobox", "Listbox", "Menubutton", "Canvas", "Scale", "Scrollbar",
-    "Text", "Toplevel", "Spreadsheet", "StockChart", "Memo", "GroupBox",
-    "Panel", "Image", "Shape", "Notebook", "ScrollBox", "Splitter",
-    "StatusBar", "ToolBar", "MenuBar", "SpinEdit", "TrackBar",
-    "ProgressBar", "DateTimePicker", "ColorBox", "ListView", "TreeView",
-    "StringGrid", "Plot",
-}
+# Step 5: .fdj is XFrame-only — widget types are registry XFrame
+# class names, not the 36 old GTK designer types (src/model.h kTypes).
+# The registry names are parsed from registry.h in main() below.
 
 HARNESS_CPP = r"""
 #include <cstdio>
@@ -103,8 +96,8 @@ def main():
     assert fdj["format"] == "lightgui" and fdj["version"] == 1
     by_type = {}
     for w in fdj["widgets"]:
-        if w["type"] not in DESIGNER_TYPES:
-            fail(f"widget {w['name']} has unknown designer type {w['type']}")
+        if w["type"] not in names:
+            fail(f"widget {w['name']} has unknown XFrame type {w['type']}")
         by_type.setdefault(w["type"], 0)
         by_type[w["type"]] += 1
     names_in = {w["name"] for w in fdj["widgets"]}
@@ -114,16 +107,16 @@ def main():
     assert len(btn) == 1, f"expected 1 GtkButton widget, got {len(btn)}"
     _i = names.index("GtkButton")
     assert (btn[0]["x"], btn[0]["y"], btn[0]["width"], btn[0]["height"]) == ((_i % 10) * 130, (_i // 10) * 90, 120, 40), btn[0]
-    sys.path.insert(0, os.path.join(WIDGETS, "tools"))
-    import layout_to_lightgui as conv
-    mapped_n = len(conv.MAPPING)
-    unmapped_n = N - mapped_n
+    # Step 5: the converter is the identity mapping — every registry
+    # name maps through, nothing is unmapped.
+    mapped_n = N
+    unmapped_n = 0
     assert len(fdj["widgets"]) == mapped_n, (
         f"expected {mapped_n} mapped widgets, got {len(fdj['widgets'])}")
     assert "unmapped" in r.stdout and str(unmapped_n) in r.stdout, (
         f"report should mention {unmapped_n} unmapped")
     print(f"PASS converter: {mapped_n} mapped, {unmapped_n} unmapped, "
-          f"{len(by_type)} designer types used, geometry preserved")
+          f"{len(by_type)} XFrame types used, geometry preserved")
 
     # 3. Real load + generate via the designer's own sources.
     harness_cpp = os.path.join(tmp, "harness.cpp")

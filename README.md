@@ -45,10 +45,10 @@ No Qt anywhere.
 - **547 XFrame widgets** — a second widget library of hand-drawn X11
   widgets in 11 sections (Gtk*, T*, Ind*, Stock*, Inst*, plus XGraph and
   XSpreadsheet), each with its own demo, all merged into the same IDE.
-- **Combined palette** — 583 entries (36 designer widgets + 547 XFrame
-  widgets) with 16×16 icons, a layout window that places any of them,
-  and a seam converter (`layout_to_lightgui.py`) that turns an XFrame
-  layout into a LightGUI project.
+- **XFrame-only palette** — 547 entries (all XFrame widgets) with
+  16×16 icons; the embedded canvas places the real widget class for
+  any of them. A seam converter (`layout_to_lightgui.py`) turns an
+  XFrame layout file into a LightGUI project (`.fdj`, XFrame-only).
 - **Project files** — JSON (`.fdj`), replacing the original's Python
   pickle format.
 
@@ -171,18 +171,13 @@ There are **two launch points**, and they are not the same thing:
 
 | Command | What it is | What you get |
 | ------- | ---------- | ------------ |
-| `./ide` | A launcher script (a small shell script, not a binary) | The **full IDE** — six windows: the designer (canvas, 36-widget palette, Object Inspector, Code view) **plus** the XFrame palette (547 widgets) and the XFrame layout window. This is the one to run for normal use. |
-| `./lightgui` | The compiled designer binary | The **designer alone** — four windows, no XFrame palette and no XFrame layout window. |
+| `./ide` | A launcher script (a small shell script, not a binary) | The **designer** (single process): designer window with the embedded XFrame canvas, the XFrame-only palette window (547 widgets), Object Inspector, Code view. This is the one to run for normal use. |
+| `./lightgui` | The compiled designer binary | The **designer alone**, run directly (same windows; `./ide` just builds first if asked). |
 
-`./ide` starts three processes — the XFrame palette, the XFrame layout
-window, and the designer — and cleans the first two up when the designer
-exits. `./ide --build` rebuilds both halves first; `./ide --no-xframe`
-skips the XFrame windows (the same as running `./lightgui`).
-
-**XFrame widgets need `./ide`.** The XFrame layout window is a separate
-process: if it is not running, there is nothing for an XFrame widget to
-place into. So run `./ide`, not `./lightgui`, when you want to place
-XFrame widgets.
+`./ide` is a single-process launcher now (step 6): it builds first
+only with `--build`, then execs `./lightgui`. The standalone XFrame
+palette/layout processes are gone — the canvas is embedded in the
+designer and the palette is its own window inside the same process.
 
 `make` builds the `lightgui` designer and all 547 XFrame widget demos
 (`make lightgui` builds just the designer, `make widgets` just the
@@ -245,9 +240,9 @@ make test
 ./tests/code_window_tests.sh
 ```
 
-The combined palette self-test covers all 583 entries (36 designer +
-547 XFrame); the debugger suite is 46 checks; the seam test maps 136 of
-the 547 widgets directly and verifies the rest pass through unmapped.
+The palette self-test covers all 547 XFrame entries; the debugger
+suite is 46 checks; the seam test maps all 547 widgets and verifies
+the generated project builds.
 
 ## Layout of the repo
 

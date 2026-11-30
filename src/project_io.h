@@ -11,6 +11,12 @@
 // the format tag. Property values are NOT validated here — the designer
 // re-validates every property through set_prop() when it rebuilds the
 // canvas, so a hand-edited file can't smuggle in bad values.
+//
+// XFrame-only (step 5): .fdj holds only XFrame widgets. On load, a widget
+// whose type is not a known XFrame class (e.g. a legacy GTK widget from
+// an old .fdj) is SKIPPED, not migrated — the load succeeds and the
+// skipped widgets are reported. Old .fdj files with GTK widgets are
+// dropped, never converted.
 
 #pragma once
 
