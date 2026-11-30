@@ -1873,35 +1873,7 @@ static GtkWidget* make_geo_spin(double value, double lo, double hi,
     return s;
 }
 
-// Fix 6: map an XFrame class name ("GtkButton", "TButton",
-// "GtkTextView") to the GTK palette key props_for()/events_for()
-// understand ("Button", "Text"). Case-insensitive match over the
-// palette keys, plus aliases where the names differ. "" when nothing
-// matches (common props + no events only).
-static std::string xframe_type_key(const std::string& cls) {
-    std::string s = cls;
-    if (s.rfind("xframe::", 0) == 0) s = s.substr(8);
-    if (s.rfind("Gtk", 0) == 0)
-        s = s.substr(3);
-    else if (s.rfind("T", 0) == 0 && s.size() > 1 && s[1] >= 'A' &&
-             s[1] <= 'Z')
-        s = s.substr(1);
-    std::string l;
-    for (char c : s)
-        l += (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
-    if (l == "textview") return "Text";
-    if (l == "spinbutton") return "SpinEdit";
-    if (l == "comboboxtext") return "Combobox";
-    if (l == "passwordentry" || l == "searchentry") return "Entry";
-    if (l == "togglebutton") return "Checkbutton";
-    for (const TypeInfo& t : kTypes) {
-        std::string k;
-        for (const char* p = t.key; *p; ++p)
-            k += (*p >= 'A' && *p <= 'Z') ? (char)(*p - 'A' + 'a') : *p;
-        if (k == l) return t.key;
-    }
-    return "";
-}
+// xframe_type_key() lives in events.h (shared with the generator).
 
 static GtkWidget* make_xframe_geo_spin(double value, double lo, double hi,
                                        const char* which) {
@@ -2121,16 +2093,24 @@ static void refresh_xframe_props() {
     gtk_widget_set_halign(ev_hdr, GTK_ALIGN_START);
     gtk_grid_attach(GTK_GRID(g_props_grid), ev_hdr, 0, row++, 2, 1);
     const std::vector<EventDef>& evs = events_for(key);
-    if (evs.empty()) {
+    const std::vector<EventDef>& raw_evs = raw_events_for(key);
+    std::vector<const EventDef*> all_evs;
+    for (const EventDef& d : evs) all_evs.push_back(&d);
+    for (const EventDef& d : raw_evs) all_evs.push_back(&d);
+    if (all_evs.empty()) {
         GtkWidget* note = gtk_label_new(
             no_events_note(key.empty() ? m.type : key).c_str());
         gtk_label_set_line_wrap(GTK_LABEL(note), TRUE);
         gtk_widget_set_halign(note, GTK_ALIGN_START);
         gtk_grid_attach(GTK_GRID(g_props_grid), note, 0, row++, 2, 1);
     }
-    for (const EventDef& d : evs) {
-        std::string text = std::string(d.signal) + "  →  " + d.handler +
-                           "()";
+    for (const EventDef* dp : all_evs) {
+        const EventDef& d = *dp;
+        // Flag 10: the Lazarus name leads; the stored GTK signal and
+        // handler stay visible so the generated stub is identifiable.
+        std::string text =
+            std::string(d.lazarus ? d.lazarus : d.signal) + "  (" +
+            d.signal + " → " + d.handler + "())";
         if (d.builtin) text += "  (always connected)";
         GtkWidget* c = gtk_check_button_new_with_label(text.c_str());
         bool on = d.builtin ||
@@ -2277,15 +2257,23 @@ static void refresh_props() {
     gtk_widget_set_halign(ev_hdr, GTK_ALIGN_START);
     gtk_grid_attach(GTK_GRID(g_props_grid), ev_hdr, 0, row++, 2, 1);
     const std::vector<EventDef>& evs = events_for(m.type);
-    if (evs.empty()) {
+    const std::vector<EventDef>& raw_evs = raw_events_for(m.type);
+    std::vector<const EventDef*> all_evs;
+    for (const EventDef& d : evs) all_evs.push_back(&d);
+    for (const EventDef& d : raw_evs) all_evs.push_back(&d);
+    if (all_evs.empty()) {
         GtkWidget* note = gtk_label_new(no_events_note(m.type).c_str());
         gtk_label_set_line_wrap(GTK_LABEL(note), TRUE);
         gtk_widget_set_halign(note, GTK_ALIGN_START);
         gtk_grid_attach(GTK_GRID(g_props_grid), note, 0, row++, 2, 1);
     }
-    for (const EventDef& d : evs) {
-        std::string text = std::string(d.signal) + "  →  " + d.handler +
-                           "()";
+    for (const EventDef* dp : all_evs) {
+        const EventDef& d = *dp;
+        // Flag 10: the Lazarus name leads; the stored GTK signal and
+        // handler stay visible so the generated stub is identifiable.
+        std::string text =
+            std::string(d.lazarus ? d.lazarus : d.signal) + "  (" +
+            d.signal + " → " + d.handler + "())";
         if (d.builtin) text += "  (always connected)";
         GtkWidget* c = gtk_check_button_new_with_label(text.c_str());
         bool on = d.builtin ||
@@ -5104,7 +5092,7 @@ static gboolean selftest_step(gpointer) {
         };
         // Wiring callback per signal (generator.cpp event_callback),
         // "" when the generator emits a stub with no wiring line.
-        auto wiring_cb = [](const std::string&, const std::string& sig)
+        auto wiring_cb = [](const std::string& type, const std::string& sig)
             -> std::string {
             if (sig == "clicked") return "on_click";
             if (sig == "toggled") return "on_toggled";
@@ -5116,7 +5104,10 @@ static gboolean selftest_step(gpointer) {
             if (sig == "day-selected") return "on_day_selected";
             if (sig == "month-changed") return "on_month_changed";
             if (sig == "color-set") return "on_color_set";
-            if (sig == "cursor-changed") return "on_selection_changed";
+            if (sig == "cursor-changed")
+                return (type == "Spreadsheet" || type == "StringGrid")
+                           ? "on_select_cell"
+                           : "on_selection_changed";
             if (sig == "delete-event") return "on_close";
             return "";
         };

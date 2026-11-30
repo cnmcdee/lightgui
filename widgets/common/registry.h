@@ -3,6 +3,8 @@
 // and a type-erased factory over all 547 XFrame widget classes.
 #pragma once
 
+#include <chrono>
+#include <functional>
 #include <memory>
 #include <string>
 #include <type_traits>
@@ -1246,6 +1248,19 @@ struct IWidget {
     virtual bool set_cursor_visible(bool) { return false; }
     virtual bool set_multi_select(bool) { return false; }
     virtual std::string get_text() { return ""; }
+    // Phase 2, Flag 10: raw pointer/keyboard callbacks, set by the
+    // generator on the Holder when the corresponding Lazarus event
+    // (OnMouseDown, OnMouseUp, OnMouseMove, OnKeyPress, OnDblClick) is
+    // connected. They live on the Holder (not the wrapped widget) so
+    // they work for every class with no per-class member. The Holder
+    // overrides below gate them: release only after a press on the
+    // same widget, motion only inside the widget, key only when the
+    // widget handled it, double-click two presses within 450 ms.
+    std::function<void(int, int, unsigned int)> on_mouse_down;
+    std::function<void(int, int, unsigned int)> on_mouse_up;
+    std::function<void(int, int)> on_mouse_move;
+    std::function<void(unsigned long, const char*)> on_key_press;
+    std::function<void()> on_double_click;
 };
 
 namespace detail {
@@ -1398,6 +1413,10 @@ struct has_get_text<T, std::void_t<decltype(std::declval<T&>().get_text())>> : s
 template <typename T>
 struct Holder : IWidget {
     T w;
+    // Double-click tracking (450 ms, same rule as the designer canvas)
+    // and press latching for the mouse-up gate (Flag 10).
+    std::chrono::steady_clock::time_point last_press_;
+    bool pressed_ = false;
     Holder(Display* d, int s, Window win, GC gc, SStyle_Manager* st,
            int x, int y, int ww, int hh)
         : w(d, s, win, gc, st, x, y, ww, hh) {}
@@ -1405,10 +1424,34 @@ struct Holder : IWidget {
     void set_style_name(const std::string& s) override { w.set_style_name(s); }
     void set_bounds(int x, int y, int ww, int hh) override { w.set_bounds(x, y, ww, hh); }
     bool contains(int x, int y) override { return w.contains(x, y); }
-    bool on_button_press(int x, int y, unsigned int b) override { return w.on_button_press(x, y, b); }
-    bool on_button_release(int x, int y, unsigned int b) override { return w.on_button_release(x, y, b); }
-    bool on_motion(int x, int y) override { return w.on_motion(x, y); }
-    bool on_key(KeySym k, const char* s) override { return w.on_key(k, s); }
+    bool on_button_press(int x, int y, unsigned int b) override {
+        bool handled = w.on_button_press(x, y, b);
+        auto now = std::chrono::steady_clock::now();
+        if (on_double_click &&
+            now - last_press_ < std::chrono::milliseconds(450))
+            on_double_click();
+        last_press_ = now;
+        pressed_ = true;
+        if (on_mouse_down) on_mouse_down(x, y, b);
+        return handled;
+    }
+    bool on_button_release(int x, int y, unsigned int b) override {
+        bool handled = w.on_button_release(x, y, b);
+        if (pressed_ && on_mouse_up) on_mouse_up(x, y, b);
+        pressed_ = false;
+        return handled;
+    }
+    bool on_motion(int x, int y) override {
+        bool handled = w.on_motion(x, y);
+        if (on_mouse_move && w.contains(x, y)) on_mouse_move(x, y);
+        return handled;
+    }
+    bool on_key(KeySym k, const char* s) override {
+        bool handled = w.on_key(k, s);
+        if (handled && on_key_press)
+            on_key_press((unsigned long)k, s);
+        return handled;
+    }
     int width() override { return w.width(); }
     int height() override { return w.height(); }
     bool set_text(const std::string& t) override {

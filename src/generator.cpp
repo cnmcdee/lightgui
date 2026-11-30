@@ -316,9 +316,12 @@ static const XFrameMap kXFrameMap[] = {
     {"Plot", "XGraph", "set_white_color_rgb", "", false, false},
 };
 
+// Fix 6: match the palette key OR the XFrame class name — snapshot
+// projects carry the class name ("GtkButton"), design-time projects the
+// palette key ("Button").
 static const XFrameMap* find_map(const std::string& key) {
     for (const XFrameMap& m : kXFrameMap)
-        if (key == m.key) return &m;
+        if (key == m.key || key == m.cls) return &m;
     return nullptr;
 }
 
@@ -489,7 +492,10 @@ static std::string tree_node_expr(const std::vector<std::string>& segs,
 
 static void emit_widget_props(std::ostringstream& o, const Widget& w,
                               const XFrameMap& m, const std::string& var) {
-    const std::string& t = w.type;
+    // Fix 6: snapshot projects carry the XFrame class name; the branches
+    // below are keyed by palette kind.
+    std::string kind = xframe_type_key(w.type);
+    const std::string& t = kind.empty() ? w.type : kind;
     auto has = [&](const std::string& n) {
         return w.props.count(n) && !w.props.at(n).empty();
     };
@@ -891,20 +897,30 @@ static std::string stub_name(const Widget& w, const std::string& signal) {
 // The XFrame callback member for (type, signal), or "" when the class
 // has none. `lambda_params` is the callback's parameter list for the
 // wiring lambda; `pass_args` is what the lambda forwards to the stub.
+// True when the signal is wired through a Holder callback (no ".w").
+static bool is_holder_event(const std::string& signal) {
+    return signal == "button-press" || signal == "button-release" ||
+           signal == "motion" || signal == "key-press" ||
+           signal == "double-click";
+}
+
 static std::string event_callback(const std::string& type,
                                   const std::string& signal,
                                   std::string& lambda_params,
                                   std::string& pass_args) {
     lambda_params = "";
     pass_args = "";
+    // Fix 6: snapshot projects carry the class name.
+    std::string kind = xframe_type_key(type);
+    const std::string& t = kind.empty() ? type : kind;
     if (signal == "clicked") return "on_click";
     if (signal == "toggled") {
         lambda_params = "bool";
         return "on_toggled";
     }
     if (signal == "changed") {
-        if (type == "Memo") return "on_change";
-        if (type == "Spreadsheet") {
+        if (t == "Memo") return "on_change";
+        if (t == "Spreadsheet") {
             lambda_params = "int col, int row";
             pass_args = "col, row";
             return "on_cell_change";
@@ -913,7 +929,7 @@ static std::string event_callback(const std::string& type,
     }
     if (signal == "activate") return "on_activate";
     if (signal == "value-changed") {
-        if (type == "SpinEdit") lambda_params = "double";
+        if (t == "SpinEdit") lambda_params = "double";
         return "on_value_changed";
     }
     if (signal == "row-selected") {
@@ -930,13 +946,48 @@ static std::string event_callback(const std::string& type,
         lambda_params = "Srgb";
         return "on_color_set";
     }
-    if (signal == "cursor-changed") return "on_selection_changed";
+    if (signal == "cursor-changed") {
+        // XSpreadsheet has no on_selection_changed; its selection
+        // callback is on_select_cell(col, row).
+        if (t == "Spreadsheet" || t == "StringGrid") {
+            lambda_params = "int col, int row";
+            pass_args = "col, row";
+            return "on_select_cell";
+        }
+        return "on_selection_changed";
+    }
     if (signal == "delete-event") return "on_close";
+    // Raw events (Flag 10): wired through the Holder callbacks
+    // (registry.h IWidget), not a per-class member.
+    if (signal == "button-press") {
+        lambda_params = "int x, int y, unsigned button";
+        pass_args = "x, y, button";
+        return "on_mouse_down";
+    }
+    if (signal == "button-release") {
+        lambda_params = "int x, int y, unsigned button";
+        pass_args = "x, y, button";
+        return "on_mouse_up";
+    }
+    if (signal == "motion") {
+        lambda_params = "int x, int y";
+        pass_args = "x, y";
+        return "on_mouse_move";
+    }
+    if (signal == "key-press") {
+        lambda_params = "unsigned long key, const char* text";
+        pass_args = "key, text";
+        return "on_key_press";
+    }
+    if (signal == "double-click") return "on_double_click";
     return "";
 }
 
 // Stub function definitions for one widget's connected signals.
 static void emit_event_stubs(std::ostringstream& o, const Widget& w) {
+    // Fix 6: snapshot projects carry the class name.
+    std::string kind = xframe_type_key(w.type);
+    const std::string& t = kind.empty() ? w.type : kind;
     for (const std::string& sig : w.signals) {
         const EventDef* d = find_event(w.type, sig);
         if (!d || d->builtin) continue;
@@ -963,22 +1014,37 @@ static void emit_event_stubs(std::ostringstream& o, const Widget& w) {
             continue;
         }
         std::string stub = stub_name(w, sig);
-        o << "void " << stub << "(";
-        if (w.type == "Spreadsheet" && sig == "changed")
-            o << "int col, int row";
-        o << ") {\n"
-          << "    std::printf(\"EVENT " << esc_c(w.name) << " " << esc_c(sig);
-        if (w.type == "Spreadsheet" && sig == "changed")
-            o << " col=%d row=%d\\n\", col, row";
-        else
-            o << "\\n\"";
-        o << ");\n}\n\n";
+        // Stub parameters and trace tail per (kind, signal). The
+        // Spreadsheet/StringGrid cell events carry (col, row); the raw
+        // pointer/key events carry their coordinates or key.
+        std::string params;
+        std::string tail = "\\n\"";
+        if ((t == "Spreadsheet" || t == "StringGrid") &&
+            (sig == "changed" || sig == "cursor-changed")) {
+            params = "int col, int row";
+            tail = " col=%d row=%d\\n\", col, row";
+        } else if (sig == "button-press" || sig == "button-release") {
+            params = "int x, int y, unsigned button";
+            tail = " x=%d y=%d button=%u\\n\", x, y, button";
+        } else if (sig == "motion") {
+            params = "int x, int y";
+            tail = " x=%d y=%d\\n\", x, y";
+        } else if (sig == "key-press") {
+            params = "unsigned long key, const char* text";
+            tail = " key=%lu text=%s\\n\", key, text ? text : \"\"";
+        }
+        o << "void " << stub << "(" << params << ") {\n"
+          << "    std::printf(\"EVENT " << esc_c(w.name) << " " << esc_c(sig)
+          << tail << ");\n}\n\n";
     }
 }
 
 // Wiring lines for one widget's connected signals (after construction).
 static void emit_event_wiring(std::ostringstream& o, const Widget& w,
                               const std::string& var) {
+    // Fix 6: snapshot projects carry the class name.
+    std::string kind = xframe_type_key(w.type);
+    const std::string& t = kind.empty() ? w.type : kind;
     for (const std::string& sig : w.signals) {
         const EventDef* d = find_event(w.type, sig);
         if (!d || d->builtin) continue;
@@ -1012,7 +1078,7 @@ static void emit_event_wiring(std::ostringstream& o, const Widget& w,
             continue;
         }
         std::string params, args;
-        std::string cb = event_callback(w.type, sig, params, args);
+        std::string cb = event_callback(t, sig, params, args);
         if (cb.empty()) {
             o << "    // NOTE: no XFrame callback for \"" << sig
               << "\" on this widget; " << stub_name(w, sig)
@@ -1020,7 +1086,10 @@ static void emit_event_wiring(std::ostringstream& o, const Widget& w,
             continue;
         }
         std::string stub = stub_name(w, sig);
-        o << "    " << var << ".w." << cb << " = [";
+        // Holder events live on the Holder itself (var), widget callbacks
+        // on the wrapped widget (var.w).
+        o << "    " << var << (is_holder_event(sig) ? "." : ".w.") << cb
+          << " = [";
         o << "](" << params << ") { " << stub << "(" << args << "); };\n";
     }
 }
