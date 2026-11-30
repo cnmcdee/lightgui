@@ -38,7 +38,7 @@ namespace {
 // (Same constants as the standalone layout; the 30px DPI-scaled size
 // from the cancelled handles subagent is NOT used.)
 enum { H_NW = 0, H_N, H_NE, H_E, H_SE, H_S, H_SW, H_W };
-const int kHandleSize = 16;
+const int kHandleSize = 13;
 const int kHandleHitPad = 8;
 
 long now_ms() {
