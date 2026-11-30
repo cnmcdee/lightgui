@@ -83,10 +83,13 @@ void xframe_core_key(XFrameCanvasCore* core, unsigned long key);
 void xframe_core_set_selected_type(XFrameCanvasCore* core, int index);
 int xframe_core_selected_type(XFrameCanvasCore* core);
 int xframe_core_selected_id(XFrameCanvasCore* core);
-// Inspector live-apply (Fix 6): store name=value on the placed widget,
-// then apply it live when the widget has a matching setter
-// (text/label/caption -> set_text, enabled, visible). Other names are
-// stored only. False when there is no such widget.
+// Inspector live-apply (Fix 6, extended Phase 1): store name=value on
+// the placed widget, then apply it live when the widget has a matching
+// setter -- text/label/caption, enabled, visible, the full generic set
+// (background/foreground/border/font via a per-widget style, plus the
+// type-specific setters), autosize and constraints. Names with no live
+// setter are stored only (anchors, tab order, cursor, tag, margins,
+// hints, font underline/strikeout). False when there is no such widget.
 bool xframe_core_apply_prop(XFrameCanvasCore* core, int id,
                             const std::string& name,
                             const std::string& value);

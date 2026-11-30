@@ -21,6 +21,7 @@
 #include <time.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -70,6 +71,11 @@ struct XFrameCanvasCore {
         std::unique_ptr<lg::IWidget> wdg;
         std::map<std::string, std::string> props;
         std::vector<std::string> signals;
+        // Per-widget style w{id}_style ("" = none yet; the widget then
+        // uses its placement border style, or the active style).
+        std::string style_name;
+        // True when place() created a border_<id> style for this widget.
+        bool has_border_style = false;
     };
     std::vector<Placed> placed;
     int next_id = 1;
@@ -101,6 +107,138 @@ XFrameCanvasCore::Placed* find_placed(XFrameCanvasCore* c, int id) {
     for (auto& p : c->placed)
         if (p.id == id) return &p;
     return nullptr;
+}
+
+// --- Phase 1 live-apply helpers ----------------------------------------
+// Prop accessors (the Inspector stores canonical strings: Bool is
+// "true"/"false", Color is "#rrggbb", Int/Double are plain numbers).
+bool parse_hex_color(const std::string& s, Srgb& out) {
+    if (s.size() != 7 || s[0] != '#') return false;
+    try {
+        out.r = std::stoi(s.substr(1, 2), nullptr, 16);
+        out.g = std::stoi(s.substr(3, 2), nullptr, 16);
+        out.b = std::stoi(s.substr(5, 2), nullptr, 16);
+    } catch (...) {
+        return false;
+    }
+    return true;
+}
+
+std::string prop_str(const XFrameCanvasCore::Placed* p,
+                     const std::string& name, const std::string& def) {
+    auto it = p->props.find(name);
+    return it == p->props.end() ? def : it->second;
+}
+
+bool prop_bool(const XFrameCanvasCore::Placed* p, const std::string& name,
+               bool def) {
+    auto it = p->props.find(name);
+    if (it == p->props.end()) return def;
+    return it->second == "true" || it->second == "1";
+}
+
+int prop_int(const XFrameCanvasCore::Placed* p, const std::string& name,
+             int def) {
+    auto it = p->props.find(name);
+    if (it == p->props.end()) return def;
+    try {
+        return std::stoi(it->second);
+    } catch (...) {
+        return def;
+    }
+}
+
+double prop_double(const XFrameCanvasCore::Placed* p,
+                   const std::string& name, double def) {
+    auto it = p->props.find(name);
+    if (it == p->props.end()) return def;
+    try {
+        return std::stod(it->second);
+    } catch (...) {
+        return def;
+    }
+}
+
+bool parse_int_strict(const std::string& s, int& out) {
+    try {
+        size_t pos = 0;
+        int v = std::stoi(s, &pos);
+        if (pos != s.size()) return false;
+        out = v;
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+bool parse_double_strict(const std::string& s, double& out) {
+    try {
+        size_t pos = 0;
+        double v = std::stod(s, &pos);
+        if (pos != s.size()) return false;
+        out = v;
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+// Clamp w/h to the widget's min/max constraints (Phase 1, section 1).
+// A 0 constraint means unset.
+void clamp_to_constraints(const XFrameCanvasCore::Placed* p, int& w,
+                          int& h) {
+    int minw = prop_int(p, "min-width", 0);
+    int minh = prop_int(p, "min-height", 0);
+    int maxw = prop_int(p, "max-width", 0);
+    int maxh = prop_int(p, "max-height", 0);
+    if (minw > 0 && w < minw) w = minw;
+    if (minh > 0 && h < minh) h = minh;
+    if (maxw > 0 && w > maxw) w = maxw;
+    if (maxh > 0 && h > maxh) h = maxh;
+}
+
+// Build the XLFD for a per-widget font (Phase 1, Flag 2) and return the
+// first candidate the X server actually has (XListFonts probe).
+// family "" = "fixed"; size is clamped to 6..72. Chain: family/size/
+// bold/italic, then oblique for italic, then plain, then fixed at the
+// requested size, then the fixed 13 default. A family starting with
+// '-' is a full XLFD pattern and is tried verbatim first.
+std::string font_xlfd_for(Display* dpy, const std::string& family,
+                          int size, bool bold, bool italic) {
+    if (size < 6) size = 6;
+    if (size > 72) size = 72;
+    std::string fam = family;
+    for (char& ch : fam) ch = (char)std::tolower((unsigned char)ch);
+    if (fam.empty()) fam = "fixed";
+    std::string weight = bold ? "bold" : "medium";
+    std::string slant = italic ? "i" : "r";
+    std::string sz = std::to_string(size);
+    std::vector<std::string> cands;
+    if (!fam.empty() && fam[0] == '-') {
+        cands.push_back(fam);
+    } else {
+        cands.push_back("-*-" + fam + "-" + weight + "-" + slant +
+                        "-normal--" + sz + "-*");
+        if (italic)
+            cands.push_back("-*-" + fam + "-" + weight + "-o-normal--" +
+                            sz + "-*");
+        cands.push_back("-*-" + fam + "-medium-r-normal--" + sz + "-*");
+    }
+    cands.push_back("-*-fixed-" + weight + "-" + slant + "-normal--" +
+                    sz + "-*");
+    if (italic)
+        cands.push_back("-*-fixed-" + weight + "-o-normal--" + sz + "-*");
+    cands.push_back("-*-fixed-medium-r-normal--" + sz + "-*");
+    cands.push_back("-misc-fixed-medium-r-normal--13-*");
+    for (const auto& pat : cands) {
+        int count = 0;
+        char** list = XListFonts(dpy, pat.c_str(), 1, &count);
+        if (list) {
+            XFreeFontNames(list);
+            if (count > 0) return pat;
+        }
+    }
+    return "-misc-fixed-medium-r-normal--13-*";
 }
 
 void handle_rect(const XFrameCanvasCore::Placed& p, int h, int& hx,
@@ -144,6 +282,7 @@ void apply_handle_drag(XFrameCanvasCore::Placed& p, int h, int dx, int dy) {
     }
     if (w < 24) w = 24;
     if (hh < 16) hh = 16;
+    clamp_to_constraints(&p, w, hh);
     if (x < 0) x = 0;
     if (y < 0) y = 0;
     p.x = x;
@@ -166,6 +305,105 @@ void write_state(XFrameCanvasCore* c) {
                 p.border_radius);
     }
     fclose(f);
+}
+
+// Rebuild the per-widget style w{id}_style from the current props
+// (Phase 1, section 3.2): background, foreground, border-width/
+// border-color/border-radius and the per-widget font. The style is
+// built on the placement border style when one exists, so a border
+// set at place time survives a background/font edit. The w style
+// always owns its font (add_widget_style loads it), so delete_style()
+// is safe on it; the border_<id> style shares its font and is NEVER
+// deleted. When no style-affecting prop is set any more, the w style
+// is deleted and the widget goes back to its border style (or the
+// active style).
+void rebuild_widget_style(XFrameCanvasCore* c,
+                          XFrameCanvasCore::Placed* p) {
+    Srgb fill{}, text{}, line{};
+    bool has_fill = parse_hex_color(prop_str(p, "background", ""), fill);
+    bool has_text = parse_hex_color(prop_str(p, "foreground", ""), text);
+    bool has_line = parse_hex_color(prop_str(p, "border-color", ""), line);
+    bool has_bw = p->props.count("border-width") != 0;
+    bool has_br = p->props.count("border-radius") != 0;
+    int bw = has_bw ? prop_int(p, "border-width", 0) : p->border_width;
+    int br = has_br ? prop_int(p, "border-radius", 0) : p->border_radius;
+    bool has_bw_val = has_bw || p->border_width > 0;
+    bool has_br_val = has_br || p->border_radius > 0;
+    std::string fam = prop_str(p, "font-name", "");
+    int fsize = prop_int(p, "font-size", 13);
+    bool bold = prop_bool(p, "font-bold", false);
+    bool italic = prop_bool(p, "font-italic", false);
+    bool font_custom = !fam.empty() || p->props.count("font-size") != 0 ||
+                       bold || italic;
+    bool any = has_fill || has_text || has_line || has_bw_val ||
+               has_br_val || font_custom;
+    std::string wname = "w" + std::to_string(p->id) + "_style";
+    if (!any) {
+        if (!p->style_name.empty()) {
+            c->styles->delete_style(p->style_name);
+            p->style_name.clear();
+            p->wdg->set_style_name(
+                p->has_border_style ? "border_" + std::to_string(p->id)
+                                    : "");
+        }
+        return;
+    }
+    std::string base = p->has_border_style
+                           ? "border_" + std::to_string(p->id)
+                           : "";
+    std::string xlfd = font_xlfd_for(c->dpy, fam, fsize, bold, italic);
+    if (!p->style_name.empty()) c->styles->delete_style(p->style_name);
+    std::string made = c->styles->add_widget_style(
+        base, wname, fill, has_fill, text, has_text, line, has_line,
+        br, has_br_val, bw, has_bw_val, xlfd);
+    if (made.empty()) {
+        // No font loaded: keep the previous style (or none).
+        p->style_name.clear();
+        return;
+    }
+    p->style_name = made;
+    p->wdg->set_style_name(made);
+}
+
+// Resize the widget to fit its caption/text (Phase 1, Flag 11).
+// Text-bearing widgets only; get_text() returns "" for the rest.
+// Measures the longest line with the widget's resolved style font.
+void apply_autosize(XFrameCanvasCore* c, XFrameCanvasCore::Placed* p) {
+    std::string text = p->wdg->get_text();
+    if (text.empty()) return;
+    SStyle st = c->styles->resolve(p->style_name);
+    XFontStruct* f = st.font_ ? st.font_ : c->font;
+    if (!f) return;
+    size_t best_start = 0, best_len = 0, cur_start = 0;
+    int lines = 1;
+    for (size_t i = 0; i <= text.size(); ++i) {
+        if (i == text.size() || text[i] == '\n') {
+            size_t len = i - cur_start;
+            if (len > best_len) {
+                best_len = len;
+                best_start = cur_start;
+            }
+            if (i != text.size()) {
+                lines++;
+                cur_start = i + 1;
+            }
+        }
+    }
+    int w = XTextWidth(f, text.c_str() + best_start, (int)best_len) + 16;
+    int h = (f->ascent + f->descent) * lines + 8;
+    clamp_to_constraints(p, w, h);
+    if (w < 24) w = 24;
+    if (h < 16) h = 16;
+    if (w != p->w || h != p->h) {
+        p->w = w;
+        p->h = h;
+        p->wdg->set_bounds(p->x, p->y, w, h);
+        write_state(c);
+    }
+}
+
+void maybe_autosize(XFrameCanvasCore* c, XFrameCanvasCore::Placed* p) {
+    if (prop_bool(p, "autosize", false)) apply_autosize(c, p);
 }
 
 }  // namespace
@@ -283,8 +521,9 @@ int xframe_core_place(XFrameCanvasCore* c, int type, int x, int y, int w,
     // Per-widget border: clone the active style, override the border
     // fields that are set, and point this widget at the clone, so its
     // own draw_polished() draws the rounded border (fill + outline).
-    if (c->border_width > 0 || !c->border_color.empty() ||
-        c->border_radius > 0) {
+    bool had_border = c->border_width > 0 || !c->border_color.empty() ||
+                      c->border_radius > 0;
+    if (had_border) {
         Srgb lc{0, 0, 0};
         bool has_color = false;
         if (c->border_color.size() == 7 && c->border_color[0] == '#') {
@@ -303,6 +542,7 @@ int xframe_core_place(XFrameCanvasCore* c, int type, int x, int y, int w,
     c->placed.push_back({id, type, x, y, w, h, c->border_width,
                          c->border_color, c->border_radius,
                          std::move(wdg), {}, {}});
+    c->placed.back().has_border_style = had_border;
     c->selected_id = id;
     c->handles_on = false;
     write_state(c);
@@ -328,6 +568,7 @@ bool xframe_core_resize_widget(XFrameCanvasCore* c, int id, int w, int h) {
     if (!p) return false;
     if (w < 24) w = 24;
     if (h < 16) h = 16;
+    clamp_to_constraints(p, w, h);
     p->w = w;
     p->h = h;
     p->wdg->set_bounds(p->x, p->y, w, h);
@@ -420,6 +661,11 @@ int xframe_core_selected_id(XFrameCanvasCore* c) {
     return c->selected_id;
 }
 
+// Full Inspector live-apply (Phase 1, section 3.2). The prop is
+// always stored; it is also applied live when the widget has a
+// matching setter. Returns false only when there is no such widget,
+// or the named setter does not exist on this widget (the prop is
+// still stored and the generator still emits it).
 bool xframe_core_apply_prop(XFrameCanvasCore* c, int id,
                             const std::string& name,
                             const std::string& value) {
@@ -427,11 +673,175 @@ bool xframe_core_apply_prop(XFrameCanvasCore* c, int id,
     XFrameCanvasCore::Placed* p = find_placed(c, id);
     if (!p) return false;
     p->props[name] = value;
-    if (name == "text" || name == "label" || name == "caption")
-        return p->wdg->set_text(value);
+    if (name == "text" || name == "label" || name == "caption") {
+        bool ok = p->wdg->set_text(value);
+        if (ok) maybe_autosize(c, p);
+        return ok;
+    }
     if (name == "enabled") return p->wdg->set_enabled(value == "true");
     if (name == "visible") return p->wdg->set_visible(value == "true");
-    return true;  // stored only; live-apply for other props is later work
+    // Style-affecting props: rebuild the per-widget style. The border
+    // props also keep the Placed border fields in sync (snapshot and
+    // place-file round-trip read them).
+    if (name == "background" || name == "foreground" ||
+        name == "border-width" || name == "border-color" ||
+        name == "border-radius" || name == "font-name" ||
+        name == "font-size" || name == "font-bold" ||
+        name == "font-italic") {
+        if (name == "border-width") p->border_width = prop_int(p, name, 0);
+        if (name == "border-color") p->border_color = value;
+        if (name == "border-radius") p->border_radius = prop_int(p, name, 0);
+        rebuild_widget_style(c, p);
+        if (name == "background") {
+            // Entry / TextView / Memo draw their body from their own
+            // fill_color_, not the style fill: drive those directly.
+            // (Label's fill_color_ is its selection highlight, not
+            // its background, so it is deliberately not in this list.)
+            Srgb f;
+            if (parse_hex_color(value, f)) {
+                const std::string& cls = lg::kWidgetNames[p->type];
+                if (cls == "GtkEntry" || cls == "GtkTextView" ||
+                    cls == "TMemo" || cls == "GtkPasswordEntry" ||
+                    cls == "GtkSearchEntry")
+                    p->wdg->set_fill_color(f);
+            }
+        }
+        if (name == "font-name" || name == "font-size" ||
+            name == "font-bold" || name == "font-italic")
+            maybe_autosize(c, p);
+        return true;
+    }
+    // Underline / strikeout have no X core-font rendering: stored
+    // only, emitted by the generator as a comment (see props.h).
+    if (name == "font-underline" || name == "font-strikeout")
+        return true;
+    // --- type-specific setters (via the C2 IWidget virtuals) ---
+    if (name == "value") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_value(v);
+        return true;
+    }
+    if (name == "minimum" || name == "maximum") {
+        // set_range(min, max) -- but GtkScrollbar's set_range means
+        // (upper, page), so gate by class name.
+        const std::string& cls = lg::kWidgetNames[p->type];
+        if (cls == "GtkScale" || cls == "GtkSpinButton") {
+            double mn = prop_double(p, "minimum", 0.0);
+            double mx = prop_double(p, "maximum", 100.0);
+            return p->wdg->set_range(mn, mx);
+        }
+        return true;
+    }
+    if (name == "step-increment") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_step(v);
+        return true;
+    }
+    if (name == "page-increment") {
+        double v = 0;
+        if (parse_double_strict(value, v))
+            return p->wdg->set_page_increment(v);
+        return true;
+    }
+    if (name == "page-size") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_page_size(v);
+        return true;
+    }
+    if (name == "lower") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_lower(v);
+        return true;
+    }
+    if (name == "upper") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_upper(v);
+        return true;
+    }
+    if (name == "fraction") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_fraction(v);
+        return true;
+    }
+    if (name == "digits") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_digits(v);
+        return true;
+    }
+    if (name == "active") {
+        // Integer index first (ComboBox), else bool (CheckButton).
+        int idx = 0;
+        if (parse_int_strict(value, idx)) {
+            if (p->wdg->set_active_index(idx)) return true;
+            return p->wdg->set_active(idx != 0);
+        }
+        return p->wdg->set_active(value == "true");
+    }
+    if (name == "items") return p->wdg->set_items(value);
+    if (name == "password") return p->wdg->set_password(value == "true");
+    if (name == "show-password")
+        return p->wdg->set_show_password(value == "true");
+    if (name == "direction") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_direction(v);
+        return true;
+    }
+    if (name == "cursor-visible")
+        return p->wdg->set_cursor_visible(value == "true");
+    if (name == "selection-mode")
+        return p->wdg->set_multi_select(value == "3");
+    if (name == "orientation")
+        return p->wdg->set_orientation_vertical(value != "0");
+    if (name == "draw-value")
+        return p->wdg->set_draw_value(value == "true");
+    if (name == "editable") return p->wdg->set_editable(value == "true");
+    if (name == "max-length") {
+        int v = 0;
+        if (parse_int_strict(value, v)) return p->wdg->set_max_length(v);
+        return true;
+    }
+    if (name == "placeholder-text")
+        return p->wdg->set_placeholder_text(value);
+    if (name == "wrap") return p->wdg->set_wrap(value == "true");
+    if (name == "wrap-mode") return p->wdg->set_wrap_mode(value != "0");
+    if (name == "xalign") {
+        double v = 0;
+        if (parse_double_strict(value, v)) return p->wdg->set_xalign(v);
+        return true;
+    }
+    if (name == "selectable")
+        return p->wdg->set_selectable(value == "true");
+    if (name == "inconsistent")
+        return p->wdg->set_inconsistent(value == "true");
+    if (name == "show-heading")
+        return p->wdg->set_show_heading(value == "true");
+    if (name == "show-day-names")
+        return p->wdg->set_show_day_names(value == "true");
+    if (name == "color") {
+        Srgb col;
+        if (parse_hex_color(value, col))
+            return p->wdg->set_color_rgb(col.r, col.g, col.b);
+        return true;
+    }
+    if (name == "autosize") {
+        if (value == "true") apply_autosize(c, p);
+        return true;
+    }
+    if (name == "min-width" || name == "min-height" ||
+        name == "max-width" || name == "max-height") {
+        int w = p->w, h = p->h;
+        clamp_to_constraints(p, w, h);
+        if (w != p->w || h != p->h) {
+            p->w = w;
+            p->h = h;
+            p->wdg->set_bounds(p->x, p->y, w, h);
+        }
+        return true;
+    }
+    // Model-only (stored + emitted by the generator; no live setter):
+    // anchor-top/left/right/bottom, align, tab-order, tab-stop,
+    // cursor, tag, margin-*, show-hint, hint/tooltip-text.
+    return true;
 }
 
 bool xframe_core_set_signal(XFrameCanvasCore* c, int id,
