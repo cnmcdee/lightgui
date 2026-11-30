@@ -337,10 +337,18 @@
           </object>
         </child>
         <child>
-          <object class="GtkGrid" id="props_grid">
-            <property name="row_spacing">4</property>
-            <property name="column_spacing">6</property>
+          <object class="GtkScrolledWindow" id="props_scrolled">
             <property name="visible">True</property>
+            <property name="hscrollbar_policy">never</property>
+            <property name="vscrollbar_policy">automatic</property>
+            <property name="vexpand">True</property>
+            <child>
+              <object class="GtkGrid" id="props_grid">
+                <property name="row_spacing">4</property>
+                <property name="column_spacing">6</property>
+                <property name="visible">True</property>
+              </object>
+            </child>
           </object>
         </child>
       </object>
