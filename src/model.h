@@ -48,6 +48,7 @@ inline const TypeInfo kTypes[] = {
     {"Frame",       "pal_frame",       200, 120, true },
     {"Combobox",    "pal_combobox",    160, 28,  true },
     {"Listbox",     "pal_listbox",     180, 110, true },
+    {"CheckListBox", "pal_checklistbox", 180, 110, true },
     {"Menubutton",  "pal_menubutton",  110, 30,  true },
     {"Canvas",      "pal_canvas",      200, 140, true },
     {"Scale",       "pal_scale",       160, 28,  true },
