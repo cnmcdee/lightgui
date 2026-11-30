@@ -13,6 +13,12 @@ rm -rf tests/out
 echo "== generating =="
 tests/gen_matrix tests/out || exit 1
 
+# Blank-lines guard: the generator must not emit a blank line after
+# every line of generated source. (The symptom was investigated
+# Nov 29, 2026 and does not reproduce in the current generator;
+# this guard pins the clean output so a regression fails loudly.)
+python3 tests/blank_lines_guard.py tests/out || exit 1
+
 pass=0; fail=0; failed=""
 for d in tests/out/*/; do
     name=$(basename "$d")
