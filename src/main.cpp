@@ -1943,6 +1943,11 @@ static void add_row(int row, const char* label, GtkWidget* control) {
     GtkWidget* lab = gtk_label_new(label);
     gtk_widget_set_halign(lab, GTK_ALIGN_START);
     gtk_grid_attach(GTK_GRID(g_props_grid), lab, 0, row, 1, 1);
+    // The control column expands to fill the panel width (like the
+    // Bulk parameter fields below the grid): without hexpand the
+    // controls sat at their natural width and the rest of the panel
+    // was wasted space.
+    gtk_widget_set_hexpand(control, TRUE);
     gtk_grid_attach(GTK_GRID(g_props_grid), control, 1, row, 1, 1);
 }
 
