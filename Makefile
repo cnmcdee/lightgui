@@ -26,20 +26,31 @@ MAKEFLAGS += -j$(NPROC)
 #   make            build the lightgui binary and all widget demos
 #   make lightgui   build ./lightgui only
 #   make widgets    build widgets/build (all widget demos + palette + layout)
-#   make install    install the XFrame widget headers (header-only) to
-#                   $(PREFIX)/include/lightgui so generated apps build
-#                   on any machine where LightGUI is installed
+#   make install    install LightGUI system-wide (needs root): the
+#                   XFrame widget headers to $(PREFIX)/include/lightgui
+#                   so generated apps build, the designer binary to
+#                   $(PREFIX)/bin, the UI + palette icons to
+#                   $(PREFIX)/share/lightgui, and a desktop entry +
+#                   icon so the app menu lists it. The widgets are
+#                   header-only, so there are no shared libraries and
+#                   no ldconfig step. Run from the designer via
+#                   Tools -> Install Libraries…, which prompts for the
+#                   root password (pkexec, sudo fallback).
 #   make test       run the layout -> LightGUI seam test (no display needed)
 #   make clean      remove built artefacts
 #   ./ide           start the designer (single process)
 .PHONY: all lightgui widgets install test clean
 
-# Install location for the XFrame widget headers. The widgets are
-# header-only (common/ + core/ + components/), so `make install`
-# just copies the headers; generated apps then build with
-# -I$(PREFIX)/include/lightgui (see src/generator.cpp).
+# Install locations. The widgets are header-only (common/ + core/ +
+# components/), so `make install` just copies the headers; generated
+# apps then build with -I$(PREFIX)/include/lightgui (see
+# src/generator.cpp). The designer binary, its Glade UI and the
+# palette .ico files go alongside so an installed `lightgui` runs
+# anywhere without the checkout.
 PREFIX ?= /usr/local
 INCLUDEDIR ?= $(PREFIX)/include/lightgui
+BINDIR ?= $(PREFIX)/bin
+SHAREDIR ?= $(PREFIX)/share/lightgui
 
 SRCS := $(wildcard src/*.cpp)
 OBJS := $(SRCS:.cpp=.o)
@@ -72,13 +83,31 @@ widgets:
 	# still build on all cores.
 	MAKEFLAGS= cmake --build widgets/build -j$(NPROC)
 
-install:
+install: lightgui
 	@echo "Installing LightGUI widget headers to $(INCLUDEDIR)"
 	@mkdir -p $(INCLUDEDIR)
 	@cd widgets && find common core components -name '*.h' | while read f; do \
 		install -D -m 644 "$$f" "$(INCLUDEDIR)/$$f"; \
 	done
 	@echo "Installed $$(find widgets/common widgets/core widgets/components -name '*.h' | wc -l) headers to $(INCLUDEDIR)"
+	@echo "Installing designer binary to $(BINDIR)"
+	@mkdir -p $(BINDIR)
+	@install -m 755 lightgui $(BINDIR)/lightgui
+	@echo "Installing designer UI + palette icons to $(SHAREDIR)"
+	@mkdir -p $(SHAREDIR)
+	@install -D -m 644 ui/designer.ui $(SHAREDIR)/designer.ui
+	@mkdir -p $(SHAREDIR)/icons
+	@cd widgets/icons && find . -name '*.ico' | while read f; do \
+		install -D -m 644 "$$f" "$(SHAREDIR)/icons/$$f"; \
+	done
+	@echo "Installed $$(find widgets/icons -name '*.ico' | wc -l) palette icons to $(SHAREDIR)/icons"
+	@echo "Installing desktop entry + icon"
+	@mkdir -p $(PREFIX)/share/applications $(PREFIX)/share/icons/hicolor/512x512/apps
+	@install -D -m 644 lightgui.desktop $(PREFIX)/share/applications/lightgui.desktop
+	@install -D -m 644 flatpak/icon.png $(PREFIX)/share/icons/hicolor/512x512/apps/lightgui.png
+	@-update-desktop-database $(PREFIX)/share/applications 2>/dev/null; true
+	@-gtk-update-icon-cache -q $(PREFIX)/share/icons/hicolor 2>/dev/null; true
+	@echo "Installed LightGUI: binary $(BINDIR)/lightgui, headers $(INCLUDEDIR), data $(SHAREDIR)"
 
 test:
 	python3 widgets/tests/test_layout_to_lightgui.py
