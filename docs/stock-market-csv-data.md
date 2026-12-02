@@ -18,8 +18,9 @@ one-call way to use it.
 | OHLC / price charts (8) | StockCandlestickChart, StockOHLCBarChart, StockLineChart, StockAreaChart, StockHeikinAshi, StockRenko, StockHollowCandles, StockBaselineChart | `load_csv(path, error)` |
 | Volume / flow indicators (7) | StockVolumeBars, StockVolumeCandles, StockVolumeProfile, StockAccumulationDistribution, StockMoneyFlowChart, StockOBVChart, StockVWAP | `load_csv(path, error)` |
 | Comparative plotting (8) | StockOverlayChart, StockMultiSymbolChart, StockIndexedComparison, StockRelativePerformance, StockRatioChart, StockSpreadChart, StockCorrelationView, StockSectorComparison | `add_series_csv(path, name, error)` |
+| Indicators (250) | All `Ind*` widgets (IndSMA, IndRSI, IndMACD, IndBollingerBands, …) | `load_csv(path, error)` — recomputes the indicator lines from the file |
 
-Two groups are **not** covered, on purpose:
+One group is **not** covered, on purpose:
 
 - **Drawing / annotation tools (14)** — StockTrendline, StockFibRetracement,
   StockFibExtension, StockPitchfork, StockParallelChannel, StockRectangle,
@@ -30,12 +31,6 @@ Two groups are **not** covered, on purpose:
   (their `set_series`), which you can replace with
   `set_series(xframe::load_ohlcv_csv(path, err))`, but they have no
   `load_csv` of their own because there is no series to plot.
-- **The 250 `Ind*` indicator widgets** take a series only through their
-  constructor — they have no `set_series` at all. Pass a loaded series
-  there (see [Indicators](#indicators-constructor-only) below). Adding a
-  `set_series` to all 250 is a separate job: each one recomputes its own
-  lines from the series in its constructor, so there is no single generic
-  setter to add.
 
 ## The CSV format
 
@@ -90,6 +85,11 @@ all reproducible, no network:
   `StockHeikinAshi` rebuilds its Heikin-Ashi candles and `StockRenko`
   rebuilds its bricks from whatever series is set; `StockBaselineChart`
   resets its baseline to the first bar's close.
+- **Indicators (250):** constructor default
+  `xframe::make_seeded_series(250)` — 250 bars, same generator as the OHLC
+  group. Each widget recomputes its own lines from that series in the
+  constructor (see [Indicators](#indicators-load_csv--set_series) below);
+  loading a CSV replaces the series and recomputes the lines.
 - **Comparative widgets (8):** the constructor seeds two or three named
   series — `SYM-A` (`make_seeded_series(60, 42)`), `SYM-B` (seed 7),
   `SYM-C` (seed 99) — so the multi-line / comparison rendering is visible
@@ -116,7 +116,8 @@ if (!w.load_csv("aapl_30d.csv", err)) {
 }
 ```
 
-`load_csv` is the same shape on all 15 single-series widgets
+`load_csv` is the same shape on all 15 single-series widgets — and on
+all 250 `Ind*` indicators (see [Indicators](#indicators-load_csv--set_series)):
 (`StockCandlestickChart`, `StockOHLCBarChart`, `StockLineChart`,
 `StockAreaChart`, `StockHeikinAshi`, `StockRenko`, `StockHollowCandles`,
 `StockBaselineChart`, `StockVolumeBars`, `StockVolumeCandles`,
@@ -184,22 +185,62 @@ candles for `StockHeikinAshi`, bricks for `StockRenko` (30 CSV bars build
 25 bricks at the default brick size), and the longest series length for
 the comparative widgets.
 
-## Indicators (constructor only)
+## Indicators (`load_csv` / `set_series`)
 
-The 250 `Ind*` widgets have no `set_series`; give them the loaded series
-at construction:
+All 250 `Ind*` widgets take CSV data the same way the single-series
+charts do — `load_csv`, `set_series`, `clear_series`, `series()` — with
+one difference: an indicator does not plot the bars themselves, it plots
+lines *computed from* the bars (SMA, RSI, Bollinger bands, …), so setting
+a series recomputes those lines from the new bars.
 
 ```cpp
 #include "IndSMA.h"
+
+IndSMA w(display, screen, window, gc, &styles, 20, 20, 760, 520);
+std::string err;
+if (!w.load_csv("aapl_30d.csv", err)) {
+    std::fprintf(stderr, "cannot load CSV: %s\n", err.c_str());
+    // The old series is untouched: the widget keeps drawing what it had.
+} else {
+    w.draw();  // now plots the SMA of the CSV closes; view resets
+}
+```
+
+How it works, per widget:
+
+- The constructor still computes the lines once, from the constructor
+  series (default: the seeded template, 250 bars). `set_series` stores
+  the new series, resets the view (`reset_view()`, where the widget has
+  one), and recomputes the lines with the widget's own formula and its
+  stored parameters (period, multiplier, fast/slow, …) — the parameters
+  that used to be constructor-only are now stored as members, so a
+  reloaded series uses the same settings the widget was built with.
+- `load_csv` loads the file with `xframe::load_ohlcv_csv` and, on
+  success, calls `set_series`. On failure it returns `false` and leaves
+  the series — and the lines — unchanged.
+- `clear_series()` empties the series (and the lines); the widget draws
+  its empty frame. The seeded template is only the constructor default —
+  `clear_series` does not restore it. To get the template back, call
+  `set_series(xframe::make_seeded_series(250))`.
+- Passing a loaded series to the constructor still works, exactly as
+  before:
+
+```cpp
 std::string err;
 auto series = xframe::load_ohlcv_csv("aapl_30d.csv", err);
 IndSMA w(display, screen, window, gc, &styles, 20, 20, 760, 520, series);
 w.draw();
 ```
 
-The indicator is computed from the series in the constructor, so a series
-loaded from CSV plots exactly like the seeded template one — only the
-values differ.
+Two things to know:
+
+- **Line colours reset on recompute.** `set_line_color(i, c)` tints are
+  part of the rebuilt lines, so a `set_series` / `load_csv` restores the
+  widget's default line colours. Re-apply tints after loading if you
+  customised them.
+- **Warm-up bars stay NaN.** A 30-row CSV into a period-20 indicator
+  leaves the first 19 line values NaN, exactly as the template series
+  does — only the values differ, never the shape of the computation.
 
 ## The designer's own CSV support (different thing)
 
@@ -249,3 +290,14 @@ nanoseconds), plus the plain `date,open,high,low,close,volume` layout.
   and checks the CSV shot is non-blank, differs from the template shot
   (the plot follows the file), reports 30 items, and that a missing file
   exits without touching the series. Result: **23/23 widgets PASS**.
+- `widgets/tests/ind_csv_harness.cpp` + `widgets/tests/test_ind_csv.py`
+  — the same treatment for all 250 `Ind*` indicators: per-widget harness
+  (template dump → `load_csv` 30-row fixture → `set_series` 1170-row
+  Massive fixture → failed load leaves the series untouched →
+  `clear_series` empties lines and draws clean) plus template-vs-CSV
+  screenshots for a 39-widget sample and a rebuild of all 250 demo
+  mains. Result: **250/250 harnesses build, 250/250 numeric PASS,
+  39/39 screenshots PASS, 250/250 demo mains build**. (One generator bug
+  found en route: a `signal` parameter colliding with a result-struct
+  field was rewritten to `result.signal_` in IndMACD — fixed, and the
+  generator now skips identifiers after `.` / `->`.)

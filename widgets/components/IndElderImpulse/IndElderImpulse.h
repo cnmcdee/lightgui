@@ -211,6 +211,25 @@ private:
     int grid_divisions_ = 4;
     Srgb overlay_candle_color_ = Srgb{180, 180, 180};
 
+    // Series parameters stored for recompute_lines() (these were
+    // constructor-only before the CSV series API).
+    int ema_period_ = 13;
+    int fast_ = 12;
+    int slow_ = 26;
+    // Rebuild lines_ (and line_names_/line_colors_ where present)
+    // from series_ with the stored parameters. Called by the
+    // constructor and by set_series().
+    void recompute_lines() {
+        lines_.clear();
+        line_names_.clear();
+        line_colors_.clear();
+        std::vector<double> result = xframe::ind_elder_impulse(series_, ema_period_, fast_, slow_);
+        lines_.push_back(result);
+        line_names_.push_back("ElderImpulse");
+        line_colors_.push_back(Srgb{0, 100, 200});
+
+    }
+
 public:
     IndElderImpulse(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
             int x, int y, int width, int height, const xframe::OHLCVSeries& series = xframe::make_seeded_series(250), int ema_period = 13, int fast = 12, int slow = 26)
@@ -227,13 +246,31 @@ public:
         name_ = "IndElderImpulse";
         text_ = "ElderImpulse";
         series_ = series;
-        std::vector<double> result = xframe::ind_elder_impulse(series, ema_period, fast, slow);
-        lines_.push_back(result);
-        line_names_.push_back("ElderImpulse");
-        line_colors_.push_back(Srgb{0, 100, 200});
-
         view_count_ = (double)item_count();
+        ema_period_ = ema_period;
+        fast_ = fast;
+        slow_ = slow;
+        recompute_lines();
     }
+    // Series API (CSV): replace the plotted series and recompute the
+    // indicator lines from it — same shape as the Stock* chart widgets
+    // (see docs/stock-market-csv-data.md). load_csv leaves the old
+    // series untouched on failure; clear_series() empties the series
+    // (the seeded template is only the constructor default).
+    void set_series(const xframe::OHLCVSeries& s) {
+        series_ = s;
+        reset_view();
+        recompute_lines();
+    }
+    bool load_csv(const std::string& path, std::string& error) {
+        xframe::OHLCVSeries s = xframe::load_ohlcv_csv(path, error);
+        if (!error.empty()) return false;
+        set_series(s);
+        return true;
+    }
+    void clear_series() { set_series(xframe::OHLCVSeries{}); }
+    const xframe::OHLCVSeries& series() const { return series_; }
+
 
     ~IndElderImpulse() {}
 

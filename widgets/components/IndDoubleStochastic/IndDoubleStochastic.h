@@ -199,6 +199,25 @@ private:
     int line_width_ = 2;
     int grid_divisions_ = 4;
 
+    // Series parameters stored for recompute_lines() (these were
+    // constructor-only before the CSV series API).
+    int period_ = 14;
+    int short_period_ = 5;
+    int smooth_ = 3;
+    // Rebuild lines_ (and line_names_/line_colors_ where present)
+    // from series_ with the stored parameters. Called by the
+    // constructor and by set_series().
+    void recompute_lines() {
+        lines_.clear();
+        line_names_.clear();
+        line_colors_.clear();
+        std::vector<double> result = xframe::ind_double_stochastic(series_, period_, short_period_, smooth_);
+        lines_.push_back(result);
+        line_names_.push_back("DoubleStochastic");
+        line_colors_.push_back(Srgb{0, 100, 200});
+
+    }
+
 public:
     IndDoubleStochastic(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
             int x, int y, int width, int height, const xframe::OHLCVSeries& series = xframe::make_seeded_series(250), int period = 14, int short_period = 5, int smooth = 3)
@@ -215,13 +234,31 @@ public:
         name_ = "IndDoubleStochastic";
         text_ = "DoubleStochastic";
         series_ = series;
-        std::vector<double> result = xframe::ind_double_stochastic(series, period, short_period, smooth);
-        lines_.push_back(result);
-        line_names_.push_back("DoubleStochastic");
-        line_colors_.push_back(Srgb{0, 100, 200});
-
         view_count_ = (double)item_count();
+        period_ = period;
+        short_period_ = short_period;
+        smooth_ = smooth;
+        recompute_lines();
     }
+    // Series API (CSV): replace the plotted series and recompute the
+    // indicator lines from it — same shape as the Stock* chart widgets
+    // (see docs/stock-market-csv-data.md). load_csv leaves the old
+    // series untouched on failure; clear_series() empties the series
+    // (the seeded template is only the constructor default).
+    void set_series(const xframe::OHLCVSeries& s) {
+        series_ = s;
+        reset_view();
+        recompute_lines();
+    }
+    bool load_csv(const std::string& path, std::string& error) {
+        xframe::OHLCVSeries s = xframe::load_ohlcv_csv(path, error);
+        if (!error.empty()) return false;
+        set_series(s);
+        return true;
+    }
+    void clear_series() { set_series(xframe::OHLCVSeries{}); }
+    const xframe::OHLCVSeries& series() const { return series_; }
+
 
     ~IndDoubleStochastic() {}
 

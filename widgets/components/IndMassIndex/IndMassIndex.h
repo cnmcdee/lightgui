@@ -156,6 +156,15 @@ private:
     Srgb candle_up_color_ = Srgb{0, 150, 0};
     Srgb candle_down_color_ = Srgb{200, 30, 30};
 
+    // Rebuild lines_ (and line_names_/line_colors_ where present)
+    // from series_ with the stored parameters. Called by the
+    // constructor and by set_series().
+    void recompute_lines() {
+        lines_.clear();
+        auto result = ind_mass_index(series_, period_);
+        lines_.push_back(Line{"MassIndex", Srgb{150, 0, 150}, result});
+    }
+
 public:
     std::function<void(double, double)> on_view_change;
     IndMassIndex(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles,
@@ -164,9 +173,27 @@ public:
         : display_(display), screen_(screen), window_(window), gc_(gc), styles_(styles),
           x1_(x), y1_(y), x2_(x + width), y2_(y + height), series_(series),
           period_(period), mult_(mult) {
-    auto result = ind_mass_index(series, period);
-    lines_.push_back(Line{"MassIndex", Srgb{150, 0, 150}, result});
+    recompute_lines();
     }
+    // Series API (CSV): replace the plotted series and recompute the
+    // indicator lines from it — same shape as the Stock* chart widgets
+    // (see docs/stock-market-csv-data.md). load_csv leaves the old
+    // series untouched on failure; clear_series() empties the series
+    // (the seeded template is only the constructor default).
+    void set_series(const xframe::OHLCVSeries& s) {
+        series_ = s;
+        reset_view();
+        recompute_lines();
+    }
+    bool load_csv(const std::string& path, std::string& error) {
+        xframe::OHLCVSeries s = xframe::load_ohlcv_csv(path, error);
+        if (!error.empty()) return false;
+        set_series(s);
+        return true;
+    }
+    void clear_series() { set_series(xframe::OHLCVSeries{}); }
+    const xframe::OHLCVSeries& series() const { return series_; }
+
     ~IndMassIndex() {}
     void set_bounds(int x, int y, int width, int height) { x1_ = x; y1_ = y; x2_ = x + width; y2_ = y + height; }
     int width() { return x2_ - x1_; }

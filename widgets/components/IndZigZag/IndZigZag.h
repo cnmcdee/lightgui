@@ -232,17 +232,43 @@ private:
     Srgb candle_down_color_ = Srgb{210, 130, 130};
     int point_size_ = 5;
 
+    // Rebuild lines_ (and line_names_/line_colors_ where present)
+    // from series_ with the stored parameters. Called by the
+    // constructor and by set_series().
+    void recompute_lines() {
+        lines_.clear();
+        line_names_.clear();
+        line_colors_.clear();
+
+        lines_.push_back(ind_zigzag(series_, deviation_));
+        line_names_.push_back("ZigZag(5%)");
+        line_colors_.push_back(Srgb{200, 30, 30});
+    }
+
 public:
     IndZigZag(Display* display, int screen, Window window, GC gc, SStyle_Manager* styles, int x, int y, int width, int height, const OHLCVSeries& series = xframe::make_seeded_series(250), double deviation = 5.0)
         : display_(display), screen_(screen), window_(window), gc_(gc), styles_(styles),
           x1_(x), y1_(y), x2_(x + width), y2_(y + height), series_(series) {
         deviation_ = deviation;
-
-        lines_.push_back(ind_zigzag(series, deviation_));
-        line_names_.push_back("ZigZag(5%)");
-        line_colors_.push_back(Srgb{200, 30, 30});
-
+        recompute_lines();
     }
+    // Series API (CSV): replace the plotted series and recompute the
+    // indicator lines from it — same shape as the Stock* chart widgets
+    // (see docs/stock-market-csv-data.md). load_csv leaves the old
+    // series untouched on failure; clear_series() empties the series
+    // (the seeded template is only the constructor default).
+    void set_series(const xframe::OHLCVSeries& s) {
+        series_ = s;
+        recompute_lines();
+    }
+    bool load_csv(const std::string& path, std::string& error) {
+        xframe::OHLCVSeries s = xframe::load_ohlcv_csv(path, error);
+        if (!error.empty()) return false;
+        set_series(s);
+        return true;
+    }
+    void clear_series() { set_series(xframe::OHLCVSeries{}); }
+
     ~IndZigZag() {}
     void set_bounds(int x, int y, int w, int h) { x1_ = x; y1_ = y; x2_ = x + w; y2_ = y + h; }
     int width() { return x2_ - x1_; } int height() { return y2_ - y1_; }
