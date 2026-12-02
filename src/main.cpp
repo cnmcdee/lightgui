@@ -1905,6 +1905,7 @@ static void on_prop_enum_changed(GtkComboBoxText*, gpointer binding);
 static void on_prop_pick_clicked(GtkButton*, gpointer binding);
 static void on_prop_font_clicked(GtkButton*, gpointer binding);
 static void on_xframe_selection_changed(int id);
+static void on_xframe_placed(int id);
 static void on_xframe_motion();
 static void on_xframe_spin_changed(GtkSpinButton*, gpointer which);
 static void on_xframe_delete_clicked(GtkButton*, gpointer);
@@ -3343,6 +3344,13 @@ static std::string xframe_icons_dir() {
 
 static void on_xframe_palette_clicked(GtkButton*, gpointer data) {
     const XFramePaletteEntry* e = (const XFramePaletteEntry*)data;
+    // Clicking the already-selected entry again cancels placement.
+    if (xframe_canvas_selected_type() == e->index) {
+        xframe_canvas_set_selected_type(-1, nullptr);
+        g_xframe_selected.clear();
+        status("Placement cancelled");
+        return;
+    }
     xframe_canvas_set_selected_type(e->index, e->name);
     xframe_canvas_set_border(g_xframe_border_width,
                              colour_to_hex(g_xframe_border_color),
@@ -3516,6 +3524,21 @@ static void palette_window_show() {
 
 static void palette_window_hide() {
     if (g_palette_window) gtk_widget_hide(g_palette_window);
+}
+
+// Escape in the palette window cancels an armed placement (the palette
+// is its own top-level window, so the canvas key handler never sees
+// the key when the palette has focus).
+static gboolean on_palette_window_key_press(GtkWidget*, GdkEventKey* e,
+                                            gpointer) {
+    if (e->keyval == GDK_KEY_Escape &&
+        xframe_canvas_selected_type() >= 0) {
+        xframe_canvas_set_selected_type(-1, nullptr);
+        g_xframe_selected.clear();
+        status("Placement cancelled");
+        return TRUE;
+    }
+    return FALSE;
 }
 
 static gboolean on_palette_window_delete(GtkWidget*, GdkEvent*,
@@ -6616,6 +6639,28 @@ static gboolean selftest_step(gpointer) {
 
 // ------------------------------------------------------- main
 
+// A widget was just placed by a canvas click: refresh the code view
+// so the generated code shows it at once (Lazarus-style sync), and
+// clear the armed palette entry (single-placement).
+static void on_xframe_placed(int id) {
+    g_xframe_selected.clear();
+    std::string name;
+    for (const XFramePlacedInfo& info : xframe_canvas_placed())
+        if (info.id == id) {
+            char buf[64];
+            std::snprintf(buf, sizeof buf, "%s_%03d", info.name.c_str(),
+                          info.id);
+            name = buf;
+            break;
+        }
+    refresh_code_view();
+    status(name.empty()
+               ? std::string("Widget placed - placement off; select a "
+                             "widget to place another")
+               : "Placed " + name +
+                     " - placement off; select a widget to place another");
+}
+
 int main(int argc, char** argv) {
     gtk_init(&argc, &argv);
 
@@ -6705,6 +6750,10 @@ int main(int argc, char** argv) {
         xframe_canvas_set_selection_callback(
             +[](int id, void*) { on_xframe_selection_changed(id); },
             nullptr);
+        // A widget placed by a canvas click refreshes the code view
+        // at once (Lazarus-style sync) and disarms placement.
+        xframe_canvas_set_placed_callback(
+            +[](int id, void*) { on_xframe_placed(id); }, nullptr);
         xframe_canvas_set_motion_callback(
             +[](void*) { on_xframe_motion(); }, nullptr);
     }
@@ -6812,6 +6861,8 @@ int main(int argc, char** argv) {
     }
     g_signal_connect(g_palette_window, "delete-event",
                      G_CALLBACK(on_palette_window_delete), nullptr);
+    g_signal_connect(g_palette_window, "key-press-event",
+                     G_CALLBACK(on_palette_window_key_press), nullptr);
     // View menu -> object inspector window (show/hide toggle).
     GObject* mi_insp = gtk_builder_get_object(builder, "mi_view_inspector");
     if (mi_insp) {

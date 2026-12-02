@@ -43,9 +43,21 @@ void* s_empty_click_data = nullptr;
 
 void (*s_selection_cb)(int, void*) = nullptr;
 void* s_selection_data = nullptr;
+void (*s_placed_cb)(int, void*) = nullptr;
+void* s_placed_data = nullptr;
 int s_last_notified_sel = -1;
 void (*s_motion_cb)(void*) = nullptr;
 void* s_motion_data = nullptr;
+
+// Sync the palette-selection mirror from the core (the core clears
+// the pending type when a widget is placed or Escape is pressed).
+void sync_sel_type_from_core() {
+    if (!s_core) return;
+    int t = xframe_core_selected_type(s_core);
+    if (t == s_sel_type) return;
+    s_sel_type = t;
+    if (t < 0) s_sel_name.clear();
+}
 
 // Fix 6: tell the designer when the canvas selection changed (and only
 // then) so the Inspector can follow it.
@@ -116,9 +128,17 @@ gboolean on_area_button_press(GtkWidget* area, GdkEventButton* ev,
     // Take keyboard focus so Delete/Escape reach the canvas (same as
     // the standalone layout window).
     gtk_widget_grab_focus(area);
+    int before = xframe_core_count(s_core);
     int rc = xframe_core_button_press(s_core, (int)ev->x, (int)ev->y,
                                       ev->button);
     maybe_notify_selection();
+    // A placement happened: tell the designer (code-view sync) and
+    // drop the armed palette type (single-placement).
+    if (xframe_core_count(s_core) > before) {
+        if (s_placed_cb)
+            s_placed_cb(xframe_core_selected_id(s_core), s_placed_data);
+    }
+    sync_sel_type_from_core();
     if (rc == 1 && s_empty_click_cb)
         s_empty_click_cb(s_empty_click_data);
     return TRUE;  // do not let the GtkFixed also see the click
@@ -145,6 +165,7 @@ gboolean on_area_key_press(GtkWidget*, GdkEventKey* ev, gpointer) {
         if (s_core) {
             xframe_core_key(s_core, (KeySym)ev->keyval);
             maybe_notify_selection();
+            sync_sel_type_from_core();
         }
         return TRUE;
     }
@@ -327,4 +348,10 @@ void xframe_canvas_set_selection_callback(void (*cb)(int id, void*),
 void xframe_canvas_set_motion_callback(void (*cb)(void*), void* data) {
     s_motion_cb = cb;
     s_motion_data = data;
+}
+
+void xframe_canvas_set_placed_callback(void (*cb)(int id, void*),
+                                       void* data) {
+    s_placed_cb = cb;
+    s_placed_data = data;
 }

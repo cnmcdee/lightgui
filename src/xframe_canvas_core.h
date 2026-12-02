@@ -78,8 +78,9 @@ void xframe_core_motion(XFrameCanvasCore* core, int x, int y);
 void xframe_core_key(XFrameCanvasCore* core, unsigned long key);
 
 // Palette -> canvas, in-process: the widget type to place on the next
-// click on empty canvas space (-1 = none). Persists across placements
-// (click repeatedly to place many), like the standalone layout.
+// click on empty canvas space (-1 = none). Single-placement: placing
+// one widget clears the type, and Escape clears it too, so placement
+// mode never sticks.
 void xframe_core_set_selected_type(XFrameCanvasCore* core, int index);
 int xframe_core_selected_type(XFrameCanvasCore* core);
 int xframe_core_selected_id(XFrameCanvasCore* core);

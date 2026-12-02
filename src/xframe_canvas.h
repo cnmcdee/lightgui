@@ -96,3 +96,7 @@ void xframe_canvas_set_selection_callback(void (*cb)(int id, void*),
 // Called on canvas pointer motion (Fix 6: the Inspector geometry spins
 // follow drags).
 void xframe_canvas_set_motion_callback(void (*cb)(void*), void* data);
+// Called with the id of a widget just placed by a canvas click, so the
+// designer can refresh the code view (Lazarus-style sync).
+void xframe_canvas_set_placed_callback(void (*cb)(int id, void*),
+                                       void* data);

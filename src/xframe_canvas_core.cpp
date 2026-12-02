@@ -1540,7 +1540,15 @@ int xframe_core_button_press(XFrameCanvasCore* c, int x, int y,
         int hh = lg::kWidgetDefaultH[c->sel_type];
         int id = xframe_core_place(c, c->sel_type, x - w / 2, y - hh / 2,
                                    w, hh);
-        if (id >= 0) xframe_core_redraw(c);
+        if (id >= 0) {
+            // Single-placement: placing one widget disarms placement
+            // mode (the palette type is cleared), so the next click
+            // does not place another fresh widget. Select a widget in
+            // the palette again to place another.
+            c->sel_type = -1;
+            c->sel_name.clear();
+            xframe_core_redraw(c);
+        }
         return 0;
     }
     return 1;  // empty click, nothing pending
@@ -1612,6 +1620,10 @@ void xframe_core_key(XFrameCanvasCore* c, KeySym key) {
     } else if (key == XK_Escape) {
         c->handles_on = false;
         c->selected_id = -1;
+        // Escape also cancels an armed placement (same as clicking
+        // the selected palette entry again).
+        c->sel_type = -1;
+        c->sel_name.clear();
         write_state(c);
         xframe_core_redraw(c);
     }
