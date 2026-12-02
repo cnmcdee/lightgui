@@ -3,6 +3,8 @@
 // Run under Xvfb (or a real X server); close the window to quit.
 // Setup mirrors the widget's own demo in widgets/components/InstLampTestButton/main_InstLampTestButton.cpp.
 #include "InstLampTestButton/InstLampTestButton.h"
+#include "InstPanelLampRed/InstPanelLampRed.h"
+#include "InstPanelLampGreen/InstPanelLampGreen.h"
 
 #include <cstdio>
 
