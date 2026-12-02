@@ -29,7 +29,8 @@ int main() {
     widget.add_lamp([&](bool v) { lamp_r.set_on(v); }, [&]() { return lamp_r.is_on(); });
     widget.add_lamp([&](bool v) { lamp_g.set_on(v); }, [&]() { return lamp_g.is_on(); });
     widget.set_on_test([](bool testing) { (void)testing; });
-    widget.draw();
+    auto draw_all = [&]() { lamp_r.draw(); lamp_g.draw(); widget.draw(); };
+    draw_all();
     XFlush(display);
     bool running = true;
     while (running) {
@@ -42,12 +43,18 @@ int main() {
             break;
         case ButtonPress:
             handled = widget.on_button_press(event.xbutton.x, event.xbutton.y, event.xbutton.button);
+            if (!handled) handled = lamp_r.on_button_press(event.xbutton.x, event.xbutton.y, event.xbutton.button);
+            if (!handled) handled = lamp_g.on_button_press(event.xbutton.x, event.xbutton.y, event.xbutton.button);
             break;
         case ButtonRelease:
             handled = widget.on_button_release(event.xbutton.x, event.xbutton.y, event.xbutton.button);
+            if (!handled) handled = lamp_r.on_button_release(event.xbutton.x, event.xbutton.y, event.xbutton.button);
+            if (!handled) handled = lamp_g.on_button_release(event.xbutton.x, event.xbutton.y, event.xbutton.button);
             break;
         case MotionNotify:
             handled = widget.on_motion(event.xmotion.x, event.xmotion.y);
+            lamp_r.on_motion(event.xmotion.x, event.xmotion.y);
+            lamp_g.on_motion(event.xmotion.x, event.xmotion.y);
             break;
         case KeyPress: {
             char buffer[32];
@@ -65,7 +72,7 @@ int main() {
         }
         if (handled) {
             XClearWindow(display, window);
-            widget.draw();
+            draw_all();
             XFlush(display);
         }
     }
