@@ -115,3 +115,10 @@ test:
 clean:
 	rm -f lightgui $(OBJS)
 	rm -rf widgets/build
+
+# Visual regression: re-render all 547 widget examples under Xvfb, diff
+# each screenshot against tools/visreg/golden/ (ImageMagick RMSE, 0.5%
+# threshold), write tools/visreg/report/report.txt. Exit code 0 only
+# when every widget PASSes. See tools/visreg/README.md.
+visreg:
+	tools/visreg/run.sh
