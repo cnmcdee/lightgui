@@ -88,6 +88,15 @@ add_series("SYM-A", xframe::make_seeded_series(60, 42));
     void add_series(const std::string& name, const xframe::OHLCVSeries& s) { NamedSeries ns; ns.name = name; ns.data = s; ns.color = kPalette[series_.size() % 8]; series_.push_back(ns); }
     void add_series(const std::string& name, const xframe::OHLCVSeries& s, Srgb color) { NamedSeries ns; ns.name = name; ns.data = s; ns.color = color; series_.push_back(ns); }
     void clear_series() { series_.clear(); view_first_ = 0.0; view_count_ = 0.0; }
+    // CSV: load an OHLCV file (format: see load_ohlcv_csv in StockData.h)
+    // and append it as a named series. Returns false and appends nothing
+    // on error; `error` explains why.
+    bool add_series_csv(const std::string& path, const std::string& name, std::string& error) {
+        xframe::OHLCVSeries s = xframe::load_ohlcv_csv(path, error);
+        if (!error.empty()) return false;
+        add_series(name, s);
+        return true;
+    }
     int series_count() { return (int)series_.size(); }
     int item_count() { size_t n = 0; for (auto& s : series_) n = std::max(n, s.data.size()); return (int)n; }
     std::vector<double> closes_of(int i) { return xframe::series_closes(series_[i].data); }

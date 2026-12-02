@@ -247,3 +247,23 @@ w.draw();
 StockBaselineChart w(display, screen, window, gc, &styles, 20, 20, 720, 480, xframe::make_seeded_series(250));
 w.draw();
 ```
+
+## Loading your own data (CSV)
+
+The template series above is only a stand-in. Every widget in this group
+takes real data from a CSV file — `date,open,high,low,close,volume`, header
+optional, dates as `YYYY-MM-DD` or epoch timestamps — through
+`xframe::load_ohlcv_csv` in `widgets/components/StockData.h` and the
+widget's own `load_csv(path, error)`:
+
+```cpp
+StockCandlestickChart w(display, screen, window, gc, &styles, 20, 20, 720, 480);
+std::string err;
+if (!w.load_csv("aapl_30d.csv", err)) { /* old series untouched */ }
+w.draw();
+```
+
+`load_csv` replaces the series and resets the view; `clear_series()`
+empties the chart. Full format spec, template-data notes, the
+clear/populate workflow and limits:
+[stock-market-csv-data.md](stock-market-csv-data.md).

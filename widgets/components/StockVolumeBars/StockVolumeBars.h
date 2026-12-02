@@ -84,6 +84,17 @@ set_series(xframe::make_seeded_series(60, 42));
     SStyle style() { return styles_->resolve(style_name_); }
 
     void set_series(const xframe::OHLCVSeries& s) { series_ = s; view_first_ = 0.0; view_count_ = 0.0; }
+    // CSV: load an OHLCV file (format: see load_ohlcv_csv in StockData.h)
+    // and replace the series. Returns false and leaves the series
+    // unchanged on error; `error` explains why.
+    bool load_csv(const std::string& path, std::string& error) {
+        xframe::OHLCVSeries s = xframe::load_ohlcv_csv(path, error);
+        if (!error.empty()) return false;
+        set_series(s);
+        return true;
+    }
+    // Clear the chart: same as set_series with an empty series.
+    void clear_series() { set_series(xframe::OHLCVSeries{}); }
     void set_symbol(const std::string& s) { symbol_ = s; }
     std::string symbol() { return symbol_; }
     int series_count() { return series_.empty() ? 0 : 1; }

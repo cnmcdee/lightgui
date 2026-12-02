@@ -65,6 +65,16 @@ auto series = xframe::make_seeded_series(250, 42);  // 250 daily bars
 auto closes = xframe::series_closes(series);
 ```
 
+## Loading your own data (CSV)
+
+The seeded series is only a stand-in. Real data comes from a CSV file
+(`date,open,high,low,close,volume`, header optional) via
+`xframe::load_ohlcv_csv` in `StockData.h`: single-series widgets expose
+`load_csv(path, error)`, comparative widgets expose
+`add_series_csv(path, name, error)`. Full spec, template-data notes and
+the clear/populate workflow:
+[stock-market-csv-data.md](stock-market-csv-data.md).
+
 ## How indicators are computed
 
 Every indicator compute function returns a vector the same length as

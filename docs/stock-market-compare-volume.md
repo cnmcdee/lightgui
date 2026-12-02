@@ -290,3 +290,28 @@ hover/click/key, and exits cleanly via `WM_DELETE_WINDOW`. Result:
   this widget does *not* cumulate — each bar stands alone. The vertical
   scale is money-flow units (price × volume), not volume, so bar heights
   are not comparable with `StockVolumeBars`.
+
+## Loading your own data (CSV)
+
+The template series above are only stand-ins (`SYM-A`/`SYM-B`/`SYM-C`
+seeded series). Every widget in this group takes real data from CSV
+files — `date,open,high,low,close,volume`, header optional, dates as
+`YYYY-MM-DD` or epoch timestamps — through
+`xframe::load_ohlcv_csv` in `widgets/components/StockData.h` and the
+widget's own `add_series_csv(path, name, error)`:
+
+```cpp
+StockMultiSymbolChart w(display, screen, window, gc, &styles, 20, 20, 720, 480);
+w.clear_series();  // drop the SYM-A/SYM-B/SYM-C template series
+std::string err;
+w.add_series_csv("aapl_30d.csv", "AAPL", err);  // one file per symbol
+w.add_series_csv("msft_30d.csv", "MSFT", err);
+w.draw();
+```
+
+Single-series widgets in this group (`StockVolumeBars`,
+`StockVolumeCandles`, `StockVolumeProfile`, `StockAccumulationDistribution`,
+`StockMoneyFlowChart`, `StockOBVChart`, `StockVWAP`) use `load_csv(path,
+error)` instead, and `clear_series()` empties them. Full format spec,
+template-data notes, the clear/populate workflow and limits:
+[stock-market-csv-data.md](stock-market-csv-data.md).

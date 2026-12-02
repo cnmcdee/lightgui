@@ -336,3 +336,20 @@ Unclear from the header: differences are signed (reversed anchors give
 negative values); `pct_diff()` returns 0 if the first anchor's price is
 0; the info box is placed above the higher anchor and clamped into the
 plot, so it can overlap the line on short measurements.
+
+## Plotting data vs drawing on top of it
+
+These tools take **coordinates, not a data series** — `add_point`,
+`set_anchor`, `set_high_low`, `set_pivots` — so there is no CSV loader
+on them. They do draw a background candle series (their `set_series`,
+seeded template data by default), which you can replace with your own
+CSV data through the shared loader:
+
+```cpp
+std::string err;
+auto series = xframe::load_ohlcv_csv("aapl_30d.csv", err);
+if (err.empty()) w.set_series(series);  // background candles from CSV
+```
+
+Format spec (`date,open,high,low,close,volume`, header optional):
+[stock-market-csv-data.md](stock-market-csv-data.md).

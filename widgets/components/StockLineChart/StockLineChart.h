@@ -95,6 +95,17 @@ public:
     double get_y_max() { return y_max_; }
     SStyle style() { return styles_->resolve(style_name_); }
     void set_series(const xframe::OHLCVSeries& s) { series_ = s; view_first_ = 0.0; view_count_ = 0.0;  }
+    // CSV: load an OHLCV file (format: see load_ohlcv_csv in StockData.h)
+    // and replace the series. Returns false and leaves the series
+    // unchanged on error; `error` explains why.
+    bool load_csv(const std::string& path, std::string& error) {
+        xframe::OHLCVSeries s = xframe::load_ohlcv_csv(path, error);
+        if (!error.empty()) return false;
+        set_series(s);
+        return true;
+    }
+    // Clear the chart: same as set_series with an empty series.
+    void clear_series() { set_series(xframe::OHLCVSeries{}); }
     const xframe::OHLCVSeries& series() const { return series_; }
     int item_count() { return (int)series_.size(); }
     void set_y_range(double lo, double hi) { auto_y_ = false; y_min_ = lo; y_max_ = hi; }
