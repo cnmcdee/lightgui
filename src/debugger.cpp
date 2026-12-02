@@ -439,6 +439,19 @@ bool GdbSession::spawn_gdb(std::string& err) {
         state_ = DbgState::Error;
         return false;
     }
+    // Async mode: without it gdb runs synchronously and never reads a
+    // new MI command while the inferior runs, so -exec-interrupt sits
+    // unread in gdb's stdin until the target stops or exits on its own
+    // — Stop then times out on anything that keeps running (a GUI app
+    // in gtk_main, a busy loop). With mi-async on, gdb answers
+    // -exec-interrupt with ^done + *stopped at once.
+    {
+        MiValue r;
+        std::string e;
+        command("-gdb-set mi-async on", r, e, 2000);
+        // Best effort: old gdb without mi-async keeps working through
+        // interrupt()'s direct-signal fallbacks.
+    }
     // Pretty printing is a session-wide gdb setting: apply now so every
     // later variable value comes back formatted.
     if (settings_.pretty_print) {
@@ -568,6 +581,14 @@ void GdbSession::handle_line(const std::string& line) {
             inferior_pid_ = std::atoi(f.get_str("pid", "0").c_str());
         } else if (line.rfind("=thread-group-exited,", 0) == 0) {
             inferior_pid_ = -1;
+            // gdb reports a killed inferior's death ONLY as
+            // =thread-group-exited (no *stopped exit record), and it
+            // defers even that until the next command is processed —
+            // so a SIGKILLed target can otherwise sit in Stopped
+            // forever. The inferior is gone: the session has exited.
+            if (state_ == DbgState::Running ||
+                state_ == DbgState::Stopped)
+                state_ = DbgState::Exited;
         }
         return;
     }
@@ -716,18 +737,45 @@ bool GdbSession::start(const std::string& executable, const std::string& args,
     }
     // Re-apply saved breakpoints (restart keeps them), with their full
     // handler options (conditional / logpoint / ignore count / group).
+    // Temporary breakpoints (break-on-main) are skipped: they are
+    // re-created below when the setting is on, and must not accumulate.
     std::vector<Breakpoint> old = bps_;
     bps_.clear();
     for (auto& b : old) {
+        if (b.temporary) continue;
         Breakpoint nb;
         std::string e;
-        add_breakpoint_opts(b.location, b, nb, e);  // best effort: a stale
-        // location must not abort the run
+        if (!add_breakpoint_opts(b.location, b, nb, e)) {
+            // Best effort: a location this target does not have (or an
+            // option gdb rejects here) must not abort the run — keep
+            // the breakpoint staged, so it is still listed and comes
+            // back when the target switches to one that has it.
+            Breakpoint staged = b;
+            staged.id = 0;
+            staged.hits = 0;
+            bps_.push_back(staged);
+        }
+        // (a stale location must not abort the run)
     }
     if (settings_.break_on_main || settings_.stop_on_entry) {
-        Breakpoint bp;
-        std::string e;
-        add_breakpoint("main", bp, e);  // best effort; main may not exist
+        // The break-on-main breakpoint is temporary: it lives only for
+        // this run and is never persisted (see save_breakpoints), so a
+        // fresh session cannot show a duplicate `main` row for it. Do
+        // not add a second one when a `main` breakpoint is already
+        // there (e.g. loaded from an older bps file, or added by hand).
+        bool have_main = false;
+        for (const auto& b : bps_)
+            if (b.location == "main" || b.function == "main")
+                have_main = true;
+        if (!have_main) {
+            Breakpoint bp;
+            std::string e;
+            if (add_breakpoint("main", bp, e)) {
+                for (auto& b : bps_)
+                    if (b.id == bp.id) b.temporary = true;
+            }
+            // best effort; main may not exist
+        }
     }
     return run(err);
 }
@@ -765,13 +813,60 @@ bool GdbSession::step_into(std::string& err) {
     return issue_exec("-exec-step", err);
 }
 
+// True when the current stop is inside a function with a caller to
+// return to. The live frame list decides when it is available; the
+// frame level from the *stopped record is the fallback.
+bool GdbSession::can_step_out() {
+    if (state_ != DbgState::Stopped) return false;
+    std::string err;
+    if (list_frames(frames_, err) && !frames_.empty())
+        return frames_.size() > 1;
+    return last_stop_.frame.level > 0;
+}
+
 bool GdbSession::step_out(std::string& err) {
+    // In the outermost frame (main) gdb rejects -exec-finish with
+    // `"finish" not meaningful in the outermost frame.` Refuse here,
+    // with a plain message the UI shows in the status line instead of
+    // a modal error dialog.
+    if (!can_step_out()) {
+        err = "Already in the outermost frame — there is no caller to "
+              "step out to. Use Continue to run on.";
+        return false;
+    }
     return issue_exec("-exec-finish", err);
 }
 
 bool GdbSession::kill_target(std::string& err) {
-    // gdb 13 MI has no -exec-kill: SIGKILL the inferior directly (its pid
-    // comes from =thread-group-started), then let gdb report the exit.
+    if (state_ == DbgState::Exited || state_ == DbgState::Idle)
+        return true;  // nothing running to kill
+    // 1. gdb's own `kill`: it reaps the inferior synchronously and
+    // reports =thread-group-exited at once. A raw SIGKILL does not:
+    // gdb defers the exit report until the next command that touches
+    // the inferior, leaving a dead-but-unreaped process behind, and
+    // the next -file-exec-and-symbols then fails with "Couldn't get
+    // registers: No such process." (Verified live: console kill on a
+    // stopped or a running target reports the exit immediately, and
+    // -file-exec-and-symbols + -exec-run then succeed.)
+    {
+        MiValue r;
+        std::string e;
+        if (command("-interpreter-exec console \"kill\"", r, e, 5000)) {
+            // Wait briefly for the exit records (they precede ^done,
+            // so this is usually instant).
+            auto deadline = std::chrono::steady_clock::now() +
+                            std::chrono::seconds(2);
+            while (state_ != DbgState::Exited &&
+                   std::chrono::steady_clock::now() < deadline)
+                pump(100);
+            if (state_ == DbgState::Exited) return true;
+        } else if (e.find("not being run") != std::string::npos) {
+            return true;  // inferior already gone
+        }
+        // Otherwise fall through to the signal path.
+    }
+    // 2. SIGKILL the inferior directly (fallback when gdb could not
+    // process the console command, e.g. a pre-async gdb).
     if (inferior_pid_ > 0) {
         if (::kill(inferior_pid_, SIGKILL) != 0 && errno != ESRCH) {
             err = "failed to kill target process";
@@ -784,20 +879,45 @@ bool GdbSession::kill_target(std::string& err) {
         }
         return true;
     }
-    // No inferior pid known (never started / already exited): fall back to
-    // interrupting, then the console "kill" command.
-    MiValue r;
-    if (!command("-exec-interrupt", r, err)) return false;
-    pump(300);
-    if (!command("-interpreter-exec console \"kill\"", r, err)) return false;
-    pump(500);
+    // No inferior pid known (never started / already exited): nothing
+    // left to kill.
     return true;
 }
 
 bool GdbSession::interrupt(std::string& err) {
-    MiValue r;
-    if (!command("-exec-interrupt", r, err)) return false;
-    return true;
+    if (state_ == DbgState::Stopped) return true;
+    if (state_ != DbgState::Running) {
+        err = "target is not running";
+        return false;
+    }
+    // 1. The MI interrupt. Works when gdb runs in async mode (enabled
+    // in spawn_gdb); without it gdb never reads the command while the
+    // inferior runs and this times out — hence the fallbacks below.
+    {
+        MiValue r;
+        std::string e;
+        if (command("-exec-interrupt", r, e, 2000) &&
+            wait_for_stop(2000))
+            return true;
+        pump(100);
+        if (state_ == DbgState::Stopped) return true;
+    }
+    // 2. SIGINT straight to the inferior pid. gdb is blocked in
+    // waitpid while the target runs, so the signal wakes it up and gdb
+    // reports the stop even in synchronous mode.
+    if (inferior_pid_ > 0) {
+        ::kill(inferior_pid_, SIGINT);
+        if (wait_for_stop(2000)) return true;
+    }
+    // 3. SIGSTOP cannot be blocked or ignored: gdb reports the stop.
+    if (inferior_pid_ > 0) {
+        ::kill(inferior_pid_, SIGSTOP);
+        if (wait_for_stop(2000)) return true;
+    }
+    err = "could not interrupt the target (still running); use Restart "
+          "to kill it";
+    last_error_ = err;
+    return false;
 }
 
 bool GdbSession::restart(std::string& err) {
@@ -808,6 +928,26 @@ bool GdbSession::restart(std::string& err) {
     }
     last_stop_ = StopInfo();
     return run(err);
+}
+
+// Re-run the loaded target, or load and run a different one when the
+// executable/args differ: Run from Stopped/Exited must honour the
+// Target field instead of silently re-running the old program.
+bool GdbSession::restart_or_start(const std::string& executable,
+                                  const std::string& args, std::string& err) {
+    if ((state_ == DbgState::Stopped || state_ == DbgState::Exited) &&
+        executable == executable_ && args == args_) {
+        return restart(err);
+    }
+    // Different target (or a fresh session): kill the inferior first
+    // (through gdb itself, so it is reaped synchronously — a raw
+    // SIGKILL leaves a dead-but-unreaped inferior behind and the next
+    // -file-exec-and-symbols fails), then load and run the new one.
+    if (state_ == DbgState::Stopped || state_ == DbgState::Running) {
+        std::string e;
+        if (!kill_target(e)) return false;
+    }
+    return start(executable, args, err);
 }
 
 void GdbSession::poll_events() {
@@ -1001,9 +1141,14 @@ bool GdbSession::add_breakpoint_opts(const std::string& location,
     b.ignore_count = want.ignore_count;
     b.log_message = want.log_message;
     b.group = want.group;
-    // Replace any existing entry with the same id.
+    // Replace any existing entry with the same id (a re-insert keeps
+    // the entry's temporary flag: a break-on-main breakpoint stays
+    // temporary even when re-applied).
     for (auto& old : bps_)
-        if (old.id == b.id) old = b;
+        if (old.id == b.id) {
+            b.temporary = old.temporary;
+            old = b;
+        }
     bool found = false;
     for (auto& old : bps_)
         if (old.id == b.id) found = true;
@@ -1162,14 +1307,16 @@ bool GdbSession::refresh_breakpoints(std::string& err) {
         }
     }
     // Merge: gdb is authoritative for kind/condition/ignore/hits, but
-    // our own records keep the log template and group (gdb cannot
-    // report them). Staged entries (id 0, not in gdb yet) are kept.
+    // our own records keep the log template, group and temporary flag
+    // (gdb cannot report them). Staged entries (id 0, not in gdb yet)
+    // are kept.
     std::vector<Breakpoint> merged;
     for (auto& f : fresh) {
         for (const auto& old : bps_) {
             if (old.id != f.id) continue;
             f.log_message = old.log_message;
             f.group = old.group;
+            f.temporary = old.temporary;
             if (f.condition.empty()) f.condition = old.condition;
             break;
         }
@@ -1242,11 +1389,15 @@ bool GdbSession::save_breakpoints(const std::string& path) const {
     std::ofstream f(p);
     if (!f) return false;
     f << "# location|enabled|kind|condition|ignore|log_message|group\n";
-    for (const auto& b : bps_)
+    for (const auto& b : bps_) {
+        if (b.temporary) continue;  // break-on-main temp bp: live only,
+        // never persisted (a saved copy would come back as a duplicate
+        // `main` row next session, alongside the fresh temp one)
         f << bps_escape(b.location) << "|" << (b.enabled ? "1" : "0") << "|"
           << bp_kind_name(b.kind) << "|" << bps_escape(b.condition) << "|"
           << b.ignore_count << "|" << bps_escape(b.log_message) << "|"
           << bps_escape(b.group) << "\n";
+    }
     return (bool)f;
 }
 
@@ -1290,6 +1441,15 @@ bool GdbSession::load_breakpoints(const std::string& path) {
         // breakpoint (also covers hand-edited files).
         if (b.kind == BpKind::Plain && !b.condition.empty())
             b.kind = BpKind::Conditional;
+        // Legacy files may already contain a persisted break-on-main
+        // entry (possibly twice: the temp bp plus a user one). Keep the
+        // first `main` entry, drop later duplicates.
+        if (b.location == "main") {
+            bool dup = false;
+            for (const auto& old : bps_)
+                if (old.location == "main") dup = true;
+            if (dup) continue;
+        }
         bps_.push_back(b);
     }
     return true;

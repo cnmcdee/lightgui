@@ -6,6 +6,7 @@
 // so editing the targets does not silently shift the expectations.
 #include "../../src/debugger.h"
 
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -717,6 +718,145 @@ static void console_tests() {
         }
         report("bp_handlers_persist_roundtrip", ok, "");
     }
+    // 37. step out in main() is refused cleanly: no gdb `"finish" not
+    // meaningful` error, the session stays Stopped, and can_step_out()
+    // reports false in the outermost frame.
+    {
+        DebuggerSettings s;
+        s.break_on_main = true;
+        GdbSession sess(s);
+        std::string err;
+        bool ok = sess.start(console, "", err) && sess.wait_for_stop();
+        ok = ok && sess.state() == DbgState::Stopped &&
+             sess.last_stop().frame.function == "main";
+        ok = ok && !sess.can_step_out();
+        std::string e2;
+        bool refused = !sess.step_out(e2);
+        ok = ok && refused &&
+             e2.find("outermost") != std::string::npos &&
+             sess.state() == DbgState::Stopped;
+        ok = ok && sess.cont(err) && sess.wait_for_stop(10000);
+        ok = ok && sess.state() == DbgState::Exited;
+        report("step_out_in_main_refused", ok, e2);
+    }
+    // 38. can_step_out() is true inside a called function, and the
+    // step out itself still works there.
+    {
+        GdbSession sess;
+        std::string err;
+        sess.stage_breakpoint(loc(src, L_CALL));
+        sess.start(console, "", err);
+        sess.wait_for_stop();
+        bool ok = sess.step_into(err) && sess.wait_for_stop();
+        ok = ok && sess.last_stop().frame.function.find("compute") !=
+                         std::string::npos;
+        ok = ok && sess.can_step_out();
+        ok = ok && sess.step_out(err) && sess.wait_for_stop();
+        ok = ok && sess.last_stop().frame.function == "main";
+        report("can_step_out_inside_call", ok, err);
+    }
+    // 39. the break-on-main breakpoint is temporary: it is never
+    // written to the bps file, and a second session shows exactly one
+    // `main` breakpoint (no duplicate row). Legacy files that already
+    // hold two `main` lines load back deduplicated.
+    {
+        DebuggerSettings s;
+        s.break_on_main = true;
+        GdbSession sess(s);
+        std::string err;
+        bool ok = sess.start(console, "", err) && sess.wait_for_stop();
+        ok = ok && sess.save_breakpoints("/tmp/dbgtest_bps_main");
+        std::string content;
+        {
+            std::ifstream f("/tmp/dbgtest_bps_main");
+            content.assign(std::istreambuf_iterator<char>(f),
+                           std::istreambuf_iterator<char>());
+        }
+        ok = ok && content.find("main|") == std::string::npos;
+        GdbSession sess2(s);
+        ok = ok && sess2.load_breakpoints("/tmp/dbgtest_bps_main");
+        ok = ok && sess2.breakpoints().empty();
+        ok = ok && sess2.start(console, "", err) && sess2.wait_for_stop();
+        int nmain = 0;
+        for (const auto& b : sess2.breakpoints())
+            if (b.location == "main" || b.function == "main") ++nmain;
+        ok = ok && nmain == 1 && sess2.breakpoints().size() == 1;
+        ok = ok && sess2.cont(err) && sess2.wait_for_stop(10000);
+        {
+            std::ofstream f("/tmp/dbgtest_bps_dup");
+            f << "main|1|plain||0||\nmain|1|plain||0||\n";
+        }
+        GdbSession sess3;
+        ok = ok && sess3.load_breakpoints("/tmp/dbgtest_bps_dup");
+        ok = ok && sess3.breakpoints().size() == 1;
+        report("break_on_main_not_persisted", ok,
+               "file='" + content + "' nmain=" + std::to_string(nmain));
+    }
+    // 40. restart_or_start honours a changed target: from Stopped it
+    // loads and runs the new executable (and new args), and re-runs the
+    // loaded one when nothing changed.
+    {
+        GdbSession sess;
+        std::string err;
+        sess.stage_breakpoint(loc(src, L_LOOP));
+        bool ok = sess.start(console, "", err) && sess.wait_for_stop();
+        ok = ok && sess.state() == DbgState::Stopped &&
+             sess.last_stop().frame.line == L_LOOP;
+        // Switch to a different executable.
+        ok = ok && sess.restart_or_start(spin, "", err);
+        ::usleep(300000);
+        ok = ok && sess.target_running() &&
+             sess.executable() == spin;
+        ok = ok && sess.kill_target(err) && sess.wait_for_stop(5000);
+        // Same executable, different args: reloaded with the new args
+        // (stops at the loop bp first, then runs to completion).
+        ok = ok && sess.restart_or_start(console, "hello", err);
+        ok = ok && sess.wait_for_stop();
+        ok = ok && sess.state() == DbgState::Stopped &&
+             sess.last_stop().frame.line == L_LOOP;
+        for (int i = 0; i < 3 && ok; ++i)
+            ok = sess.cont(err) && sess.wait_for_stop();
+        ok = ok && sess.state() == DbgState::Exited &&
+             sess.target_output().find("ARG=hello") != std::string::npos;
+        // Same executable and args: plain restart, stops at the loop
+        // breakpoint again.
+        ok = ok && sess.restart_or_start(console, "hello", err);
+        ok = ok && sess.wait_for_stop();
+        ok = ok && sess.state() == DbgState::Stopped &&
+             sess.last_stop().frame.line == L_LOOP;
+        ok = ok && sess.kill_target(err) && sess.wait_for_stop(5000);
+        report("restart_or_start_switches_target", ok,
+               err + " | out: " + sess.target_output());
+    }
+    // 41. interrupt stops a running (spinning) target promptly — the
+    // old code timed out after 5 s because gdb never read
+    // -exec-interrupt while the target ran (synchronous mode).
+    {
+        GdbSession sess;
+        std::string err;
+        bool ok = sess.start(spin, "", err);
+        ::usleep(500000);
+        ok = ok && sess.target_running();
+        auto t0 = std::chrono::steady_clock::now();
+        bool intr = sess.interrupt(err);
+        double dt = std::chrono::duration<double>(
+                        std::chrono::steady_clock::now() - t0)
+                        .count();
+        ok = ok && intr && dt < 3.0;
+        ok = ok && sess.wait_for_stop(3000);
+        ok = ok && sess.state() == DbgState::Stopped &&
+             sess.last_stop().reason == "signal-received";
+        // Continue, then interrupt again: Stop works repeatedly.
+        ok = ok && sess.cont(err);
+        ::usleep(300000);
+        ok = ok && sess.target_running();
+        ok = ok && sess.interrupt(err) && sess.wait_for_stop(3000);
+        ok = ok && sess.state() == DbgState::Stopped;
+        ok = ok && sess.kill_target(err) && sess.wait_for_stop(5000);
+        ok = ok && !sess.target_running();
+        report("interrupt_stops_running_target", ok,
+               "interrupt took " + std::to_string(dt) + "s err=" + err);
+    }
 }
 
 // ---- GTK tests (run under xvfb-run) ---------------------------------------
@@ -818,6 +958,55 @@ static void gtk_tests() {
                          std::string::npos;
         report("gtk_conditional_in_callback", ok,
                "reason=" + sess.last_stop().reason);
+    }
+    // 37. Stop interrupts a GUI app sitting in gtk_main: the old code
+    // timed out after 5 s (gdb in synchronous mode never read
+    // -exec-interrupt while the target ran). The stop lands inside
+    // gtk_main's poll, and Stop works again after Continue.
+    {
+        std::string spin_app = g_dir + "/gtkspin";
+        GdbSession sess;
+        std::string err;
+        bool ok = sess.start(spin_app, "", err);
+        ::usleep(1000000);
+        ok = ok && sess.target_running();
+        // Interrupt until a stop lands inside gtk_main: the first
+        // interrupt can catch slow GTK startup (theme/css loading)
+        // instead, so continue and try again (up to 5 times).
+        bool in_gtk_main = false;
+        double dt = 0;
+        for (int attempt = 0; attempt < 5 && !in_gtk_main; ++attempt) {
+            auto t0 = std::chrono::steady_clock::now();
+            bool intr = sess.interrupt(err);
+            dt = std::chrono::duration<double>(
+                     std::chrono::steady_clock::now() - t0)
+                     .count();
+            ok = ok && intr && dt < 3.0;
+            ok = ok && sess.wait_for_stop(3000);
+            ok = ok && sess.state() == DbgState::Stopped &&
+                 sess.last_stop().reason == "signal-received";
+            if (!ok) break;
+            sess.refresh_on_stop();
+            for (const auto& f : sess.frames())
+                if (f.function.find("gtk_main") != std::string::npos)
+                    in_gtk_main = true;
+            if (!in_gtk_main) {
+                ok = ok && sess.cont(err);
+                ::usleep(1000000);
+                ok = ok && sess.target_running();
+            }
+        }
+        ok = ok && in_gtk_main;
+        // Stop works again after Continue.
+        ok = ok && sess.cont(err);
+        ::usleep(500000);
+        ok = ok && sess.target_running();
+        ok = ok && sess.interrupt(err) && sess.wait_for_stop(3000);
+        ok = ok && sess.state() == DbgState::Stopped;
+        ok = ok && sess.kill_target(err) && sess.wait_for_stop(5000);
+        ok = ok && !sess.target_running();
+        report("interrupt_gtkapp_in_gtk_main", ok,
+               "interrupt took " + std::to_string(dt) + "s err=" + err);
     }
 }
 

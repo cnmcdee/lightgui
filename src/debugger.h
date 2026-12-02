@@ -71,6 +71,11 @@ struct Breakpoint {
     int ignore_count = 0;          // skip the first N hits (-break-after)
     std::string log_message;       // logpoint template, e.g. "i={i} sum={sum}"
     std::string group;             // optional group label (organisation only)
+    // Temporary breakpoints (the break-on-main / stop-on-entry breakpoint
+    // inserted by start()) live only for the run: they are never written
+    // to debugger_bps.conf, so a fresh session cannot show a duplicate
+    // `main` row for them.
+    bool temporary = false;
 };
 
 struct Variable {
@@ -152,6 +157,7 @@ public:
     bool target_running() const { return state_ == DbgState::Running; }
     DbgState state() const { return state_; }
     const std::string& executable() const { return executable_; }
+    const std::string& args() const { return args_; }
     int exit_code() const { return last_stop_.exit_code; }
 
     // Execution control. Each returns false + err if gdb rejects it or
@@ -160,10 +166,26 @@ public:
     bool cont(std::string& err);      // continue
     bool step_over(std::string& err); // -exec-next
     bool step_into(std::string& err); // -exec-step
-    bool step_out(std::string& err);  // -exec-finish
-    bool kill_target(std::string& err);  // -exec-kill (target keeps gdb)
+    // -exec-finish. Refused (false + err) in the outermost frame, where
+    // gdb would answer `"finish" not meaningful in the outermost
+    // frame.` — see can_step_out().
+    bool step_out(std::string& err);
+    // True when the current stop is inside a function that has a caller
+    // to return to (more than one stack frame). False in main().
+    bool can_step_out();
+    bool kill_target(std::string& err);  // gdb `kill` (target keeps gdb)
     bool restart(std::string& err);   // kill (if running) + run again
-    bool interrupt(std::string& err); // SIGINT to the inferior
+    // Re-run the loaded target, or load and run a different one when
+    // the executable/args differ from the loaded target (Run from
+    // Stopped/Exited honours the Target field instead of silently
+    // re-running the old program).
+    bool restart_or_start(const std::string& executable,
+                          const std::string& args, std::string& err);
+    // Interrupt a running target. Tries -exec-interrupt (needs gdb in
+    // async mode, enabled at spawn), then SIGINT and finally SIGSTOP
+    // delivered straight to the inferior pid, so Stop works even on a
+    // GUI app sitting in gtk_main.
+    bool interrupt(std::string& err);
 
     // Wait until the target stops (breakpoint/step/exit) or timeout_ms
     // elapses. Returns true if a stop event arrived.

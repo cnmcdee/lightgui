@@ -60,11 +60,15 @@ say "== building debugger test targets =="
 cp "$D/console.cpp" "$WORK/console.cpp"
 cp "$D/spin.cpp" "$WORK/spin.cpp"
 cp "$D/gtkapp.cpp" "$WORK/gtkapp.cpp"
+cp "$D/gtkspin.cpp" "$WORK/gtkspin.cpp"
 # Compile from the work-dir paths so DWARF records the same absolute
 # source paths the harness uses for file:line breakpoints.
 g++ -g -O0 -o "$WORK/console" "$WORK/console.cpp" || FAIL=1
 g++ -g -O0 -o "$WORK/spin" "$WORK/spin.cpp" || FAIL=1
 g++ -g -O0 -o "$WORK/gtkapp" "$WORK/gtkapp.cpp" $(pkg-config --cflags --libs gtk+-3.0) || FAIL=1
+# gtkspin: GTK app that sits in gtk_main forever (no quit timer), for the
+# Stop/interrupt tests — gtkapp quits on its own after 4 s.
+g++ -g -O0 -o "$WORK/gtkspin" "$WORK/gtkspin.cpp" $(pkg-config --cflags --libs gtk+-3.0) || FAIL=1
 g++ -O2 -Wall -Wextra -std=c++17 -o "$WORK/dbg_harness" "$D/dbg_harness.cpp" "$ROOT/src/debugger.cpp" || FAIL=1
 # lightgui itself (with the debugger window) must build clean
 (cd "$ROOT" && make >/tmp/dbg_make.log 2>&1) || { say "FAIL lightgui build"; cat /tmp/dbg_make.log; FAIL=1; }
